@@ -1,7 +1,8 @@
-import type { SQLiteBindValue, SQLiteDatabase } from 'expo-sqlite';
+import type { SQLiteBindValue } from 'expo-sqlite';
 
 import type { ClinicState, Patient } from '../types';
 import { diffById } from './diff';
+import type { LocalDb } from './local';
 import {
   appointmentOf,
   appointmentRow,
@@ -29,7 +30,7 @@ import {
 /** Everything the screens read, as the database keeps it. */
 export type StoredData = ClinicState & { patients: readonly Patient[] };
 
-type Table = 'rooms' | 'working_hours' | 'daily_breaks' | 'services' | 'patients' | 'appointments' | 'closures';
+export type Table = 'rooms' | 'working_hours' | 'daily_breaks' | 'services' | 'patients' | 'appointments' | 'closures';
 
 type RowOf = {
   rooms: RoomRow;
@@ -69,13 +70,14 @@ const COLUMNS = {
 
 const quoted = (column: string) => `"${column}"`;
 
-const readAll = <T extends Table>(db: SQLiteDatabase, table: T) =>
+const readAll = <T extends Table>(db: LocalDb, table: T) =>
   db.getAllAsync<RowOf[T]>(
     // In the order the rows were first written, as the screens kept them before a restart.
     `SELECT ${COLUMNS[table].map(quoted).join(', ')} FROM ${table} WHERE deleted = 0 ORDER BY rowid`,
+    [],
   );
 
-export const loadAll = async (db: SQLiteDatabase): Promise<StoredData> => {
+export const loadAll = async (db: LocalDb): Promise<StoredData> => {
   const [rooms, workingHours, dailyBreaks, services, patients, appointments, closures] = await Promise.all([
     readAll(db, 'rooms'),
     readAll(db, 'working_hours'),
@@ -98,34 +100,36 @@ export const loadAll = async (db: SQLiteDatabase): Promise<StoredData> => {
 
 /** Writes one table's changes: removed rows marked deleted so the removal can reach the cloud, then
  * new and changed rows as upserts (a row taken back by "Відмінити" comes back to life). Removals go
- * first: a row brought back may take the place of a removed one in a unique index (a room's weekday). */
+ * first: a row brought back may take the place of a removed one in a unique index (a room's weekday).
+ * Every row touched goes into the outbox for the cloud. */
 const writeTable = async (
-  db: SQLiteDatabase,
+  db: LocalDb,
   table: Table,
-  upserts: readonly BindRow[],
+  upserts: readonly { id: string; row: BindRow }[],
   removedIds: readonly string[],
 ) => {
   for (const id of removedIds) {
     await db.runAsync(`UPDATE ${table} SET deleted = 1 WHERE id = ?`, [id]);
   }
   const columns = COLUMNS[table];
-  if (upserts.length > 0) {
-    const names = columns.map(quoted).join(', ');
-    const slots = columns.map((column) => `$${column}`).join(', ');
-    const updates = columns
-      .filter((column) => column !== 'id')
-      .map((column) => `${quoted(column)} = excluded.${quoted(column)}`)
-      .join(', ');
-    const statement = await db.prepareAsync(
-      `INSERT INTO ${table} (${names}) VALUES (${slots}) ON CONFLICT (id) DO UPDATE SET ${updates}, deleted = 0`,
+  const names = columns.map(quoted).join(', ');
+  const slots = columns.map(() => '?').join(', ');
+  const updates = columns
+    .filter((column) => column !== 'id')
+    .map((column) => `${quoted(column)} = excluded.${quoted(column)}`)
+    .join(', ');
+  const upsert = `INSERT INTO ${table} (${names}) VALUES (${slots}) ON CONFLICT (id) DO UPDATE SET ${updates}, deleted = 0`;
+  for (const { row } of upserts) {
+    await db.runAsync(
+      upsert,
+      columns.map((column) => row[column]),
     );
-    try {
-      for (const row of upserts) {
-        await statement.executeAsync(Object.fromEntries(Object.entries(row).map(([key, value]) => [`$${key}`, value])));
-      }
-    } finally {
-      await statement.finalizeAsync();
-    }
+  }
+  for (const id of [...removedIds, ...upserts.map((upserted) => upserted.id)]) {
+    await db.runAsync('INSERT INTO outbox (table_name, row_id) VALUES (?, ?) ON CONFLICT DO UPDATE SET seq = seq + 1', [
+      table,
+      id,
+    ]);
   }
 };
 
@@ -135,7 +139,7 @@ const changesOf = <Item extends { id: string }, Row>(
   toRow: (item: Item) => Row,
 ) => {
   const { upserts, removedIds } = diffById(before, after);
-  return { upserts: upserts.map(toRow), removedIds };
+  return { upserts: upserts.map((item) => ({ id: item.id, row: toRow(item) })), removedIds };
 };
 
 // Every write goes through one queue, one at a time, so a later change never lands before an earlier
@@ -156,10 +160,11 @@ export const queueWrite = <T>(write: () => Promise<T>): Promise<T> => {
 /** Resolves once every write queued so far is over. */
 export const writesSettled = (): Promise<void> => writes;
 
-/** Saves the difference between two states in one transaction: all of it or nothing. The transaction
- * is not exclusive (an exclusive one opens a new connection, which would not have the key), so only the
- * write queue of the data provider may use the connection while it runs. */
-export const saveChanges = (db: SQLiteDatabase, before: StoredData, after: StoredData) =>
+/** Saves the difference between two states, and puts every row it touched into the outbox, in one
+ * transaction: all of it or nothing (docs: reliability, K3). The transaction is not exclusive (an
+ * exclusive one opens a new connection, which would not have the key), so only the write queue of the
+ * data provider may use the connection while it runs. */
+export const saveChanges = (db: LocalDb, before: StoredData, after: StoredData) =>
   db.withTransactionAsync(async () => {
     const write = async <T extends Table, Item extends { id: string }>(
       table: T,

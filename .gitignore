@@ -57,3 +57,6 @@ CLAUDE.md
 
 # The Supabase MCP server of the developer's dev project (local tooling).
 .mcp.json
+
+# Supabase CLI cache
+supabase/.temp/

@@ -6,7 +6,10 @@ import { join } from 'node:path';
 import { MIGRATIONS } from '../schema';
 
 // One data model on both sides: the phone's tables (schema.ts) and the cloud's (supabase/migrations) have
-// the same tables with the same columns, so a row can travel either way as it is.
+// the same tables with the same columns, so a row can travel either way as it is. The sync's own tables
+// live only on the phone.
+
+const PHONE_ONLY = new Set(['outbox', 'sync_state']);
 
 const MIGRATIONS_DIR = join(__dirname, '../../../../supabase/migrations');
 
@@ -30,10 +33,9 @@ const cloudSql = readdirSync(MIGRATIONS_DIR)
   .map((file) => readFileSync(join(MIGRATIONS_DIR, file), 'utf8'))
   .join('\n');
 
-
 describe('the cloud schema', () => {
   it('has the same tables and columns as the phone', () => {
-    const phone = tablesIn(MIGRATIONS.join('\n'));
+    const phone = new Map([...tablesIn(MIGRATIONS.join('\n'))].filter(([name]) => !PHONE_ONLY.has(name)));
     expect(phone.size).toBe(9);
     expect(Object.fromEntries(tablesIn(cloudSql))).toEqual(Object.fromEntries(phone));
   });

@@ -1,5 +1,5 @@
 import { randomUUID } from 'expo-crypto';
-import type { SQLiteDatabase } from 'expo-sqlite';
+import type { LocalDb } from './db/local';
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 
 import { commitChange, type Change } from './commit';
@@ -99,7 +99,7 @@ type DataContextValue = {
 
 const DataContext = createContext<DataContextValue | null>(null);
 
-type DataProviderProps = { db: SQLiteDatabase; initial: StoredData; children: ReactNode };
+type DataProviderProps = { db: LocalDb; initial: StoredData; children: ReactNode };
 
 export const DataProvider = ({ db, initial, children }: DataProviderProps) => {
   // What the screens show: always what the database holds, because a change reaches it only after

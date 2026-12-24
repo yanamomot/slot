@@ -81,4 +81,22 @@ CREATE TABLE settings (
 );
 `;
 
-export const MIGRATIONS: readonly string[] = [FIRST];
+// The queue of what the cloud has not got yet, and how far the phone has read the cloud (stage 9).
+// One entry per row, whatever its number of changes: the row itself is sent, as it is at that moment, so
+// three edits of a visit go as one. `seq` grows with each change while the row waits, so a send that
+// raced a newer change does not take the newer one off the queue.
+const SECOND = `
+CREATE TABLE outbox (
+  table_name TEXT NOT NULL,
+  row_id TEXT NOT NULL,
+  seq INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  PRIMARY KEY (table_name, row_id)
+);
+CREATE TABLE sync_state (
+  key TEXT PRIMARY KEY NOT NULL,
+  value TEXT NOT NULL
+);
+`;
+
+export const MIGRATIONS: readonly string[] = [FIRST, SECOND];

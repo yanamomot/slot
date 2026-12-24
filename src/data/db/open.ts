@@ -4,7 +4,7 @@ import { deleteDatabaseAsync, openDatabaseAsync, type SQLiteDatabase } from 'exp
 
 import { DATABASE_KEY_BYTES } from '@/config';
 
-import { MIGRATIONS } from './schema';
+import { migrate } from './migrate';
 
 // The local database is encrypted with SQLCipher. Its key is made on the first launch and kept in the
 // Android keystore (expo-secure-store), never in the code or next to the file (docs: reliability).
@@ -68,26 +68,6 @@ const isReadable = async (db: SQLiteDatabase): Promise<boolean> => {
   } catch (error: unknown) {
     if (error instanceof Error && NOT_A_DATABASE.test(error.message)) return false;
     throw error;
-  }
-};
-
-const migrate = async (db: SQLiteDatabase) => {
-  const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
-  const current = row?.user_version ?? 0;
-  if (current > MIGRATIONS.length) {
-    throw new Error(`The database is version ${current}, newer than this app (${MIGRATIONS.length})`);
-  }
-  for (const [index, sql] of MIGRATIONS.entries()) {
-    if (index < current) continue;
-    const version = index + 1;
-    try {
-      await db.withTransactionAsync(async () => {
-        await db.execAsync(sql);
-        await db.execAsync(`PRAGMA user_version = ${version}`);
-      });
-    } catch (error: unknown) {
-      throw new Error(`Migration ${version} of the local database failed`, { cause: error });
-    }
   }
 };
 
