@@ -30,6 +30,17 @@ import {
 /** Everything the screens read, as the database keeps it. */
 export type StoredData = ClinicState & { patients: readonly Patient[] };
 
+/** No records at all: a phone just signed out, or a new one before the cloud restores it. */
+export const EMPTY_DATA: StoredData = {
+  rooms: [],
+  workingHours: [],
+  dailyBreaks: [],
+  closures: [],
+  services: [],
+  patients: [],
+  appointments: [],
+};
+
 export type Table = 'rooms' | 'working_hours' | 'daily_breaks' | 'services' | 'patients' | 'appointments' | 'closures';
 
 type RowOf = {
@@ -209,3 +220,17 @@ export const queueEverything = (db: LocalDb) =>
       );
     }
   });
+
+/** Takes every record off the phone after a sign-out (docs: behavior, reliability): the cloud keeps
+ * them, and the next sign-in restores them. Refuses while changes wait for the cloud, so nothing that
+ * only the phone has is ever lost. VACUUM drops the freed pages, so the file keeps no trace of them. */
+export const wipeAll = async (db: LocalDb) => {
+  await db.withTransactionAsync(async () => {
+    const queued = await db.getFirstAsync<{ count: number }>('SELECT count(*) AS count FROM outbox', []);
+    if (queued && queued.count > 0) throw new Error(`Not wiping: ${queued.count} changes wait for the cloud`);
+    for (const table of [...TABLES, 'settings', 'app_users', 'sync_state']) {
+      await db.runAsync(`DELETE FROM ${table}`, []);
+    }
+  });
+  await db.execAsync('VACUUM');
+};

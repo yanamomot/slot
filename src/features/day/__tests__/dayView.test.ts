@@ -86,6 +86,10 @@ describe('other days', () => {
     expect(nextWorkingDay({ ...data, closures }, '2026-12-15')).toBe('2027-01-01');
   });
 
+  it('finds no working day when no room works', () => {
+    expect(nextWorkingDay({ ...data, rooms: [] }, '2026-12-15')).toBeNull();
+  });
+
   it('shows no break of a hidden room', () => {
     const rooms = data.rooms.map((room) => (room.id === demoId('room-us') ? { ...room, hidden: true } : room));
     expect(upcomingTimes(buildDayView({ ...data, rooms }, '2026-12-15', null))).not.toContain('break 12:30');

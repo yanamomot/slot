@@ -1,19 +1,27 @@
 import NetInfo from '@react-native-community/netinfo';
 import Storage from 'expo-sqlite/kv-store';
 import { createContext, useContext, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Share } from 'react-native';
 
 import { SYNC_AFTER_CHANGE_MS, SYNC_RETRY_DELAYS_MS } from '@/config';
 import { useData, type QueuedCount } from '@/data/store';
 import { useAuth } from '@/features/auth/AuthProvider';
 
+import { buildReport } from './report';
 import { createSyncRunner, type SyncStatus } from './runner';
+import { syncStateOf, type SyncState } from './syncView';
 
 type Sync = {
   status: SyncStatus;
   queued: QueuedCount;
+  /** What the screens say about the cloud (13.5–13.8, 12.1). */
+  state: SyncState;
   /** Syncs now, unless the sync is off (signed out, or a dev build with it switched off). */
   syncNow: () => void;
+  /** "Надіслати звіт": the state of the sync, for Yana, through the phone's share sheet. */
+  sendReport: () => void;
+  /** After a sign-out the records left the phone, and so does the time of the last sync. */
+  forget: () => void;
   /** Dev only: whether the sync runs by itself. Off by default in a dev build, so the Maestro flows on
    * the emulator never reach the cloud; a manual check switches it on (slot://dev/auto-sync). */
   autoSync: boolean;
@@ -35,10 +43,12 @@ const SyncContext = createContext<Sync | null>(null);
  * but after every change, on start, on coming back to the app and when the network comes back.
  */
 export const SyncProvider = ({ children }: { children: ReactNode }) => {
-  const { syncWithCloud, savedCount, countQueued } = useData();
-  const { state } = useAuth();
+  const { syncWithCloud, savedCount, countQueued, refusedChanges } = useData();
+  const { state: auth } = useAuth();
   const [autoSync, setAutoSyncState] = useState(() => !__DEV__ || Storage.getItemSync(AUTO_SYNC_KEY) === 'on');
-  const on = state.kind === 'signedIn' && !state.welcome && autoSync;
+  const relogin = auth.kind === 'signedIn' && auth.relogin;
+  // Not while the cloud waits for a new sign-in: every request would only be turned back.
+  const on = auth.kind === 'signedIn' && !auth.welcome && !relogin && autoSync;
   const [status, setStatus] = useState<SyncStatus>(() => ({
     running: false,
     problem: null,
@@ -46,6 +56,9 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
     lastSyncedAt: readLastSynced(),
   }));
   const [queued, setQueued] = useState<QueuedCount>({ pending: 0, refused: 0 });
+  // When the status last changed: the clock "a day without the cloud" is measured on (K2). Each try,
+  // a return to the app and the network coming back change the status, so it never lags far behind.
+  const [checkedAt, setCheckedAt] = useState(() => Date.now());
   const [bug, setBug] = useState<Error | null>(null);
   if (bug) throw bug;
 
@@ -63,6 +76,7 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
       sync: () => sync(),
       onStatus: (next) => {
         setStatus(next);
+        setCheckedAt(Date.now());
         if (next.running) return;
         refreshQueued();
         if (next.lastSyncedAt !== null) Storage.setItemSync(LAST_SYNCED_KEY, String(next.lastSyncedAt));
@@ -95,6 +109,12 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => refreshQueued(), []);
 
+  // A sign-in after the cloud turned the sync back (401) renews the session: sync again at once.
+  const renewed = useEffectEvent(() => {
+    if (status.problem === 'signedOut') runner.current?.syncNow();
+  });
+  useEffect(() => renewed(), [auth]);
+
   // Every change the database took: the queue grew, and the cloud should get it soon.
   const firstCount = useRef(savedCount);
   useEffect(() => {
@@ -106,7 +126,20 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
   const value: Sync = {
     status,
     queued,
+    state: syncStateOf({ status, queued, relogin, now: checkedAt }),
     syncNow: () => runner.current?.syncNow(),
+    sendReport: () => {
+      refusedChanges()
+        .then((refused) => Share.share({ message: buildReport(status, queued, refused) }))
+        .catch((error: unknown) => {
+          console.error('Could not send the sync report', error);
+        });
+    },
+    forget: () => {
+      Storage.removeItemSync(LAST_SYNCED_KEY);
+      setStatus({ running: false, problem: null, problemSince: null, lastSyncedAt: null });
+      setQueued({ pending: 0, refused: 0 });
+    },
     autoSync,
     setAutoSync: (next) => {
       Storage.setItemSync(AUTO_SYNC_KEY, next ? 'on' : 'off');

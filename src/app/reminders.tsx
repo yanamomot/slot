@@ -1,3 +1,4 @@
+import { Redirect } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -19,7 +20,10 @@ const RemindersScreen = () => {
   const data = useData();
   const { space } = useTheme();
   const insets = useSafeAreaInsets();
-  const { day, rows, confirmed } = buildRemindersView(data);
+  const view = buildRemindersView(data);
+  // No room works any more (all hidden or without hours since the button was tapped): back to the day.
+  if (!view) return <Redirect href="/" />;
+  const { day, rows, confirmed } = view;
   const total = rows.length;
 
   return (

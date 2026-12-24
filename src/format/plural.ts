@@ -25,3 +25,6 @@ export const countProcedures = (count: number): string =>
 /** "2 пацієнти", as in "Знайдено 2 пацієнти" (8.1). */
 export const countPatients = (count: number): string =>
   `${count} ${pluralUk(count, ['пацієнта', 'пацієнти', 'пацієнтів'])}`;
+
+/** "3 зміни", "1 зміна", as in "Чекає інтернету · 3 зміни" (13.5). */
+export const countChanges = (count: number): string => `${count} ${pluralUk(count, ['зміна', 'зміни', 'змін'])}`;

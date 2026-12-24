@@ -1,7 +1,9 @@
-import { Check, Plus } from 'lucide-react-native';
+import { Plus } from 'lucide-react-native';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SyncLine } from '@/features/sync/SyncNotice';
+import type { SyncState } from '@/features/sync/syncView';
 import { formatDayTitle, type DayKey } from '@/format/date';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
@@ -17,12 +19,14 @@ export type DayHeaderProps = {
   subtitle: string;
   /** A day gone by: only looked at, so "Перегляд" stands where "Записати" is. */
   past: boolean;
+  /** What the cloud has of the records: the line under the subtitle (13.5–13.8). */
+  sync: SyncState;
   isClosed: (day: DayKey) => boolean;
   onSelect: (day: DayKey) => void;
 };
 
 /** The top of the day screen (2.1): the week strip, the day's title and the way to book on it. */
-export const DayHeader = ({ day, today, subtitle, past, isClosed, onSelect }: DayHeaderProps) => {
+export const DayHeader = ({ day, today, subtitle, past, sync, isClosed, onSelect }: DayHeaderProps) => {
   const router = useGuardedRouter();
   const { colors, size, radius, space } = useTheme();
   const insets = useSafeAreaInsets();
@@ -54,12 +58,7 @@ export const DayHeader = ({ day, today, subtitle, past, isClosed, onSelect }: Da
           <Text variant="caption" color="textMuted">
             {subtitle}
           </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-            <Check size={size.iconSmall} color={colors.primaryText} />
-            <Text variant="caption" weight="semibold" color="primaryText">
-              Усе збережено
-            </Text>
-          </View>
+          <SyncLine state={sync} />
         </View>
         {past ? (
           <View

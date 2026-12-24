@@ -4,7 +4,7 @@ import { demoData } from '@/data/demo';
 
 import { migrate } from '../migrate';
 import { nodeDb } from '../nodeDb.testing';
-import { loadAll, saveChanges, type StoredData } from '../repository';
+import { EMPTY_DATA, loadAll, saveChanges, wipeAll, type StoredData } from '../repository';
 import { MIGRATIONS } from '../schema';
 
 const EMPTY: StoredData = {
@@ -103,6 +103,20 @@ describe('the outbox', () => {
     const broken = withVisit(demoData, { ...first, attended: true, durationMin: 0 });
     await expect(saveChanges(db, demoData, broken)).rejects.toThrow(/CHECK constraint/);
     expect(await entries()).toEqual([]);
+    expect(await loadAll(db)).toEqual(demoData);
+  });
+
+  it('is wiped with every record after a sign-out, once it is empty', async () => {
+    await sentDemo();
+    await db.runAsync("INSERT INTO sync_state (key, value) VALUES ('last_version', '42')", []);
+    await wipeAll(db);
+    expect(await loadAll(db)).toEqual(EMPTY_DATA);
+    expect(await db.getAllAsync('SELECT * FROM sync_state', [])).toEqual([]);
+  });
+
+  it('keeps every record while a change still waits for the cloud', async () => {
+    await saveChanges(db, EMPTY, demoData);
+    await expect(wipeAll(db)).rejects.toThrow(/wait for the cloud/);
     expect(await loadAll(db)).toEqual(demoData);
   });
 });

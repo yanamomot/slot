@@ -17,12 +17,17 @@ const offline = new AuthRetryableFetchError('Network request failed', 0);
 const refused = new AuthApiError('Invalid Refresh Token', 400, 'refresh_token_not_found');
 
 describe('startFrom', () => {
-  it('opens the sign-in screen with no session', () => {
-    expect(startFrom(null, null, access)).toEqual({ kind: 'signedOut' });
+  it('opens the sign-in screen when nobody was let in', () => {
+    expect(startFrom(null, null, null)).toEqual({ kind: 'signedOut' });
   });
 
   it('opens the app for the account let in before, and asks the cloud again', () => {
-    expect(startFrom(sessionOf('user-1'), null, access)).toEqual({ kind: 'signedIn', access, recheck: true });
+    expect(startFrom(sessionOf('user-1'), null, access)).toEqual({
+      kind: 'signedIn',
+      access,
+      recheck: true,
+      relogin: false,
+    });
   });
 
   it('asks the cloud first for an account it has not let in on this phone', () => {
@@ -32,14 +37,15 @@ describe('startFrom', () => {
   });
 
   it('opens the app without internet when the session could not be renewed', () => {
-    expect(startFrom(null, offline, access)).toEqual({ kind: 'signedIn', access, recheck: false });
+    expect(startFrom(null, offline, access)).toEqual({ kind: 'signedIn', access, recheck: false, relogin: false });
   });
 
   it('opens the sign-in screen without internet when no account was let in', () => {
     expect(startFrom(null, offline, null)).toEqual({ kind: 'signedOut' });
   });
 
-  it('opens the sign-in screen when the cloud refused to renew the session', () => {
-    expect(startFrom(null, refused, access)).toEqual({ kind: 'signedOut' });
+  it('keeps the records and asks for a new sign-in when the cloud ended the session (13.6)', () => {
+    expect(startFrom(null, refused, access)).toEqual({ kind: 'signedIn', access, recheck: false, relogin: true });
+    expect(startFrom(null, null, access)).toEqual({ kind: 'signedIn', access, recheck: false, relogin: true });
   });
 });

@@ -70,3 +70,6 @@ export const SYNC_AFTER_CHANGE_MS = 1000;
 /** Pauses before each new try when the cloud cannot be reached, growing; after the last one the app
  * waits for the next change, start, return to the app or network (specification: limited retries). */
 export const SYNC_RETRY_DELAYS_MS = [5_000, 30_000, 120_000, 600_000] as const;
+
+/** After this long without reaching the cloud, a waiting banner offers "Надіслати звіт Яні" (K2: a day). */
+export const SYNC_STUCK_REPORT_MS = 24 * 60 * 60 * 1000;

@@ -18,15 +18,18 @@ export type SignInProblem = 'offline' | 'noAccess';
 
 export type AuthState =
   | { kind: 'signedOut'; problem: SignInProblem | null }
-  /** `welcome`: signed in just now, so the permissions (1.2) come before the app. */
-  | { kind: 'signedIn'; email: string; welcome: boolean };
+  /** `welcome`: signed in just now, so the permissions (1.2) come before the app. `relogin`: the cloud
+   * ended the session; the records stay on the phone and sync waits for a new sign-in (13.6). */
+  | { kind: 'signedIn'; email: string; welcome: boolean; relogin: boolean };
 
 type Auth = {
   state: AuthState;
-  /** Google's account picker, then the cloud. A closed picker changes nothing; never rejects. */
+  /** Google's account picker, then the cloud; also renews a session the cloud ended (13.6). A closed
+   * picker changes nothing; never rejects. */
   signIn: () => Promise<void>;
-  /** Ends the session on this phone; the local records stay until sync arrives (stage 9). Never rejects. */
-  signOut: () => Promise<void>;
+  /** Ends the session on this phone. Wiping the records is the caller's (the account screen, after the
+   * queue is empty). Resolves to whether it went through; a failure goes to the ErrorBoundary. */
+  signOut: () => Promise<boolean>;
   /** The permissions (1.2) are done: on to the app. */
   finishWelcome: () => void;
 };
@@ -39,12 +42,29 @@ GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID });
 
 const AuthContext = createContext<Auth | null>(null);
 
-const signedIn = (access: Access, welcome: boolean): AuthState => ({ kind: 'signedIn', email: access.email, welcome });
+const signedIn = (access: Access, welcome: boolean, relogin = false): AuthState => ({
+  kind: 'signedIn',
+  email: access.email,
+  welcome,
+  relogin,
+});
 
 const NO_PROBLEM: AuthState = { kind: 'signedOut', problem: null };
 
+// Set while the app signs out itself, so its own SIGNED_OUT event is not taken for the cloud ending the session.
+let leaving = false;
+
 /** Leaves the cloud and Google on this phone, so the next sign-in asks which account. */
 const leave = async () => {
+  leaving = true;
+  try {
+    await leaveCloudAndGoogle();
+  } finally {
+    leaving = false;
+  }
+};
+
+const leaveCloudAndGoogle = async () => {
   const { error } = await supabase.auth.signOut({ scope: 'local' });
   if (error) throw new Error(`Could not sign out of the cloud: ${error.message}`, { cause: error });
   await GoogleSignin.signOut();
@@ -87,7 +107,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         await forgetAccess();
         setState(NO_PROBLEM);
       } else if (start.kind === 'signedIn') {
-        setState(signedIn(start.access, false));
+        setState(signedIn(start.access, false, start.relogin));
         // The account may have been taken off the list since: ask again, but keep working without internet.
         if (!start.recheck) return;
         try {
@@ -107,11 +127,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
     open().catch((error: unknown) => setFailure(toError(error)));
 
-    // The cloud ended the session itself (the account was removed, a renewal was refused).
+    // The cloud ended the session itself (a renewal was refused): the records stay, and the day asks for
+    // a new sign-in (13.6). The account stays remembered, so a restart keeps it so.
     const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event !== 'SIGNED_OUT') return;
-      setState((current) => (current?.kind === 'signedOut' ? current : NO_PROBLEM));
-      forgetAccess().catch((error: unknown) => setFailure(toError(error)));
+      if (event !== 'SIGNED_OUT' || leaving) return;
+      setState((current) => (current?.kind === 'signedIn' ? { ...current, relogin: true } : current));
     });
     return () => data.subscription.unsubscribe();
   }, []);
@@ -135,7 +155,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         return;
       }
       if (error) throw error;
-      setState(await answer(accessOf(data.user), true));
+      // After the cloud ended a session the permissions are given already: straight back to the records.
+      setState(await answer(accessOf(data.user), state.kind === 'signedOut'));
     } catch (error) {
       // A second tap while the picker is open.
       if (isErrorWithCode(error) && error.code === statusCodes.IN_PROGRESS) return;
@@ -152,8 +173,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       try {
         await leave();
         setState(NO_PROBLEM);
+        return true;
       } catch (error) {
         setFailure(toError(error));
+        return false;
       }
     },
     finishWelcome: () =>

@@ -5,7 +5,15 @@ import { createContext, useContext, useRef, useState, type ReactNode } from 'rea
 import { commitChange, type Change } from './commit';
 import { readFromCloud, sendToCloud } from './cloud/client';
 import { syncOnce, type SyncOutcome } from './cloud/sync';
-import { loadAll, queueEverything, queueWrite, saveChanges, type StoredData } from './db/repository';
+import {
+  EMPTY_DATA,
+  loadAll,
+  queueEverything,
+  queueWrite,
+  saveChanges,
+  wipeAll,
+  type StoredData,
+} from './db/repository';
 import { DEMO_NOW, demoActiveCall, demoData, recentCalls } from './demo';
 import type {
   ActiveCall,
@@ -106,9 +114,16 @@ type DataContextValue = {
   savedCount: number;
   /** The rows waiting for the cloud, and those of them the cloud refused. */
   countQueued: () => Promise<QueuedCount>;
+  refusedChanges: () => Promise<RefusedChange[]>;
+  /** Takes every record off the phone after a sign-out; refuses while changes wait for the cloud. */
+  wipeLocal: () => Promise<void>;
 };
 
 export type QueuedCount = { pending: number; refused: number };
+
+/** A change the cloud refused, as the report to Yana names it: no names or numbers of patients, only
+ * where it is and the database's error code (docs: code, the error log). */
+export type RefusedChange = { table: string; rowId: string; code: string };
 
 const DataContext = createContext<DataContextValue | null>(null);
 
@@ -314,6 +329,26 @@ export const DataProvider = ({ db, initial, children }: DataProviderProps) => {
           [],
         );
         return row ?? { pending: 0, refused: 0 };
+      }),
+    refusedChanges: () =>
+      queueWrite(async () => {
+        const rows = await db.getAllAsync<{ table_name: string; row_id: string; rejected: string }>(
+          'SELECT table_name, row_id, rejected FROM outbox WHERE rejected IS NOT NULL ORDER BY rowid',
+          [],
+        );
+        // The message may quote the row; only the code before it goes into the report.
+        return rows.map(({ table_name: table, row_id: rowId, rejected }) => ({
+          table,
+          rowId,
+          code: rejected.split(':')[0] ?? '',
+        }));
+      }),
+    wipeLocal: () =>
+      queueWrite(async () => {
+        await wipeAll(db);
+        current.current = EMPTY_DATA;
+        setData(EMPTY_DATA);
+        setJustAdded(new Set());
       }),
   };
 

@@ -4,6 +4,7 @@ import { ScrollView, View } from 'react-native';
 
 import { useData } from '@/data/store';
 import { BreakRow } from '@/features/day/BreakRow';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { DayHeader } from '@/features/day/DayHeader';
 import { EmptyDay } from '@/features/day/EmptyDay';
 import { MarkSheet } from '@/features/day/MarkSheet';
@@ -12,6 +13,8 @@ import { PastVisitCard } from '@/features/day/PastVisitCard';
 import { TimeGroupCard } from '@/features/day/TimeGroupCard';
 import { buildDayView, isClosedDay, type DayRow, type DayView } from '@/features/day/dayView';
 import { buildRemindersView } from '@/features/reminders/remindersView';
+import { SyncNotice } from '@/features/sync/SyncNotice';
+import { useSync } from '@/features/sync/SyncProvider';
 import { dayKeyOf, formatDuration, isDayKey, type DayKey } from '@/format/date';
 import { countAppointments } from '@/format/plural';
 import { joinWithDots } from '@/format/text';
@@ -32,6 +35,8 @@ const subtitleOf = (view: DayView): string => {
 const DayScreen = () => {
   const router = useGuardedRouter();
   const data = useData();
+  const sync = useSync();
+  const { signIn } = useAuth();
   const { space } = useTheme();
   const params = useLocalSearchParams<{ date?: string }>();
   const today = dayKeyOf(data.now);
@@ -54,9 +59,15 @@ const DayScreen = () => {
         today={today}
         subtitle={subtitleOf(view)}
         past={view.kind === 'past'}
+        sync={sync.state}
         isClosed={(item) => isClosedDay(data, item)}
         onSelect={(next) => router.setParams({ date: next })}
       />
+      {sync.state.kind !== 'saved' && (
+        <View style={{ paddingTop: space.lg, paddingHorizontal: space.lg }}>
+          <SyncNotice state={sync.state} onSignIn={() => void signIn()} onReport={sync.sendReport} />
+        </View>
+      )}
       <View
         style={{
           flexDirection: 'row',

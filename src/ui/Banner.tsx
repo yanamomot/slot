@@ -15,10 +15,12 @@ export type BannerProps = {
   icon?: LucideIcon;
   /** Text lines; the caller picks their weight. */
   children: ReactNode;
+  /** A button under the text, across the whole banner (13.6, 13.7). */
+  action?: ReactNode;
 };
 
 /** A tinted block at the top of a step: the number from a call (2.2), a possible repeat (2.4). */
-export const Banner = ({ tone, icon, children }: BannerProps) => {
+export const Banner = ({ tone, icon, children, action }: BannerProps) => {
   const { colors, size, radius, space } = useTheme();
   const call = tone === 'call';
   const palette =
@@ -32,8 +34,6 @@ export const Banner = ({ tone, icon, children }: BannerProps) => {
   return (
     <View
       style={{
-        flexDirection: 'row',
-        alignItems: call ? 'center' : 'flex-start',
         gap: space.md,
         paddingVertical: space.md,
         paddingHorizontal: space.lg,
@@ -43,21 +43,24 @@ export const Banner = ({ tone, icon, children }: BannerProps) => {
         borderColor: palette.border,
       }}
     >
-      {tone === 'info' ? null : call ? (
-        <View
-          style={{
-            width: space.md + space.xs * 2,
-            height: space.md + space.xs * 2,
-            borderRadius: radius.full,
-            borderWidth: space.xs,
-            borderColor: colors.successHalo,
-            backgroundColor: colors.success,
-          }}
-        />
-      ) : (
-        <Icon size={size.iconSmall} color={palette.text} />
-      )}
-      <View style={{ flex: 1 }}>{children}</View>
+      <View style={{ flexDirection: 'row', alignItems: call ? 'center' : 'flex-start', gap: space.md }}>
+        {tone === 'info' ? null : call ? (
+          <View
+            style={{
+              width: space.md + space.xs * 2,
+              height: space.md + space.xs * 2,
+              borderRadius: radius.full,
+              borderWidth: space.xs,
+              borderColor: colors.successHalo,
+              backgroundColor: colors.success,
+            }}
+          />
+        ) : (
+          <Icon size={size.iconSmall} color={palette.text} />
+        )}
+        <View style={{ flex: 1 }}>{children}</View>
+      </View>
+      {action}
     </View>
   );
 };

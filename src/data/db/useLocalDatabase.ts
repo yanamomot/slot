@@ -3,22 +3,12 @@ import { useEffect, useState } from 'react';
 
 import { demoData } from '../demo';
 import { openDatabase } from './open';
-import { loadAll, saveChanges, writesSettled, type StoredData } from './repository';
+import { EMPTY_DATA, loadAll, saveChanges, writesSettled, type StoredData } from './repository';
 
 export type LocalDatabase =
   | { status: 'loading' }
   | { status: 'ready'; db: SQLiteDatabase; data: StoredData }
   | { status: 'failed'; error: Error };
-
-const EMPTY: StoredData = {
-  rooms: [],
-  workingHours: [],
-  dailyBreaks: [],
-  closures: [],
-  services: [],
-  patients: [],
-  appointments: [],
-};
 
 // One connection for the whole app: a remount (a reload of the code, "Спробувати ще раз") must not
 // open a second one, nor make a second key on the first launch. A failed opening is tried again.
@@ -38,7 +28,7 @@ const openAndLoad = async () => {
   await writesSettled();
   const data = await loadAll(db);
   if (__DEV__ && data.rooms.length === 0) {
-    await saveChanges(db, EMPTY, demoData);
+    await saveChanges(db, EMPTY_DATA, demoData);
     return { db, data: demoData };
   }
   return { db, data };

@@ -16,6 +16,8 @@ import { dayKeyOf, type DayKey } from '@/format/date';
 import { phoneProblemText } from '@/format/phone';
 import { useTheme, useThemePreference, type ThemePreference } from '@/theme/theme';
 import type { ColorToken, RoomColorKey } from '@/theme/tokens';
+import { SyncLine, SyncNotice } from '@/features/sync/SyncNotice';
+import type { SyncState } from '@/features/sync/syncView';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
 import { BottomSheet } from '@/ui/BottomSheet';
@@ -43,6 +45,16 @@ import { demoId } from '@/data/demoIds';
 
 // Development-only UI kit: tokens and every shared block in all its variants, in both themes.
 // Opened from Settings in a dev build; a release build redirects to the day screen.
+
+/** Every state the cloud can be in, as the day shows it (13.5–13.8). */
+const SYNC_STATES: readonly SyncState[] = [
+  { kind: 'saved' },
+  { kind: 'offline', pending: 3, stuck: false },
+  { kind: 'offline', pending: 3, stuck: true },
+  { kind: 'cloudDown', stuck: false },
+  { kind: 'relogin' },
+  { kind: 'failed' },
+];
 
 const THEME_OPTIONS: readonly { value: ThemePreference; label: string }[] = [
   { value: 'light', label: 'Світла' },
@@ -400,6 +412,15 @@ const UiKitScreen = () => {
             Спробуйте інший акаунт або напишіть Яні.
           </Text>
         </Banner>
+      </Section>
+
+      <Section title="SyncNotice">
+        {SYNC_STATES.map((state) => (
+          <View key={state.kind + ('stuck' in state && state.stuck ? '-stuck' : '')} style={{ gap: space.sm }}>
+            <SyncLine state={state} />
+            <SyncNotice state={state} onSignIn={noop} onReport={noop} />
+          </View>
+        ))}
       </Section>
 
       <Section title="TextField">

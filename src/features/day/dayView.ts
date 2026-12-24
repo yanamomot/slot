@@ -104,13 +104,14 @@ const isWorkingDay = (data: DayData, day: DayKey): boolean =>
 export const isClosedDay = (data: DayData, day: DayKey): boolean => !isWorkingDay(data, day);
 
 /** The first day after this one on which some room works (the day of the reminder calls). A holiday
- * closure can span weeks, so the search goes as far as the search for free time does. */
-export const nextWorkingDay = (data: DayData, day: DayKey): DayKey => {
+ * closure can span weeks, so the search goes as far as the search for free time does. Null when no
+ * room works at all: a first run before any room has hours (K7), or a phone not yet restored. */
+export const nextWorkingDay = (data: DayData, day: DayKey): DayKey | null => {
   for (let offset = 1; offset <= NEAREST_FREE_SEARCH_DAYS; offset += 1) {
     const candidate = addDaysToKey(day, offset);
     if (isWorkingDay(data, candidate)) return candidate;
   }
-  throw new Error(`No room works in the ${NEAREST_FREE_SEARCH_DAYS} days after ${day}`);
+  return null;
 };
 
 export const buildDayView = (data: DayData, day: DayKey, roomId: string | null): DayView => {

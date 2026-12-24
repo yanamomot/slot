@@ -1,0 +1,66 @@
+import { describe, expect, it } from '@jest/globals';
+
+import { SYNC_STUCK_REPORT_MS } from '@/config';
+
+import type { SyncStatus } from '../runner';
+import { formatLastSynced, headerLineOf, syncStateOf } from '../syncView';
+
+const NOW = Date.parse('2026-12-15T12:00:00+02:00');
+const status = (problem: SyncStatus['problem'], problemSince: number | null = null): SyncStatus => ({
+  running: false,
+  problem,
+  problemSince,
+  lastSyncedAt: null,
+});
+const queued = (pending: number, refused = 0) => ({ pending, refused });
+
+describe('syncStateOf', () => {
+  it('is saved when nothing waits, whatever the network', () => {
+    expect(syncStateOf({ status: status('offline', NOW), queued: queued(0), relogin: false, now: NOW })).toEqual({
+      kind: 'saved',
+    });
+    expect(syncStateOf({ status: status(null), queued: queued(2), relogin: false, now: NOW })).toEqual({
+      kind: 'saved',
+    });
+  });
+
+  it('counts the changes waiting for the internet, and offers the report after a day', () => {
+    expect(syncStateOf({ status: status('offline', NOW), queued: queued(3), relogin: false, now: NOW })).toEqual({
+      kind: 'offline',
+      pending: 3,
+      stuck: false,
+    });
+    const dayAgo = NOW - SYNC_STUCK_REPORT_MS;
+    expect(syncStateOf({ status: status('cloudDown', dayAgo), queued: queued(1), relogin: false, now: NOW })).toEqual({
+      kind: 'cloudDown',
+      stuck: true,
+    });
+  });
+
+  it('asks for a person when the sign-in is over or the cloud refused a change', () => {
+    expect(syncStateOf({ status: status(null), queued: queued(0), relogin: true, now: NOW }).kind).toBe('relogin');
+    expect(syncStateOf({ status: status('signedOut'), queued: queued(0), relogin: false, now: NOW }).kind).toBe(
+      'relogin',
+    );
+    expect(syncStateOf({ status: status(null), queued: queued(1, 1), relogin: false, now: NOW }).kind).toBe('failed');
+  });
+});
+
+describe('headerLineOf', () => {
+  it('says the words of the prototype', () => {
+    expect(headerLineOf({ kind: 'saved' })).toBe('Усе збережено');
+    expect(headerLineOf({ kind: 'offline', pending: 3, stuck: false })).toBe('Чекає інтернету\u00A0· 3 зміни');
+    expect(headerLineOf({ kind: 'offline', pending: 1, stuck: false })).toBe('Чекає інтернету\u00A0· 1 зміна');
+    expect(headerLineOf({ kind: 'cloudDown', stuck: false })).toBe('Хмара недоступна');
+    expect(headerLineOf({ kind: 'relogin' })).toBe('Не зберігається в хмару');
+  });
+});
+
+describe('formatLastSynced', () => {
+  it('says how long ago the cloud took everything', () => {
+    expect(formatLastSynced(NOW - 30_000, NOW)).toBe('щойно');
+    expect(formatLastSynced(Date.parse('2026-12-15T11:05:00+02:00'), NOW)).toBe('сьогодні об\u00A011:05');
+    expect(formatLastSynced(Date.parse('2026-12-14T09:30:00+02:00'), NOW)).toBe('вчора о\u00A009:30');
+    expect(formatLastSynced(Date.parse('2026-12-12T18:40:00+02:00'), NOW)).toBe('12\u00A0грудня о\u00A018:40');
+  });
+});

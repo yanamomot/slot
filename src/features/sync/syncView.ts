@@ -1,0 +1,57 @@
+import { SYNC_STUCK_REPORT_MS } from '@/config';
+import type { QueuedCount } from '@/data/store';
+import { addDaysToKey, dayKeyOf, formatAt, formatDayMonth, formatTime, MS_PER_MINUTE } from '@/format/date';
+import { countChanges } from '@/format/plural';
+import { joinWithDots } from '@/format/text';
+
+import type { SyncStatus } from './runner';
+
+/** What the screens say about the cloud (docs: messages, prototype 13.5–13.8, 12.1, 13.12). */
+export type SyncState =
+  | { kind: 'saved' }
+  | { kind: 'offline'; pending: number; stuck: boolean }
+  | { kind: 'cloudDown'; stuck: boolean }
+  | { kind: 'relogin' }
+  | { kind: 'failed' };
+
+type Input = { status: SyncStatus; queued: QueuedCount; relogin: boolean; now: number };
+
+/**
+ * The state to show. A sign-in that is over and a refused change need a person, so they always show.
+ * No internet and a cloud out of reach matter only while changes wait: with nothing queued, everything
+ * the phone has is in the cloud.
+ */
+export const syncStateOf = ({ status, queued, relogin, now }: Input): SyncState => {
+  if (relogin || status.problem === 'signedOut') return { kind: 'relogin' };
+  if (status.problem === 'failed' || queued.refused > 0) return { kind: 'failed' };
+  if (queued.pending === 0 || status.problem === null) return { kind: 'saved' };
+  const stuck = status.problemSince !== null && now - status.problemSince >= SYNC_STUCK_REPORT_MS;
+  if (status.problem === 'cloudDown') return { kind: 'cloudDown', stuck };
+  return { kind: 'offline', pending: queued.pending, stuck };
+};
+
+/** The line under the day's title (2.1, 13.5–13.8). */
+export const headerLineOf = (state: SyncState): string => {
+  switch (state.kind) {
+    case 'saved':
+      return 'Усе збережено';
+    case 'offline':
+      return joinWithDots('Чекає інтернету', countChanges(state.pending));
+    case 'cloudDown':
+      return 'Хмара недоступна';
+    case 'relogin':
+    case 'failed':
+      return 'Не зберігається в хмару';
+  }
+};
+
+/** "щойно", "сьогодні о 14:20", "вчора о 09:05", "12 грудня о 18:40": when the cloud last took everything. */
+export const formatLastSynced = (at: number, now: number): string => {
+  if (now - at < MS_PER_MINUTE) return 'щойно';
+  const time = formatAt(formatTime(new Date(at)));
+  const day = dayKeyOf(new Date(at));
+  const today = dayKeyOf(new Date(now));
+  if (day === today) return `сьогодні ${time}`;
+  if (day === addDaysToKey(today, -1)) return `вчора ${time}`;
+  return `${formatDayMonth(day)} ${time}`;
+};

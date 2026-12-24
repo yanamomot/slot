@@ -1,8 +1,12 @@
-import { Check } from 'lucide-react-native';
+import { Check, Clock } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
+import { useData } from '@/data/store';
 import { useAuth, useSignedInEmail } from '@/features/auth/AuthProvider';
+import { useSync } from '@/features/sync/SyncProvider';
+import { formatLastSynced, headerLineOf, type SyncState } from '@/features/sync/syncView';
+import { countChanges, pluralUk } from '@/format/plural';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme, useThemePreference, type ThemePreference } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
@@ -20,16 +24,97 @@ const THEMES: readonly { value: ThemePreference; label: string }[] = [
   { value: 'system', label: 'Як у телефоні' },
 ];
 
+/** "Зараз 2 зміни чекають інтернету." (13.12) */
+const waitingSentence = (pending: number) =>
+  `Зараз ${countChanges(pending)} ${pluralUk(pending, ['чекає', 'чекають', 'чекають'])} інтернету. Увімкніть Wi‑Fi або мобільний інтернет.`;
+
+/** Whether everything is in the cloud (12.1), or how much waits (13.12). */
+const CloudBanner = ({
+  state,
+  pending,
+  lastSyncedAt,
+}: {
+  state: SyncState;
+  pending: number;
+  lastSyncedAt: number | null;
+}) => {
+  // "щойно" is measured from when the screen opened: a sync while it shows only makes it more so.
+  const [openedAt] = useState(() => Date.now());
+  if (state.kind === 'saved' && pending === 0) {
+    return (
+      <Banner tone="saved">
+        <Text weight="bold" color="primaryText">
+          Усе збережено в хмарі
+        </Text>
+        {lastSyncedAt !== null && (
+          <Text variant="caption" color="primaryText">
+            Останнє збереження в хмару — {formatLastSynced(lastSyncedAt, openedAt)}
+          </Text>
+        )}
+      </Banner>
+    );
+  }
+  const danger = state.kind === 'relogin' || state.kind === 'failed';
+  const color = danger ? 'dangerText' : 'warningText';
+  return (
+    <Banner tone={danger ? 'danger' : 'warning'} icon={danger ? undefined : Clock}>
+      {state.kind !== 'saved' && (
+        <Text weight="bold" color={color}>
+          {headerLineOf(state)}
+        </Text>
+      )}
+      {pending > 0 && (
+        <Text
+          variant={state.kind === 'saved' ? 'body' : 'caption'}
+          weight={state.kind === 'saved' ? 'bold' : undefined}
+          color={color}
+        >
+          Ще не збережено в хмарі
+        </Text>
+      )}
+    </Banner>
+  );
+};
+
 // "Акаунт" (12.1): who is signed in, whether everything is in the cloud, the theme and "Вийти" (12.2).
-// The cloud lines stay as they are until sync arrives at stage 9; "Поки що вийти не можна" (13.12)
-// and wiping the records from the phone on "Вийти" come with it.
+// While changes wait for the cloud, "Вийти" only explains why not yet (13.12); after a sign-out the
+// records leave the phone, and the next sign-in restores them from the cloud.
 const Account = () => {
   const router = useGuardedRouter();
   const { space } = useTheme();
   const { preference, setPreference } = useThemePreference();
-  const [confirm, setConfirm] = useState(false);
+  const [sheet, setSheet] = useState<'confirm' | 'blocked' | null>(null);
   const { signOut } = useAuth();
+  const { countQueued, wipeLocal } = useData();
+  const sync = useSync();
   const email = useSignedInEmail();
+
+  const askToLeave = async () => {
+    const { pending } = await countQueued();
+    if (pending === 0) {
+      setSheet('confirm');
+      return;
+    }
+    sync.syncNow();
+    setSheet('blocked');
+  };
+
+  const leave = async () => {
+    // A change made since the sheet opened stays on the phone until it reaches the cloud.
+    if ((await countQueued()).pending > 0) {
+      setSheet('blocked');
+      return;
+    }
+    setSheet(null);
+    // The gate of the root layout drops every screen of the app and opens the sign-in screen.
+    if (!(await signOut())) return;
+    await wipeLocal();
+    sync.forget();
+  };
+
+  const fail = (error: unknown) => {
+    console.error('Could not sign out', error);
+  };
 
   return (
     <View style={{ flex: 1 }}>
@@ -43,14 +128,7 @@ const Account = () => {
             {email}
           </Text>
         </Card>
-        <Banner tone="saved">
-          <Text weight="bold" color="primaryText">
-            Усе збережено в хмарі
-          </Text>
-          <Text variant="caption" color="primaryText">
-            Останнє збереження в хмару — щойно
-          </Text>
-        </Banner>
+        <CloudBanner state={sync.state} pending={sync.queued.pending} lastSyncedAt={sync.status.lastSyncedAt} />
         <Card style={{ padding: space.lg, gap: space.md }}>
           <Text weight="bold">Тема</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
@@ -68,10 +146,17 @@ const Account = () => {
         </Card>
       </ScrollView>
       <BottomBar>
-        <Button label="Вийти з акаунта" variant="dangerSoft" size="large" onPress={() => setConfirm(true)} />
+        <Button
+          label="Вийти з акаунта"
+          variant="dangerSoft"
+          size="large"
+          onPress={() => {
+            askToLeave().catch(fail);
+          }}
+        />
       </BottomBar>
 
-      <BottomSheet visible={confirm} onClose={() => setConfirm(false)} title="Вийти з акаунта?">
+      <BottomSheet visible={sheet === 'confirm'} onClose={() => setSheet(null)} title="Вийти з акаунта?">
         <SheetBox>
           <Text>
             Записи залишаться в хмарі, а з цього телефона зникнуть. Щоб знову їх побачити, увійдіть через Google — вони
@@ -83,12 +168,22 @@ const Account = () => {
           variant="danger"
           size="large"
           onPress={() => {
-            setConfirm(false);
-            // The gate of the root layout drops every screen of the app and opens the sign-in screen.
-            void signOut();
+            leave().catch(fail);
           }}
         />
-        <Button label="Ні, залишитись" variant="outline" size="large" onPress={() => setConfirm(false)} />
+        <Button label="Ні, залишитись" variant="outline" size="large" onPress={() => setSheet(null)} />
+      </BottomSheet>
+
+      <BottomSheet visible={sheet === 'blocked'} onClose={() => setSheet(null)} title="Поки що вийти не можна">
+        <SheetBox>
+          <Text>
+            {[
+              'Спершу дочекайтеся, поки все збережеться в хмарі. Потім можна буде вийти.',
+              ...(sync.state.kind === 'offline' ? [waitingSentence(sync.state.pending)] : []),
+            ].join('\n\n')}
+          </Text>
+        </SheetBox>
+        <Button label="Зрозуміло" variant="primary" size="large" onPress={() => setSheet(null)} />
       </BottomSheet>
     </View>
   );
