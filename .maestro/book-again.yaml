@@ -1,0 +1,16 @@
+# "Записати знову" on a missed visit: step 1 with the patient, step 2 with the procedure (7.2).
+appId: com.yanamomot.slot
+tags: [booking]
+---
+- runFlow: common/launch.yaml
+- tapOn: 'Уже минули сьогодні.*'
+- tapOn: 'Записати знову'
+- assertVisible: 'Повторний запис'
+- assertVisible: 'Не прийшов сьогодні о.08:30'
+- assertVisible: 'Мельник Петро'
+- tapOn: 'Далі — вибрати послугу'
+- assertVisible: 'Далі — час.*1 процедура'
+- tapOn: 'Далі — час.*'
+- tapOn: 'Найближче вільне'
+- tapOn: 'Записати'
+- assertVisible: 'Записано!'

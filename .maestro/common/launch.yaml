@@ -1,0 +1,24 @@
+# Opens the app on a fresh demo day (15 December, 10:15). The data now lives in the local database and
+# survives a restart, so the dev-only route slot://dev/reset puts the demo data back first.
+# Not clearState: that would make the dev client forget its Metro server.
+# The dev client loads its bundle from Metro, which takes up to a few minutes on the emulator.
+appId: com.yanamomot.slot
+---
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: 'Вівторок, 15.*'
+    timeout: 300000
+- openLink: slot://dev/reset
+# The reset writes to the database before the data on screen changes, so wait for the reset screen to
+# say it is done; the calendar under it may already show 9 visits from the flow before.
+- extendedWaitUntil:
+    visible: 'Demo data reset'
+    timeout: 30000
+- back
+- assertVisible: 'Сьогодні.*9 записів'
+# The day list scrolls to "now" after it draws; a tap during that is lost.
+- waitForAnimationToEnd:
+    timeout: 10000
+# The undo toast's bar moves every frame for its 10 seconds, and Maestro waits for a still screen before
+# each step, so the toast is gone before a flow can tap "Відмінити". Undo is covered by unit tests instead.

@@ -60,8 +60,14 @@ export const hoursChanged = (before: RoomDraft, after: RoomDraft): boolean =>
   JSON.stringify([WEEKDAYS.map((day) => before.hours[day] ?? null), before.dailyBreak]) !==
   JSON.stringify([WEEKDAYS.map((day) => after.hours[day] ?? null), after.dailyBreak]);
 
-/** The settings with the room saved from its draft (a new room is added at the end). */
-export const withRoom = (clinic: ClinicState, roomId: string, draft: RoomDraft): ClinicState => {
+/** The settings with the room saved from its draft (a new room is added at the end). A day or a break
+ * the room already has keeps its row id; a new one gets an id from `newId`. */
+export const withRoom = (
+  clinic: ClinicState,
+  roomId: string,
+  draft: RoomDraft,
+  newId: () => string,
+): ClinicState => {
   const existing = clinic.rooms.find(({ id }) => id === roomId);
   const room: Room = { id: roomId, name: draft.name.trim(), color: draft.color, hidden: existing?.hidden ?? false };
   return {
@@ -71,12 +77,21 @@ export const withRoom = (clinic: ClinicState, roomId: string, draft: RoomDraft):
       ...clinic.workingHours.filter((item) => item.roomId !== roomId),
       ...WEEKDAYS.flatMap((weekday) => {
         const hours = draft.hours[weekday];
-        return hours ? [{ id: `wh-${roomId}-${weekday}`, roomId, weekday, ...hours }] : [];
+        const kept = clinic.workingHours.find((item) => item.roomId === roomId && item.weekday === weekday);
+        return hours ? [{ id: kept?.id ?? newId(), roomId, weekday, ...hours }] : [];
       }),
     ],
     dailyBreaks: [
       ...clinic.dailyBreaks.filter((item) => item.roomId !== roomId),
-      ...(draft.dailyBreak ? [{ id: `break-${roomId}`, roomId, ...draft.dailyBreak }] : []),
+      ...(draft.dailyBreak
+        ? [
+            {
+              id: clinic.dailyBreaks.find((item) => item.roomId === roomId)?.id ?? newId(),
+              roomId,
+              ...draft.dailyBreak,
+            },
+          ]
+        : []),
     ],
   };
 };

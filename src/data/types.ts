@@ -1,8 +1,7 @@
 import type { DayKey } from '@/format/date';
 import type { RoomColorKey } from '@/theme/tokens';
 
-// App-side shapes of the tables in the data model. Fields are added as screens need them;
-// the full set (sync fields, reminder time) arrives with the local database at stage 4.
+// App-side shapes of the tables in the data model (the sync fields stay in the database).
 
 /** ISO weekday: 1 = Monday … 7 = Sunday. */
 export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -70,6 +69,8 @@ export type Appointment = {
   /** null until marked as came or did not come. */
   attended: boolean | null;
   reminder: ReminderMark | null;
+  /** When the reminder mark was set; null with no mark. */
+  reminderAt: string | null;
 };
 
 /** Everything the settings change at once, with the visits: one snapshot, so a change and its

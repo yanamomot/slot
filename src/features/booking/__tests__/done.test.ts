@@ -16,6 +16,7 @@ const visit = (startsAt: string): Appointment => ({
   status: 'active',
   attended: null,
   reminder: null,
+  reminderAt: null,
 });
 
 describe('sayOnPhone', () => {

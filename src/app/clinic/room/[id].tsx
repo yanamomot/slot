@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 
 import { useData } from '@/data/store';
-import type { Appointment } from '@/data/types';
+import type { Appointment, ClinicState } from '@/data/types';
 import { AffectedVisits } from '@/features/settings/AffectedVisits';
 import { useChange } from '@/features/settings/change';
 import { comingVisits, conflictsOf } from '@/features/settings/conflicts';
@@ -43,6 +43,8 @@ const RoomEdit = () => {
   const { draftFor, update, clear } = useRoomDraft();
   const { colors, roomColors, radius, size, space } = useTheme();
   const [sheet, setSheet] = useState<'hours' | 'hide' | null>(null);
+  // The settings as they will be with the new hours, made when "Зберегти" asks about them.
+  const [after, setAfter] = useState<ClinicState | null>(null);
   // The draft belongs to this screen: leaving it, saved or not, drops it.
   useEffect(() => clear, [clear]);
 
@@ -59,22 +61,21 @@ const RoomEdit = () => {
   );
   const ready = draft.name.trim() !== '';
   const roomId = isNew ? null : id;
-  const after = roomId ? withRoom(data.clinic, roomId, draft) : null;
   const outside: Appointment[] = sheet === 'hours' && after ? conflictsOf(data.clinic, after, data.now) : [];
 
   const close = () => router.back();
-  const save = () => {
-    if (!roomId || !after) {
-      data.replaceClinic(withRoom(data.clinic, data.newId('room'), draft));
-      close();
-      return;
-    }
-    if (hoursChanged(saved, draft)) {
+  /** Leaves the screen only once the change is saved; otherwise «Не вдалося зберегти» shows over it. */
+  const saveAndClose = async (next: ClinicState) => {
+    if (await data.replaceClinic(next)) close();
+  };
+  const save = async () => {
+    const next = withRoom(data.clinic, roomId ?? data.newId(), draft, data.newId);
+    if (roomId && hoursChanged(saved, draft)) {
+      setAfter(next);
       setSheet('hours');
       return;
     }
-    data.replaceClinic(after);
-    close();
+    await saveAndClose(next);
   };
   const moveOutside = () => {
     if (!after) return;
@@ -84,6 +85,7 @@ const RoomEdit = () => {
         before: data.clinic,
         after,
         conflicts: outside,
+        returnTo: '/clinic/services',
         subtitle: `${countAppointments(outside.length)} поза новими годинами`,
         saveLabel: 'Перенести й змінити години',
         done: 'години змінено',
@@ -92,14 +94,13 @@ const RoomEdit = () => {
     );
     router.push('/clinic/conflicts');
   };
-  const setHidden = (hidden: boolean) => {
+  const setHidden = async (hidden: boolean) => {
     if (!room) return;
     setSheet(null);
-    data.replaceClinic({
+    await saveAndClose({
       ...data.clinic,
       rooms: data.clinic.rooms.map((item) => (item.id === room.id ? { ...item, hidden } : item)),
     });
-    close();
   };
   const procedures = room ? data.services.filter((item) => item.roomId === room.id && !item.hidden).length : 0;
   const coming = room ? comingVisits(data, data.now, (item) => item.roomId === room.id).length : 0;
@@ -211,10 +212,9 @@ const RoomEdit = () => {
             <Button
               label="Так, змінити"
               size="large"
-              onPress={() => {
+              onPress={async () => {
                 setSheet(null);
-                if (after) data.replaceClinic(after);
-                close();
+                if (after) await saveAndClose(after);
               }}
             />
           )}

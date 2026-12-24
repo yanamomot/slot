@@ -42,9 +42,10 @@ const VisitCard = () => {
   const attended = appointment.attended;
   const changeable = canChange(appointment, data.now);
 
-  const cancel = () => {
+  const cancel = async () => {
     setConfirmCancel(false);
-    const previous = data.cancel(appointment.id);
+    const previous = await data.cancel(appointment.id);
+    if (!previous) return;
     data.offerUndo({
       text: `Запис ${surnameOf(patient.name)} скасовано`,
       detail: null,

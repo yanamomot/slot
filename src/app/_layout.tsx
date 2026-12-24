@@ -1,17 +1,62 @@
 import type { ErrorBoundaryProps } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { TriangleAlert } from 'lucide-react-native';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { DataProvider } from '@/data/store';
+import { useLocalDatabase } from '@/data/db/useLocalDatabase';
+import { DataProvider, useData } from '@/data/store';
 import { ThemeProvider, useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
+import { BottomSheet } from '@/ui/BottomSheet';
 import { Button } from '@/ui/Button';
 import { IconCircle } from '@/ui/IconCircle';
 import { ScreenStack } from '@/ui/ScreenStack';
 import { Text } from '@/ui/Text';
+
+// The splash stays until the local database is read, so the first screen opens with its data.
+SplashScreen.preventAutoHideAsync().catch((error: unknown) => {
+  console.error('Could not keep the splash screen', error);
+});
+
+const hideSplash = () => {
+  SplashScreen.hideAsync().catch((error: unknown) => {
+    console.error('Could not hide the splash screen', error);
+  });
+};
+
+/** Gives the screens their data once the database is open; a failure goes to the ErrorBoundary,
+ * whose "Спробувати ще раз" opens it again. */
+const LocalData = ({ children }: { children: ReactNode }) => {
+  const local = useLocalDatabase();
+  useEffect(() => {
+    if (local.status !== 'loading') hideSplash();
+  }, [local.status]);
+  if (local.status === 'failed') throw local.error;
+  if (local.status === 'loading') return null;
+  return (
+    <DataProvider db={local.db} initial={local.data}>
+      {children}
+    </DataProvider>
+  );
+};
+
+/** The phone's database refused a change: nothing changed, and the screen it came from stays. */
+const SaveFailedSheet = () => {
+  const { saveFailed, dismissSaveFailed } = useData();
+  return (
+    <BottomSheet
+      visible={saveFailed}
+      onClose={dismissSaveFailed}
+      title="Не вдалося зберегти"
+      subtitle="Зміну не записано. Спробуйте ще раз"
+    >
+      <Button label="Зрозуміло" size="large" onPress={dismissSaveFailed} />
+    </BottomSheet>
+  );
+};
 
 const ThemedStack = () => {
   const { scheme, colors } = useTheme();
@@ -27,15 +72,16 @@ const ThemedStack = () => {
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <ScreenStack />
+      <SaveFailedSheet />
     </>
   );
 };
 
 const RootLayout = () => (
   <ThemeProvider>
-    <DataProvider>
+    <LocalData>
       <ThemedStack />
-    </DataProvider>
+    </LocalData>
   </ThemeProvider>
 );
 
@@ -74,6 +120,8 @@ const CrashScreen = ({ retry }: Pick<ErrorBoundaryProps, 'retry'>) => {
 export const ErrorBoundary = ({ error, retry }: ErrorBoundaryProps) => {
   useEffect(() => {
     console.error('A screen failed to draw', error);
+    // The database may fail before the first screen, while the splash still covers everything.
+    hideSplash();
   }, [error]);
 
   return (

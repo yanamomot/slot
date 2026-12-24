@@ -54,7 +54,7 @@ const ServiceEdit = () => {
   const edited = (): Service => {
     if (roomId === null) throw new Error('Save is enabled only with a room');
     return {
-      id: existing?.id ?? data.newId('svc'),
+      id: existing?.id ?? data.newId(),
       roomId,
       name: name.trim(),
       durationMin: minutes,
@@ -79,20 +79,23 @@ const ServiceEdit = () => {
   };
   const overlapping = sheet === 'duration' ? conflictsOf(data.clinic, forBooked(), data.now) : [];
 
-  const save = () => {
+  /** Leaves the screen only once the change is saved; otherwise «Не вдалося зберегти» shows over it. */
+  const saveAndClose = async (next: ClinicState) => {
+    if (await data.replaceClinic(next)) router.back();
+  };
+  const save = async () => {
     if (existing && existing.durationMin !== minutes && coming.length > 0) {
       setSheet('duration');
       return;
     }
-    data.replaceClinic(withService(edited()));
-    router.back();
+    await saveAndClose(withService(edited()));
   };
-  const saveForBooked = () => {
+  const saveForBooked = async () => {
     setSheet(null);
     const after = forBooked();
     if (overlapping.length === 0) {
       const before = data.clinic;
-      data.replaceClinic(after);
+      if (!(await data.replaceClinic(after))) return;
       data.offerUndo({ text: 'Тривалість змінено', detail: null, undo: () => data.replaceClinic(before) });
       router.back();
       return;
@@ -102,6 +105,7 @@ const ServiceEdit = () => {
         before: data.clinic,
         after,
         conflicts: overlapping,
+        returnTo: '/clinic/services',
         subtitle: `${countAppointments(overlapping.length)} ${pluralUk(overlapping.length, ['накладається', 'накладаються', 'накладаються'])}`,
         saveLabel: 'Перенести й зберегти',
         done: 'тривалість змінено',
@@ -111,11 +115,10 @@ const ServiceEdit = () => {
     router.push('/clinic/conflicts');
   };
   // Hiding saves only the flag: what is typed in the form stays unsaved, as with Back.
-  const setHidden = (hidden: boolean) => {
+  const setHidden = async (hidden: boolean) => {
     if (!existing) throw new Error('Only a saved procedure can be hidden');
     setSheet(null);
-    data.replaceClinic(withService({ ...existing, hidden }));
-    router.back();
+    await saveAndClose(withService({ ...existing, hidden }));
   };
   const people = new Set(coming.map(({ patientId }) => patientId)).size;
 
@@ -217,10 +220,9 @@ const ServiceEdit = () => {
           <Button
             label="Тільки для нових записів"
             size="large"
-            onPress={() => {
+            onPress={async () => {
               setSheet(null);
-              data.replaceClinic(withService(edited()));
-              router.back();
+              await saveAndClose(withService(edited()));
             }}
           />
           <Button

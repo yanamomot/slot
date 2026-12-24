@@ -33,14 +33,14 @@ const Conflicts = () => {
     return <Redirect href="/settings" />;
   }
 
-  const save = () => {
-    data.replaceClinic(withResolutions(change.after, resolutions));
+  const save = async () => {
+    if (!(await data.replaceClinic(withResolutions(change.after, resolutions)))) return;
     data.offerUndo({
       text: capitalize([...resolvedText(resolutions), change.done].join(', ')),
       detail: null,
       undo: () => data.replaceClinic(change.before),
     });
-    router.dismissTo('/settings');
+    router.dismissTo(change.returnTo);
   };
 
   return (

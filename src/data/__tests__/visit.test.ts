@@ -1,8 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { DEMO_NOW, appointments } from '../demo';
+import { DEMO_NOW, appointments, services } from '../demo';
 import type { Appointment } from '../types';
-import { appointmentsOfDay, canChange } from '../visit';
+import { appointmentsOfDay, canChange, movedVisit, withReplaced } from '../visit';
 
 const visit = (id: string): Appointment => {
   const found = appointments.find((item) => item.id === id);
@@ -48,5 +48,38 @@ describe('appointmentsOfDay', () => {
   it('counts a day with a clock change by its real length', () => {
     const list = [at('late', '2027-03-28T23:30:00+03:00'), at('after', '2027-03-29T00:00:00+03:00')];
     expect(appointmentsOfDay(list, '2027-03-28').map(({ id }) => id)).toEqual(['late']);
+  });
+});
+
+describe('move and "Відмінити" (5.5, 6.2)', () => {
+  const colono = services.find(({ id }) => id === 'svc-colono');
+  if (!colono) throw new Error('No demo service svc-colono');
+
+  it('takes room, length and price from the new procedure and drops the old marks', () => {
+    const before = { ...visit('apt-4'), reminder: 'confirmed' as const, reminderAt: DEMO_NOW };
+    const moved = movedVisit(before, colono, '2026-12-16T09:00:00+02:00');
+    expect(moved).toEqual({
+      ...before,
+      serviceId: colono.id,
+      roomId: colono.roomId,
+      startsAt: '2026-12-16T09:00:00+02:00',
+      durationMin: colono.durationMin,
+      priceKop: colono.priceKop,
+      attended: null,
+      reminder: null,
+      reminderAt: null,
+    });
+  });
+
+  it('puts a moved or cancelled visit back exactly as it was', () => {
+    const before = visit('apt-4');
+    const moved = withReplaced(appointments, movedVisit(before, colono, '2026-12-16T09:00:00+02:00'));
+    expect(withReplaced(moved, before)).toEqual(appointments);
+    const cancelled = withReplaced(appointments, { ...before, status: 'cancelled' });
+    expect(withReplaced(cancelled, before)).toEqual(appointments);
+  });
+
+  it('refuses a visit that is not there', () => {
+    expect(() => withReplaced([], visit('apt-4'))).toThrow('No appointment apt-4');
   });
 });

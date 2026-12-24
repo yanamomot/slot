@@ -5,6 +5,8 @@ import type { ClinicState } from '@/data/types';
 
 import { hoursChanged, hoursValid, newRoomDraft, roomDraftOf, withRoom } from '../room';
 
+let serial = 0;
+const newId = () => `new-${++serial}`;
 const clinic: ClinicState = { rooms, services, workingHours, dailyBreaks, closures, appointments };
 const endo = rooms[0];
 if (!endo) throw new Error('No demo room');
@@ -15,19 +17,22 @@ describe('room drafts (10.1–10.4)', () => {
     expect(draft.hours[6]).toEqual({ start: '09:00', end: '12:00' });
     expect(draft.hours[7]).toBeUndefined();
     expect(draft.dailyBreak).toBeNull();
-    const saved = withRoom(clinic, endo.id, draft);
+    const saved = withRoom(clinic, endo.id, draft, newId);
     expect(roomDraftOf(saved, endo)).toEqual(draft);
-    expect(saved.workingHours.filter(({ roomId }) => roomId === endo.id)).toHaveLength(6);
+    // Saved again, every day keeps its row: nothing new to send to the cloud.
+    expect(saved.workingHours.filter(({ roomId }) => roomId === endo.id).map(({ id }) => id)).toEqual(
+      workingHours.filter(({ roomId }) => roomId === endo.id).map(({ id }) => id),
+    );
   });
 
   it('starts a new room on a free colour with the usual hours', () => {
     const draft = newRoomDraft(rooms);
     expect(draft.color).toBe('teal');
     expect(Object.keys(draft.hours)).toEqual(['1', '2', '3', '4', '5']);
-    const saved = withRoom(clinic, 'room-new', { ...draft, name: ' Гінекологія ' });
+    const saved = withRoom(clinic, 'room-new', { ...draft, name: ' Гінекологія ' }, newId);
     expect(saved.rooms.at(-1)).toEqual({ id: 'room-new', name: 'Гінекологія', color: 'teal', hidden: false });
     expect(saved.dailyBreaks.at(-1)).toEqual({
-      id: 'break-room-new',
+      id: expect.stringMatching(/^new-/),
       roomId: 'room-new',
       start: '12:00',
       end: '12:30',

@@ -1,0 +1,70 @@
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
+
+import { commitChange, type Change } from '../commit';
+import { queueWrite, type StoredData } from '../db/repository';
+import { demoData } from '../demo';
+
+const cancelFirst: Change = (state) => ({
+  ...state,
+  appointments: state.appointments.map((item, index) => (index === 0 ? { ...item, status: 'cancelled' } : item)),
+});
+
+describe('commitChange: the database first, then memory (stage 4, decision 1)', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('gives the new data once the database took it', async () => {
+    const save = jest.fn(async (_before: StoredData, _after: StoredData) => {});
+    const next = await commitChange(demoData, cancelFirst, save);
+    if (!next) throw new Error('Expected the change to be saved');
+    expect(next.appointments[0]?.status).toBe('cancelled');
+    expect(save).toHaveBeenCalledWith(demoData, next);
+  });
+
+  it('gives null and leaves the data as it was when the database refuses', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const before = structuredClone(demoData);
+    const next = await commitChange(demoData, cancelFirst, async () => {
+      throw new Error('disk full');
+    });
+    expect(next).toBeNull();
+    expect(demoData).toEqual(before);
+  });
+
+  it('throws a change that cannot be built, without saving anything', async () => {
+    const save = jest.fn(async (_before: StoredData, _after: StoredData) => {});
+    await expect(
+      commitChange(
+        demoData,
+        () => {
+          throw new Error('No appointment x');
+        },
+        save,
+      ),
+    ).rejects.toThrow('No appointment x');
+    expect(save).not.toHaveBeenCalled();
+  });
+});
+
+describe('queueWrite', () => {
+  it('runs writes one after another and goes on after a failed one', async () => {
+    const order: string[] = [];
+    const first = queueWrite(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      order.push('first');
+    });
+    const failed = queueWrite(async () => {
+      order.push('failed');
+      throw new Error('refused');
+    });
+    const last = queueWrite(async () => {
+      order.push('last');
+      return 'done';
+    });
+    await first;
+    await expect(failed).rejects.toThrow('refused');
+    await expect(last).resolves.toBe('done');
+    expect(order).toEqual(['first', 'failed', 'last']);
+  });
+});

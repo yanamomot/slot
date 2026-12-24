@@ -20,6 +20,7 @@ const visit = (id: string, startsAt: string, extra: Partial<Appointment> = {}): 
   status: 'active',
   attended: null,
   reminder: null,
+  reminderAt: null,
   ...extra,
 });
 

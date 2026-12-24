@@ -1,0 +1,17 @@
+# Books the caller on the line for a gastroscopy at the nearest free time (2.1-2.6).
+appId: com.yanamomot.slot
+tags: [booking]
+---
+- runFlow: common/launch.yaml
+- tapOn: 'Записати'
+- assertVisible: 'Крок 1 з 3.*'
+- assertVisible: 'Коваль Ірина'
+- tapOn: 'Далі — вибрати послугу'
+- tapOn: 'Гастроскопія'
+- tapOn: 'Далі — час.*'
+- tapOn: 'Найближче вільне'
+- tapOn: 'Записати'
+- assertVisible: 'Записано!'
+- tapOn: 'Готово'
+- assertVisible: 'Вівторок, 15.*'
+- assertVisible: 'Сьогодні.*10 записів'

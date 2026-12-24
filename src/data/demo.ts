@@ -10,10 +10,11 @@ import type {
   Service,
   WorkingHours,
 } from './types';
+import type { StoredData } from './db/repository';
 
 // Test data of the prototype: the demo day Tuesday 15 December 2026 at 10:15, the past Monday
-// (screen 7.6) and the reminder calls for Wednesday (7.3). Used until the local database
-// (stage 4) replaces it. Names and numbers are made up.
+// (screen 7.6) and the reminder calls for Wednesday (7.3). A dev build puts it into an empty local
+// database. Names and numbers are made up.
 
 export const DEMO_NOW = '2026-12-15T10:15:00+02:00';
 
@@ -144,6 +145,8 @@ const appointment = ({
     status: cancelled === true ? 'cancelled' : 'active',
     attended: attended ?? null,
     reminder: reminder ?? null,
+    // The demo's reminder calls were made this morning.
+    reminderAt: reminder ? DEMO_NOW : null,
   };
 };
 
@@ -247,6 +250,8 @@ const demoAppointments: readonly DemoAppointment[] = [
 ];
 
 export const appointments: readonly Appointment[] = demoAppointments.map(appointment);
+
+export const demoData: StoredData = { rooms, workingHours, dailyBreaks, closures, services, patients, appointments };
 
 // The call on the line when "+ Записати" is pressed (2.2): 01:24 into the call at the demo moment.
 export const demoActiveCall: ActiveCall = { phoneE164: '+380999110006', startedAt: '2026-12-15T10:13:36+02:00' };

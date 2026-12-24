@@ -8,10 +8,13 @@
     "userInterfaceStyle": "automatic",
     "android": {
       "predictiveBackGestureEnabled": false,
+      "allowBackup": false,
       "package": "com.yanamomot.slot"
     },
     "plugins": [
       "expo-router",
+      ["expo-sqlite", { "useSQLCipher": true }],
+      "expo-secure-store",
       [
         "expo-font",
         {

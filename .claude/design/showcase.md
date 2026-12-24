@@ -36,8 +36,14 @@ set up when the first shared block exists.
    splash or name, run `npx expo prebuild --clean` first, then check the
    launcher icon and the splash in both themes
    (`adb shell cmd uimode night yes|no`).
-2. `npm run typecheck`, `npm run lint`, `npm test`.
-3. Screenshots: `adb exec-out screencap -p > .runs/<name>.png`.
+2. `npm run typecheck`, `npm run lint`, `npm test` (Jest: logic, after every
+   change).
+3. `npm run e2e` (Maestro, `.maestro/`): whole flows of business logic on the
+   emulator, at the end of a part and before a commit, with Metro running and
+   no edits in `src/` meanwhile (a reload breaks the run). Debug output lands
+   in `~/.maestro/tests/`. A new flow only for business logic, not for looks.
+4. Screenshots: `adb exec-out screencap -p > .runs/<name>.png`.
 Known noise: the dev menu button ("Tools") overlaps the top right corner in
-dev builds only. uiautomator cannot read the screen while the undo toast's
-bar runs: tap "Відмінити" by its coordinates.
+dev builds only. uiautomator and Maestro cannot read the screen while the
+undo toast's bar runs, and the toast is gone before they can: flows check a
+change without "Відмінити"; undo is covered by Jest.

@@ -31,12 +31,11 @@ const PatientEdit = () => {
   const changed = trimmed !== patient.name || !phone.ok || phone.e164 !== patient.phoneE164;
   const ready = trimmed !== '' && phone.ok && changed;
 
-  const save = () => {
+  const save = async () => {
     if (!phone.ok) {
       throw new Error('Save is enabled only with a checked number');
     }
-    data.updatePatient({ ...patient, name: trimmed, phoneE164: phone.e164 });
-    router.back();
+    if (await data.updatePatient({ ...patient, name: trimmed, phoneE164: phone.e164 })) router.back();
   };
 
   return (

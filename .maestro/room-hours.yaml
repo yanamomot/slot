@@ -1,0 +1,26 @@
+# Makes Tuesday a day off for "Ендоскопія": today's visits there fall outside the new hours, so the
+# question lists them (10.5) and they are moved before the hours change (10.6).
+appId: com.yanamomot.slot
+tags: [settings]
+---
+- runFlow: common/launch.yaml
+- tapOn: 'Налаштування'
+- tapOn: 'Послуги й кабінети.*'
+- tapOn: 'Змінити кабінет: Ендоскопія'
+- tapOn: 'Змінити'
+- tapOn: 'Вт з.*'
+- tapOn: 'Зробити вихідним'
+- tapOn: 'Зберегти години'
+- runFlow:
+    when:
+      notVisible: 'Змінити години кабінету.*'
+    commands:
+      - tapOn: 'Зберегти'
+- assertVisible: 'Змінити години кабінету.*'
+- assertVisible: '.*На цей час уже є записи.*'
+- tapOn: 'Перенести ці записи'
+- assertVisible: 'Перенести записи'
+- tapOn: 'Перенести й змінити години'
+# Back on the list the change was started from, with the new hours.
+- assertVisible: 'Послуги й кабінети'
+- assertVisible: 'Пн, Ср.*'

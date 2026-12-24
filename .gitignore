@@ -51,3 +51,9 @@ yarn-error.*
 
 # Clinic branding (name, logo, icons): private, never in git
 /branding/
+
+# Not ready for the public repo yet: personal notes still to be split out.
+CLAUDE.md
+
+# The Supabase MCP server of the developer's dev project (local tooling).
+.mcp.json

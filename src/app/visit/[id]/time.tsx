@@ -52,10 +52,18 @@ const MoveTime = () => {
     chosen !== null && service.id === appointment.serviceId && isoAt(chosen.day, chosen.time) === appointment.startsAt;
   const full = view.kind === 'no_hours' || view.free.length === 0;
 
-  const move = () => {
+  const move = async () => {
     if (!chosen || moving.current) return;
     moving.current = true;
-    const previous = data.move(appointment.id, { serviceId: service.id, startsAt: isoAt(chosen.day, chosen.time) });
+    const previous = await data.move(appointment.id, {
+      serviceId: service.id,
+      startsAt: isoAt(chosen.day, chosen.time),
+    });
+    if (!previous) {
+      // Not saved: the screen stays, and "Перенести" can be tapped again.
+      moving.current = false;
+      return;
+    }
     data.offerUndo({
       text: `${surnameOf(patient.name)} перенесено на`,
       detail: `${formatShortDate(chosen.day)}, ${chosen.time}`,

@@ -1,0 +1,16 @@
+# A quick double tap opens one screen, and a double "Назад" goes back one screen, not out of the app.
+appId: com.yanamomot.slot
+tags: [navigation]
+---
+- runFlow: common/launch.yaml
+- tapOn:
+    text: 'Гончар Олег'
+    repeat: 2
+    delay: 50
+- assertVisible: 'Скасувати запис'
+- tapOn:
+    text: 'Назад'
+    repeat: 2
+    delay: 50
+- assertVisible: 'Вівторок, 15.*'
+- assertNotVisible: 'Скасувати запис'

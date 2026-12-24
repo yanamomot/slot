@@ -19,6 +19,8 @@ export type PendingChange = {
   saveLabel: string;
   /** The end of the toast after the visits: "тривалість змінено". */
   done: string;
+  /** The list the change was started from, shown again once it is saved. */
+  returnTo: '/settings' | '/clinic/services';
 };
 
 type ChangeValue = {

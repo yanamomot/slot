@@ -1,6 +1,6 @@
 import { addDaysToKey, dayKeyOf, MS_PER_MINUTE, momentOf, type DayKey } from '@/format/date';
 
-import type { Appointment } from './types';
+import type { Appointment, Service } from './types';
 
 /** When a visit starts, in ms. */
 export const startOf = ({ startsAt }: Appointment): number => new Date(startsAt).getTime();
@@ -24,3 +24,25 @@ export const appointmentsOfDay = (appointments: readonly Appointment[], day: Day
  * patient already came to (5.1). */
 export const canChange = (appointment: Appointment, now: string): boolean =>
   appointment.status === 'active' && appointment.attended !== true && dayKeyOf(appointment.startsAt) >= dayKeyOf(now);
+
+/** A visit at a new time and maybe another procedure (row 5): room, length and price come from the
+ * procedure, and the marks start over, because they were about the old time. */
+export const movedVisit = (appointment: Appointment, service: Service, startsAt: string): Appointment => ({
+  ...appointment,
+  serviceId: service.id,
+  roomId: service.roomId,
+  startsAt,
+  durationMin: service.durationMin,
+  priceKop: service.priceKop,
+  attended: null,
+  reminder: null,
+  reminderAt: null,
+});
+
+/** The visits with one in its new version: after a move, or as it was before ("Відмінити", 5.5, 6.2). */
+export const withReplaced = (appointments: readonly Appointment[], next: Appointment): Appointment[] => {
+  if (!appointments.some(({ id }) => id === next.id)) {
+    throw new Error(`No appointment ${next.id}`);
+  }
+  return appointments.map((item) => (item.id === next.id ? next : item));
+};

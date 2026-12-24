@@ -11,7 +11,8 @@ Android only; no web, no iOS.
 | `src/app/` | screens and layouts (Expo Router: every file is a route) |
 | `src/theme/` | tokens, theme provider, contrast helper and its tests |
 | `src/ui/` | shared UI blocks |
-| `src/data/` | data shapes and the demo-day test data (until stage 4) |
+| `src/data/` | data shapes, the data provider, the demo day; `db/` the local database |
+| `.maestro/` | Maestro flows of business logic on the emulator |
 | `assets/` | icons and splash images (clinic branding is not in git) |
 | `docs/` | specification and prototype, local only (git-ignored) |
 
@@ -22,6 +23,7 @@ Android only; no web, no iOS.
 | `npm run typecheck` | `tsc --noEmit`, strict |
 | `npm run lint` | ESLint (Expo config + colour-literal rule) |
 | `npm test` | Jest (`jest-expo`) |
+| `npm run e2e` | Maestro flows (emulator, Metro running) |
 | `npm run android` | build the dev build and open it in the emulator |
 | `npm start` | Metro for an installed dev build |
 
@@ -34,3 +36,11 @@ Android only; no web, no iOS.
   `router` of Expo Router: a repeated tap while a screen opens is ignored.
 - A screen that throws while drawing shows the root `ErrorBoundary`
   (`src/app/_layout.tsx`): «Щось пішло не так» + «Спробувати ще раз».
+- Data: the screens read `useData()` (`src/data/store.tsx`), loaded once from
+  the local SQLCipher database (`src/data/db/`, key in the Android keystore)
+  and written back as a diff after every change. Every change goes through
+  `commit` in the provider: the database first, then the screen; a screen
+  awaits the action and goes on only when it returns success, otherwise
+  «Не вдалося зберегти» shows over it. A schema change is a new
+  entry in `MIGRATIONS` (`src/data/db/schema.ts`), never an edit of one.
+- The theme choice is kept in `expo-sqlite/kv-store`, read before the database.

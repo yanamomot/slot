@@ -50,3 +50,6 @@ export const AFFECTED_VISITS_SHOWN = 4;
  * front (a navigate that only updates it). A screen that is covered or left stays locked until it is
  * in front again. */
 export const NAVIGATION_LOCK_MS = 800;
+
+/** The local database key: 32 random bytes, the 256-bit key SQLCipher uses as is. */
+export const DATABASE_KEY_BYTES = 32;

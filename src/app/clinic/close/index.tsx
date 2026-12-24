@@ -83,15 +83,16 @@ const CloseTime = () => {
       : 0;
   const openCalendar = (edge: CloseEdge) => router.push({ pathname: '/clinic/close/calendar', params: { edge } });
 
-  const close = () => {
+  const close = async () => {
     setConfirm(false);
-    const after = withClosure(data.newId('closure'));
+    const after = withClosure(data.newId());
     if (under.length > 0) {
       start(
         {
           before: data.clinic,
           after,
           conflicts: under,
+          returnTo: '/settings',
           subtitle: `${countAppointments(under.length)} ${pluralUk(under.length, ['потрапляє', 'потрапляють', 'потрапляють'])} під закриття`,
           saveLabel: moveLabel(under.length),
           done: `${who} закрито`,
@@ -102,15 +103,17 @@ const CloseTime = () => {
       return;
     }
     const before = data.clinic;
-    data.replaceClinic(after);
+    if (!(await data.replaceClinic(after))) return;
     data.offerUndo({ text: `${capitalize(who)} закрито`, detail: when, undo: () => data.replaceClinic(before) });
     router.dismissTo('/settings');
   };
-  const reopen = (closureId: string) => {
+  const reopen = async (closureId: string) => {
     const before = data.clinic;
     const closure = before.closures.find(({ id }) => id === closureId);
     if (!closure) throw new Error(`No closure ${closureId}`);
-    data.replaceClinic({ ...before, closures: before.closures.filter(({ id }) => id !== closureId) });
+    if (!(await data.replaceClinic({ ...before, closures: before.closures.filter(({ id }) => id !== closureId) }))) {
+      return;
+    }
     data.offerUndo({
       text: `${capitalize(roomsText(closure.roomId === null ? null : lookup(data.rooms, closure.roomId, 'room')))} відкрито`,
       detail: closureWhen(closure),

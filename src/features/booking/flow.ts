@@ -25,7 +25,7 @@ export const useTakeTime = () => {
   // A second tap on "Записати" before "Записано!" opens must not book the visits again.
   const booking = useRef(false);
 
-  return (index: number, slot: Slot, how: 'push' | 'replace') => {
+  return async (index: number, slot: Slot, how: 'push' | 'replace') => {
     const procedures = proceduresOf(draft, data.services);
     const service = procedures[index];
     if (!service) {
@@ -52,7 +52,16 @@ export const useTakeTime = () => {
       return { serviceId: item.id, startsAt: isoAt(picked.day, picked.time) };
     });
     const patient = knownPatient(draft, data.patients);
-    saved(data.book(patient ? { id: patient.id } : { name: draft.name.trim(), phoneE164: phone.e164 }, items));
+    const done = await data.book(
+      patient ? { id: patient.id } : { name: draft.name.trim(), phoneE164: phone.e164 },
+      items,
+    );
+    if (!done) {
+      // Not saved: the step stays, and "Записати" can be tapped again.
+      booking.current = false;
+      return;
+    }
+    saved(done);
     go({ pathname: '/book/[day]/done', params: { day: draft.day } });
   };
 };

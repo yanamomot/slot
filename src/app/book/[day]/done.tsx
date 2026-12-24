@@ -134,8 +134,8 @@ const Done = () => {
         <Button
           label="Щось не так? Виправити"
           variant="muted"
-          onPress={() => {
-            data.unbook(booking);
+          onPress={async () => {
+            if (!(await data.unbook(booking))) return;
             router.dismissTo({ pathname: '/book/[day]/services', params: { day: draft.day } });
             saved(null);
           }}

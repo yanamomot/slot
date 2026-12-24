@@ -1,0 +1,179 @@
+import type { SQLiteBindValue, SQLiteDatabase } from 'expo-sqlite';
+
+import type { ClinicState, Patient } from '../types';
+import { diffById } from './diff';
+import {
+  appointmentOf,
+  appointmentRow,
+  closureOf,
+  closureRow,
+  dailyBreakOf,
+  dailyBreakRow,
+  patientOf,
+  patientRow,
+  roomOf,
+  roomRow,
+  serviceOf,
+  serviceRow,
+  workingHoursOf,
+  workingHoursRow,
+  type AppointmentRow,
+  type ClosureRow,
+  type DailyBreakRow,
+  type PatientRow,
+  type RoomRow,
+  type ServiceRow,
+  type WorkingHoursRow,
+} from './rows';
+
+/** Everything the screens read, as the database keeps it. */
+export type StoredData = ClinicState & { patients: readonly Patient[] };
+
+type Table = 'rooms' | 'working_hours' | 'daily_breaks' | 'services' | 'patients' | 'appointments' | 'closures';
+
+type RowOf = {
+  rooms: RoomRow;
+  working_hours: WorkingHoursRow;
+  daily_breaks: DailyBreakRow;
+  services: ServiceRow;
+  patients: PatientRow;
+  appointments: AppointmentRow;
+  closures: ClosureRow;
+};
+
+/** A row as SQLite binds it: every value is text, a number or null. */
+type BindRow = Record<string, SQLiteBindValue>;
+
+// The columns the app writes, per table; the sync fields are left to their defaults and the server.
+const COLUMNS = {
+  rooms: ['id', 'name', 'color', 'hidden'],
+  working_hours: ['id', 'room_id', 'weekday', 'start', 'end'],
+  daily_breaks: ['id', 'room_id', 'start', 'end'],
+  services: ['id', 'room_id', 'name', 'duration_min', 'price_kop', 'hidden'],
+  patients: ['id', 'name', 'phone_e164'],
+  appointments: [
+    'id',
+    'patient_id',
+    'service_id',
+    'room_id',
+    'starts_at',
+    'duration_min',
+    'price_kop',
+    'status',
+    'attended',
+    'reminder',
+    'reminder_at',
+  ],
+  closures: ['id', 'room_id', 'date_from', 'date_to', 'start', 'end'],
+} as const satisfies { [T in Table]: readonly (keyof RowOf[T] & string)[] };
+
+const quoted = (column: string) => `"${column}"`;
+
+const readAll = <T extends Table>(db: SQLiteDatabase, table: T) =>
+  db.getAllAsync<RowOf[T]>(
+    // In the order the rows were first written, as the screens kept them before a restart.
+    `SELECT ${COLUMNS[table].map(quoted).join(', ')} FROM ${table} WHERE deleted = 0 ORDER BY rowid`,
+  );
+
+export const loadAll = async (db: SQLiteDatabase): Promise<StoredData> => {
+  const [rooms, workingHours, dailyBreaks, services, patients, appointments, closures] = await Promise.all([
+    readAll(db, 'rooms'),
+    readAll(db, 'working_hours'),
+    readAll(db, 'daily_breaks'),
+    readAll(db, 'services'),
+    readAll(db, 'patients'),
+    readAll(db, 'appointments'),
+    readAll(db, 'closures'),
+  ]);
+  return {
+    rooms: rooms.map(roomOf),
+    workingHours: workingHours.map(workingHoursOf),
+    dailyBreaks: dailyBreaks.map(dailyBreakOf),
+    services: services.map(serviceOf),
+    patients: patients.map(patientOf),
+    appointments: appointments.map(appointmentOf),
+    closures: closures.map(closureOf),
+  };
+};
+
+/** Writes one table's changes: removed rows marked deleted so the removal can reach the cloud, then
+ * new and changed rows as upserts (a row taken back by "Відмінити" comes back to life). Removals go
+ * first: a row brought back may take the place of a removed one in a unique index (a room's weekday). */
+const writeTable = async (
+  db: SQLiteDatabase,
+  table: Table,
+  upserts: readonly BindRow[],
+  removedIds: readonly string[],
+) => {
+  for (const id of removedIds) {
+    await db.runAsync(`UPDATE ${table} SET deleted = 1 WHERE id = ?`, [id]);
+  }
+  const columns = COLUMNS[table];
+  if (upserts.length > 0) {
+    const names = columns.map(quoted).join(', ');
+    const slots = columns.map((column) => `$${column}`).join(', ');
+    const updates = columns
+      .filter((column) => column !== 'id')
+      .map((column) => `${quoted(column)} = excluded.${quoted(column)}`)
+      .join(', ');
+    const statement = await db.prepareAsync(
+      `INSERT INTO ${table} (${names}) VALUES (${slots}) ON CONFLICT (id) DO UPDATE SET ${updates}, deleted = 0`,
+    );
+    try {
+      for (const row of upserts) {
+        await statement.executeAsync(Object.fromEntries(Object.entries(row).map(([key, value]) => [`$${key}`, value])));
+      }
+    } finally {
+      await statement.finalizeAsync();
+    }
+  }
+};
+
+const changesOf = <Item extends { id: string }, Row>(
+  before: readonly Item[],
+  after: readonly Item[],
+  toRow: (item: Item) => Row,
+) => {
+  const { upserts, removedIds } = diffById(before, after);
+  return { upserts: upserts.map(toRow), removedIds };
+};
+
+// Every write goes through one queue, one at a time, so a later change never lands before an earlier
+// one, and a fresh load waits for the writes still on their way.
+let writes: Promise<void> = Promise.resolve();
+
+/** Queues a write; the returned promise tells how this one went. The queue itself goes on after a
+ * failure: the caller handles it, and the next write must not wait on it forever. */
+export const queueWrite = <T>(write: () => Promise<T>): Promise<T> => {
+  const run = writes.then(write);
+  writes = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+};
+
+/** Resolves once every write queued so far is over. */
+export const writesSettled = (): Promise<void> => writes;
+
+/** Saves the difference between two states in one transaction: all of it or nothing. The transaction
+ * is not exclusive (an exclusive one opens a new connection, which would not have the key), so only the
+ * write queue of the data provider may use the connection while it runs. */
+export const saveChanges = (db: SQLiteDatabase, before: StoredData, after: StoredData) =>
+  db.withTransactionAsync(async () => {
+    const write = async <T extends Table, Item extends { id: string }>(
+      table: T,
+      pick: (data: StoredData) => readonly Item[],
+      toRow: (item: Item) => RowOf[T],
+    ) => {
+      const { upserts, removedIds } = changesOf(pick(before), pick(after), toRow);
+      await writeTable(db, table, upserts, removedIds);
+    };
+    await write('rooms', (data) => data.rooms, roomRow);
+    await write('working_hours', (data) => data.workingHours, workingHoursRow);
+    await write('daily_breaks', (data) => data.dailyBreaks, dailyBreakRow);
+    await write('services', (data) => data.services, serviceRow);
+    await write('patients', (data) => data.patients, patientRow);
+    await write('appointments', (data) => data.appointments, appointmentRow);
+    await write('closures', (data) => data.closures, closureRow);
+  });
