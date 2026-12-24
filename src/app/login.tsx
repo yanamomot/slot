@@ -1,8 +1,8 @@
-import { router } from 'expo-router';
 import { Calendar, User } from 'lucide-react-native';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
@@ -11,6 +11,7 @@ import { Text } from '@/ui/Text';
 // "Вхід" (1.1): one button. Google sign-in arrives with the cloud at stage 4; until then the
 // button goes straight on to the permissions (1.2).
 const Login = () => {
+  const router = useGuardedRouter();
   const { colors, size, radius, space } = useTheme();
   const insets = useSafeAreaInsets();
 

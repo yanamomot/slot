@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,6 +7,7 @@ import { buildRemindersView } from '@/features/reminders/remindersView';
 import { formatShortDate } from '@/format/date';
 import { countAppointments } from '@/format/plural';
 import { joinWithDots } from '@/format/text';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { ScreenHeader } from '@/ui/ScreenHeader';
@@ -15,6 +15,7 @@ import { Text } from '@/ui/Text';
 
 // "Обдзвонити на завтра" (7.3).
 const RemindersScreen = () => {
+  const router = useGuardedRouter();
   const data = useData();
   const { space } = useTheme();
   const insets = useSafeAreaInsets();

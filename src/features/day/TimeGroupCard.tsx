@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { Phone } from 'lucide-react-native';
 import { Fragment } from 'react';
 import { View } from 'react-native';
@@ -6,6 +5,7 @@ import { View } from 'react-native';
 import { dial } from '@/features/calls/dial';
 import { formatMinutes, formatTime } from '@/format/date';
 import { joinWithDots } from '@/format/text';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Card } from '@/ui/Card';
 import { IconButton } from '@/ui/IconButton';
@@ -25,6 +25,7 @@ export type TimeGroupCardProps = {
 
 /** The visits that start at one time, every room in one card (2.1). */
 export const TimeGroupCard = ({ group, now, justAdded }: TimeGroupCardProps) => {
+  const router = useGuardedRouter();
   const { colors, font, space, radius } = useTheme();
 
   // A visit just booked is outlined like the current one (2.7), so she sees where it landed.

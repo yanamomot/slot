@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
 import { MOVE_STEPS } from '@/config';
@@ -7,6 +7,7 @@ import { ServicePicker } from '@/features/booking/ServicePicker';
 import { visitRow } from '@/features/day/dayView';
 import { useMoveDraft } from '@/features/move/draft';
 import { joinWithDots, shortNameOf } from '@/format/text';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
@@ -16,6 +17,7 @@ import { Text } from '@/ui/Text';
 
 // Step 1 of a move, "Перенести · процедура" (5.2): the same procedure, or another one.
 const MoveService = () => {
+  const router = useGuardedRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
   const { draft, chooseService } = useMoveDraft();

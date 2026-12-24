@@ -47,11 +47,19 @@ export const ServiceRow = ({ service, color, onPress }: ServiceRowProps) => {
         }}
       />
       <View style={{ flex: 1 }}>
-        <Text weight="semibold" color={service.hidden ? 'textMuted' : 'text'}>
-          {service.name}
-        </Text>
+        <Text weight="semibold">{service.name}</Text>
         <Text variant="caption" color="textMuted">
-          {service.hidden ? joinWithDots('Прихована', detail) : detail}
+          {service.hidden ? (
+            <>
+              <Text variant="caption" weight="bold" color="textMuted">
+                Приховано
+              </Text>
+              {/* Starts with the dot that follows the label. */}
+              {joinWithDots('', detail)}
+            </>
+          ) : (
+            detail
+          )}
         </Text>
       </View>
       <Text variant="caption" weight="semibold" color="primaryText">

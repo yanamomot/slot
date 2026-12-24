@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Check, Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -11,6 +11,7 @@ import { hoursValid, initialRoomDraft, type DayHours, type RoomDraft } from '@/f
 import { useRoomDraft } from '@/features/settings/roomDraft';
 import { TimeBox } from '@/features/settings/TimeBox';
 import { TimeSheet } from '@/features/settings/TimeSheet';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
@@ -29,6 +30,7 @@ const hoursFor = (draft: RoomDraft, day: Weekday): DayHours => {
 // The working hours of a room (10.2, 10.4), under the title of the room screen: hours of each weekday or a day off, and the daily break.
 // Saved into the room's draft; the room screen saves them with the room and asks first (10.5).
 const RoomHours = () => {
+  const router = useGuardedRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
   const { draftFor, update } = useRoomDraft();

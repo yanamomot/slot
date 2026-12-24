@@ -17,11 +17,16 @@ export type NumberSource =
   | { kind: 'log'; callId: string }
   /** A person found by search (8.2). */
   | { kind: 'search' }
+  /** "Записати знову" on a visit the person did not come to (7.2). */
+  | { kind: 'noShow'; appointmentId: string }
   | { kind: 'typed' };
 
-/** How a booking opened from search starts: a person found (8.2), or what was typed when no one
- * was found (8.3), as the name or the number. */
-export type BookingStart = { kind: 'found'; patientId: string } | { kind: 'new'; name: string; phoneText: string };
+/** How a booking opened from elsewhere starts: a person found by search (8.2), what was typed when no
+ * one was found (8.3) as the name or the number, or a visit missed, booked again (7.2). */
+export type BookingStart =
+  | { kind: 'found'; patientId: string }
+  | { kind: 'new'; name: string; phoneText: string }
+  | { kind: 'again'; appointmentId: string };
 
 export type BookingDraft = {
   /** The day picked in the calendar: the booking opens on it. */
@@ -72,15 +77,31 @@ export const knownPatient = (draft: BookingDraft, patients: readonly Patient[]):
 type BookingDraftProviderProps = { day: DayKey; start: BookingStart | null; children: ReactNode };
 
 export const BookingDraftProvider = ({ day, start, children }: BookingDraftProviderProps) => {
-  const { activeCall, patients, services } = useData();
+  const { activeCall, appointments, patients, services } = useData();
+  const patientOf = (patientId: string): Patient => {
+    const patient = patients.find(({ id }) => id === patientId);
+    if (!patient) {
+      throw new Error(`No patient ${patientId} to book`);
+    }
+    return patient;
+  };
+  const missed = start?.kind === 'again' ? appointments.find(({ id }) => id === start.appointmentId) : undefined;
+  if (start?.kind === 'again' && !missed) {
+    throw new Error(`No visit ${start.appointmentId} to book again`);
+  }
   // Who step 1 starts with: what search handed over, else the call on the line, else nobody.
   const person = (): Pick<BookingDraft, 'name' | 'phoneText' | 'source'> => {
     if (start?.kind === 'found') {
-      const patient = patients.find(({ id }) => id === start.patientId);
-      if (!patient) {
-        throw new Error(`No patient ${start.patientId} to book`);
-      }
+      const patient = patientOf(start.patientId);
       return { name: patient.name, phoneText: formatPhone(patient.phoneE164), source: { kind: 'search' } };
+    }
+    if (missed) {
+      const patient = patientOf(missed.patientId);
+      return {
+        name: patient.name,
+        phoneText: formatPhone(patient.phoneE164),
+        source: { kind: 'noShow', appointmentId: missed.id },
+      };
     }
     if (start?.kind === 'new') {
       return { name: start.name, phoneText: typePhone(start.phoneText), source: { kind: 'typed' } };
@@ -93,9 +114,11 @@ export const BookingDraftProvider = ({ day, start, children }: BookingDraftProvi
         }
       : { name: '', phoneText: '', source: { kind: 'typed' } };
   };
+  // The procedure missed is picked again, unless it has been hidden since (step 2 lists only shown ones).
+  const missedServiceIds = services.filter(({ id, hidden }) => !hidden && id === missed?.serviceId).map(({ id }) => id);
   const fresh = (): BookingDraft => ({
     day,
-    serviceIds: [],
+    serviceIds: missedServiceIds,
     picks: {},
     browseDay: day,
     booking: null,
@@ -137,7 +160,9 @@ export const BookingDraftProvider = ({ day, start, children }: BookingDraftProvi
       setDraft((current) => ({
         ...fresh(),
         phoneText: current.phoneText,
-        source: current.source,
+        // The missed visit and its procedure were the first person's, not this one's.
+        source: current.source.kind === 'noShow' ? { kind: 'typed' } : current.source,
+        serviceIds: [],
         name: '',
         anotherPerson: true,
       })),

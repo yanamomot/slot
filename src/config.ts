@@ -45,3 +45,8 @@ export const NEW_CLOSURE_TIME = { start: '12:00', end: '13:00' } as const;
 /** Visits listed in the sheet that asks before closing time or changing hours (10.5, 11.3); the rest are
  * counted, so the actions stay on screen. The next screen (10.6, 11.4) lists every one of them. */
 export const AFFECTED_VISITS_SHOWN = 4;
+
+/** How long a navigation tap keeps the screen's other navigation taps locked when the screen stays in
+ * front (a navigate that only updates it). A screen that is covered or left stays locked until it is
+ * in front again. */
+export const NAVIGATION_LOCK_MS = 800;

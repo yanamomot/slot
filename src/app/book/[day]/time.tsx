@@ -1,4 +1,4 @@
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { Check } from 'lucide-react-native';
 import { ScrollView, View } from 'react-native';
 
@@ -24,6 +24,7 @@ import {
 import { WeekStrip } from '@/features/day/WeekStrip';
 import { dayKeyOf } from '@/format/date';
 import { joinWithDots, lowerFirst } from '@/format/text';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
@@ -35,6 +36,7 @@ import { Text } from '@/ui/Text';
 
 // Step 3 of a new booking, "Коли …?": a time for each picked procedure in turn (2.4, 2.5, 4.3).
 const TimeStep = () => {
+  const router = useGuardedRouter();
   const data = useData();
   const { draft, pick, browse } = useBookingDraft();
   const takeTime = useTakeTime();

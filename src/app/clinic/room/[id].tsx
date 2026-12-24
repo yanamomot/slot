@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Check, ChevronRight } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
@@ -12,6 +12,7 @@ import { hoursSummary, WEEKDAYS } from '@/features/settings/hoursText';
 import { hoursChanged, initialRoomDraft, ROOM_COLORS, withRoom } from '@/features/settings/room';
 import { useRoomDraft } from '@/features/settings/roomDraft';
 import { countAppointments, countProcedures, pluralUk } from '@/format/plural';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import type { RoomColorKey } from '@/theme/tokens';
 import { BottomBar } from '@/ui/BottomBar';
@@ -35,6 +36,7 @@ const COLOR_NAMES: Readonly<Record<RoomColorKey, string>> = {
 // A room: new (10.1, id "new") or changed (10.3). Its hours are edited on their own screen (10.2,
 // 10.4); new hours always ask first (10.5), and the visits they leave out are moved (10.6).
 const RoomEdit = () => {
+  const router = useGuardedRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
   const { start } = useChange();

@@ -1,9 +1,9 @@
-import { router } from 'expo-router';
 import { Check, Plus } from 'lucide-react-native';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatDayTitle, type DayKey } from '@/format/date';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
@@ -23,6 +23,7 @@ export type DayHeaderProps = {
 
 /** The top of the day screen (2.1): the week strip, the day's title and the way to book on it. */
 export const DayHeader = ({ day, today, subtitle, past, isClosed, onSelect }: DayHeaderProps) => {
+  const router = useGuardedRouter();
   const { colors, size, radius, space } = useTheme();
   const insets = useSafeAreaInsets();
   return (

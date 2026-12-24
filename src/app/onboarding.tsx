@@ -1,9 +1,9 @@
-import { router } from 'expo-router';
 import { Check, Clock, Phone, SquareUser, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
@@ -25,6 +25,7 @@ const NONE_GRANTED: Record<Permission, boolean> = { contacts: false, callLog: fa
 // is always open. The system requests arrive with the calls at the native stage; until then
 // "Дозволити" only marks the row.
 const Onboarding = () => {
+  const router = useGuardedRouter();
   const { colors, size, space } = useTheme();
   const insets = useSafeAreaInsets();
   const [granted, setGranted] = useState(NONE_GRANTED);

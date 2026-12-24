@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 
 import { useData } from '@/data/store';
 import { hoursOf } from '@/features/booking/slots';
@@ -6,10 +6,12 @@ import { DayPickerScreen } from '@/features/day/DayPickerScreen';
 import { isClosedDay } from '@/features/day/dayView';
 import { useCloseDraft, type CloseEdge } from '@/features/settings/closeDraft';
 import { dayKeyOf } from '@/format/date';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 
 // The calendar of "Закрити день або час" (11.2): the day of a part-of-day closure, or the first or the
 // last of the days. A range may take in days off; a part of a day is closed only on a working day.
 const CloseCalendar = () => {
+  const router = useGuardedRouter();
   const { edge = 'day' } = useLocalSearchParams<{ edge?: CloseEdge }>();
   const data = useData();
   const { draft, update } = useCloseDraft();

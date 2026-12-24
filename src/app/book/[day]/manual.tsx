@@ -1,4 +1,4 @@
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -10,6 +10,7 @@ import { proceduresOf, useTakeTime } from '@/features/booking/flow';
 import { addMinutesToClock, hoursOf, overlapsWith } from '@/features/booking/slots';
 import { formatMinutes, formatShortDate, formatTime, momentOf } from '@/format/date';
 import { joinWithDots, lowerFirst, surnameOf } from '@/format/text';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
@@ -18,10 +19,10 @@ import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
 import { CLOCK_HOURS, CLOCK_MINUTES, ClockWheels } from '@/ui/ClockWheels';
 
-
 // "Інший час вручну" (4.2): any future time, for when the doctor agreed to take the patient outside
 // the free windows; a time over another visit is shown with whose it is.
 const ManualTime = () => {
+  const router = useGuardedRouter();
   const data = useData();
   const { draft } = useBookingDraft();
   const takeTime = useTakeTime();

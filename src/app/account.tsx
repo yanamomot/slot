@@ -1,9 +1,9 @@
-import { router } from 'expo-router';
 import { Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { DEMO_ACCOUNT_EMAIL } from '@/data/demo';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme, useThemePreference, type ThemePreference } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
@@ -24,6 +24,7 @@ const THEMES: readonly { value: ThemePreference; label: string }[] = [
 // The cloud lines stay as they are until sync arrives at stage 4; "Поки що вийти не можна" (13.12)
 // comes with it.
 const Account = () => {
+  const router = useGuardedRouter();
   const { space } = useTheme();
   const { preference, setPreference } = useThemePreference();
   const [confirm, setConfirm] = useState(false);

@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { DEMO_NOW, appointments, demoActiveCall, patients, recentCalls, rooms, services } from '@/data/demo';
 
-import { formatCallDuration, formatCallLine, lineBanner, logBanner } from '../calls';
+import { formatCallDuration, formatCallLine, lineBanner, logBanner, noShowBanner } from '../calls';
 import { patientsOnPhone, personRecords } from '../person';
 
 const data = { appointments, services, rooms };
@@ -70,5 +70,13 @@ describe('call texts', () => {
     expect(logBanner(call('call-3'), DEMO_NOW).title).toBe('Дзвонили сьогодні о\u00A009:40');
     expect(logBanner(call('call-5'), DEMO_NOW).title).toBe('Дзвонили вчора о\u00A017:20');
     expect(logBanner(call('call-4'), DEMO_NOW).title).toBe('Ви дзвонили сьогодні о\u00A009:15');
+  });
+
+  it('says which missed visit is booked again (7.2)', () => {
+    expect(noShowBanner('2026-12-15T08:30:00+02:00', DEMO_NOW)).toEqual({
+      title: 'Повторний запис',
+      subtitle: 'Не прийшов сьогодні о\u00A008:30',
+    });
+    expect(noShowBanner('2026-12-14T11:00:00+02:00', DEMO_NOW).subtitle).toBe('Не прийшов вчора об\u00A011:00');
   });
 });

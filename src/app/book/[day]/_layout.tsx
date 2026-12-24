@@ -8,23 +8,26 @@ import { ScreenStack } from '@/ui/ScreenStack';
 // step keeps what was entered; leaving the flow drops it.
 const BookingLayout = () => {
   // From search (8.1, 8.3): the person found, or the name or number typed when no one was.
-  const { day, patientId, name, phone } = useLocalSearchParams<{
+  // From a missed visit (7.2): the visit to book again.
+  const { day, patientId, name, phone, again } = useLocalSearchParams<{
     day: string;
     patientId?: string;
     name?: string;
     phone?: string;
+    again?: string;
   }>();
   if (!isDayKey(day)) {
     return <Redirect href="/" />;
   }
   return (
-    <BookingDraftProvider day={day} start={startOf(patientId, name, phone)}>
+    <BookingDraftProvider day={day} start={startOf(patientId, name, phone, again)}>
       <ScreenStack />
     </BookingDraftProvider>
   );
 };
 
-const startOf = (patientId?: string, name?: string, phone?: string): BookingStart | null => {
+const startOf = (patientId?: string, name?: string, phone?: string, again?: string): BookingStart | null => {
+  if (again !== undefined) return { kind: 'again', appointmentId: again };
   if (patientId !== undefined) return { kind: 'found', patientId };
   if (name !== undefined || phone !== undefined) return { kind: 'new', name: name ?? '', phoneText: phone ?? '' };
   return null;

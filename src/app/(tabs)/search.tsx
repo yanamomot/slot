@@ -1,5 +1,4 @@
 import { FlashList } from '@shopify/flash-list';
-import { router } from 'expo-router';
 import { Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { KeyboardAvoidingView, View } from 'react-native';
@@ -10,6 +9,7 @@ import { parseQuery, searchPatients } from '@/features/search/search';
 import { SearchResultCard } from '@/features/search/SearchResultCard';
 import { dayKeyOf } from '@/format/date';
 import { countPatients } from '@/format/plural';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
 import { SearchField } from '@/ui/SearchField';
@@ -23,6 +23,7 @@ const Gap = () => {
 
 // Search (8.1, 8.3): find a person by surname or number, call them or book them again.
 const SearchScreen = () => {
+  const router = useGuardedRouter();
   const data = useData();
   const { colors, space } = useTheme();
   const insets = useSafeAreaInsets();

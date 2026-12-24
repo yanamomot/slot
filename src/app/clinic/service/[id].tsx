@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Check, Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
@@ -13,6 +13,7 @@ import { formatDuration, MINUTES_PER_HOUR } from '@/format/date';
 import { KOPECKS_PER_HRYVNIA } from '@/format/money';
 import { countAppointments, pluralUk } from '@/format/plural';
 import { onlyDigits } from '@/format/text';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { BottomSheet } from '@/ui/BottomSheet';
@@ -31,6 +32,7 @@ const MINUTES = Array.from({ length: MINUTES_PER_HOUR / WHEEL_STEP_MIN }, (_, st
 // A procedure: new (9.2, id "new", maybe with the room it is added to) or changed (9.3). A new length
 // asks whom it is for (9.4); hiding asks first (9.7). Old visits keep their price.
 const ServiceEdit = () => {
+  const router = useGuardedRouter();
   const { id, room } = useLocalSearchParams<{ id: string; room?: string }>();
   const data = useData();
   const { start } = useChange();

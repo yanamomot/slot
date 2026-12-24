@@ -17,6 +17,7 @@ themes — `src/theme/__tests__/contrast.test.ts` checks them.
 | primary button / selected | `primary` + `onPrimary` | same in both themes |
 | teal text, links / selected ring | `primaryText` / `primaryRing` | lighter in dark |
 | soft button, selected chip | `primarySoft` + `primaryText`, `primaryBorder` | small areas only |
+| line under a name link (NameRow) | `linkLine` | light = prototype #9CCBC4; dark brighter, the dark prototype has none |
 | toast, one-time hint | `inverseSurface` + `onInverse`, `inverseAccent` | |
 | danger (cancel, errors) | `danger`, `dangerText`, `dangerSoft`, `dangerBorder` | |
 | warning, "did not answer" | `warningSoft`, `warningBorder`, `warningText` | |
@@ -24,7 +25,8 @@ themes — `src/theme/__tests__/contrast.test.ts` checks them.
 | sheet backdrop | `scrim` | |
 
 Room colours are data: `roomColors[key]` gives `dot`, `chipBg`, `chipText`
-for the six keys; "Other colour…" pairs are computed at stage 7.
+for the six keys, the only room colours: there is no "Інший колір…" (decided 24.12).
+`contrast.test.ts` checks text 4.5:1 on its chip and the dot 3:1.
 
 Accent covers at most ~10 % of a screen: large backgrounds stay neutral, teal
 only on what is tappable. Depth comes from 1 px borders; one soft `shadow`.

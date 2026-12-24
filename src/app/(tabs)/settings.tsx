@@ -1,4 +1,4 @@
-import { Link, router } from 'expo-router';
+import { Link } from 'expo-router';
 import { Lock, Plus, UserRound } from 'lucide-react-native';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,6 +7,7 @@ import { DEMO_ACCOUNT_EMAIL } from '@/data/demo';
 import { useData } from '@/data/store';
 import { hoursSummary } from '@/features/settings/hoursText';
 import { ServiceRow } from '@/features/settings/ServiceRow';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -14,9 +15,11 @@ import { NavRow } from '@/ui/NavRow';
 import { Text } from '@/ui/Text';
 
 // Settings (9.1): closing time, the account, and the rooms with their procedures. A hidden room or
-// procedure stays in the list, muted, so it can be shown again from its editor.
+// procedure stays in the list, in full colour with the label "Приховано", so it can be shown again
+// from its editor.
 // In development builds it also links to the UI kit.
 const SettingsScreen = () => {
+  const router = useGuardedRouter();
   const data = useData();
   const { colors, size, space } = useTheme();
   const insets = useSafeAreaInsets();
@@ -67,11 +70,9 @@ const SettingsScreen = () => {
                   android_ripple={{ color: colors.primarySoft }}
                   style={{ flex: 1, minHeight: size.control, justifyContent: 'center' }}
                 >
-                  <Text weight="bold" color={room.hidden ? 'textMuted' : 'text'}>
-                    {room.name}
-                  </Text>
-                  <Text variant="caption" color="textMuted">
-                    {room.hidden ? 'Прихований' : summary.hours}
+                  <Text weight="bold">{room.name}</Text>
+                  <Text variant="caption" weight={room.hidden ? 'bold' : undefined} color="textMuted">
+                    {room.hidden ? 'Приховано' : summary.hours}
                   </Text>
                 </Pressable>
                 {!room.hidden && (

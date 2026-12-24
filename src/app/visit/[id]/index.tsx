@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { ArrowLeftRight, Check, Phone } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -10,6 +10,7 @@ import { visitRow } from '@/features/day/dayView';
 import { dayKeyOf, formatMinutes, formatShortDate, formatTime } from '@/format/date';
 import { formatPhone } from '@/format/phone';
 import { joinWithDots, surnameOf } from '@/format/text';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomSheet } from '@/ui/BottomSheet';
@@ -26,6 +27,7 @@ import { Text } from '@/ui/Text';
 // gone by is only looked at and marked (row 7); a cancelled one (from the search history) only shown.
 // A visit the patient came to has happened, so it can no longer be moved or cancelled.
 const VisitCard = () => {
+  const router = useGuardedRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
   const { space } = useTheme();

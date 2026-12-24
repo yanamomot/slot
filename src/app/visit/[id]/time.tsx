@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { ArrowLeftRight } from 'lucide-react-native';
 import { useRef } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -16,6 +16,7 @@ import { useMoveDraft } from '@/features/move/draft';
 import { dayKeyOf, formatAt, formatShortDate, formatTime, isoAt } from '@/format/date';
 import { formatPrice } from '@/format/money';
 import { joinWithDots, NBSP, shortNameOf, surnameOf } from '@/format/text';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
@@ -26,6 +27,7 @@ import { Text } from '@/ui/Text';
 
 // Step 2 of a move, "Перенести · дата" (5.3): a new day and time; the toast offers "Відмінити" (5.5).
 const MoveTime = () => {
+  const router = useGuardedRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
   const { draft, browse, pick } = useMoveDraft();

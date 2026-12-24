@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { Check, Phone } from 'lucide-react-native';
 import { View } from 'react-native';
 
@@ -6,6 +5,7 @@ import { dial } from '@/features/calls/dial';
 import type { DayRow } from '@/features/day/dayView';
 import type { ReminderMark } from '@/data/types';
 import { formatTime } from '@/format/date';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
 import { ButtonRow } from '@/ui/ButtonRow';
@@ -21,6 +21,7 @@ export type ReminderCardProps = {
 
 /** One visit of tomorrow in the reminder calls (7.3). */
 export const ReminderCard = ({ row, onSetReminder }: ReminderCardProps) => {
+  const router = useGuardedRouter();
   const { colors, size, space } = useTheme();
   const { appointment, patient, service, room } = row;
   const { reminder } = appointment;

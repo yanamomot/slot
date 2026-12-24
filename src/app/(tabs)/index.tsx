@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
@@ -15,6 +15,7 @@ import { buildRemindersView } from '@/features/reminders/remindersView';
 import { dayKeyOf, formatDuration, isDayKey, type DayKey } from '@/format/date';
 import { countAppointments } from '@/format/plural';
 import { joinWithDots } from '@/format/text';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
 import { FilterChip } from '@/ui/FilterChip';
@@ -29,6 +30,7 @@ const subtitleOf = (view: DayView): string => {
 
 // The day (2.1, 7.1, 7.5, 7.6): the week strip, the visits of one day and what to do with them.
 const DayScreen = () => {
+  const router = useGuardedRouter();
   const data = useData();
   const { space } = useTheme();
   const params = useLocalSearchParams<{ date?: string }>();
@@ -89,7 +91,13 @@ const DayScreen = () => {
 
           {(view.kind === 'past' || pastOpen) &&
             view.past.map((row) => (
-              <PastVisitCard key={row.appointment.id} row={row} onChangeMark={setMarkRow} onSetAttended={setAttended} />
+              <PastVisitCard
+                key={row.appointment.id}
+                row={row}
+                today={today}
+                onChangeMark={setMarkRow}
+                onSetAttended={setAttended}
+              />
             ))}
 
           {reminders && reminders.rows.length > 0 && (

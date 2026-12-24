@@ -1,10 +1,10 @@
-import { router } from 'expo-router';
 import { useRef } from 'react';
 
 import { useData } from '@/data/store';
 import type { Service } from '@/data/types';
 import { isoAt } from '@/format/date';
 import { checkPhone } from '@/format/phone';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 
 import { knownPatient, useBookingDraft, type BookingDraft } from './draft';
 import type { Slot } from './slots';
@@ -19,6 +19,7 @@ export const proceduresOf = (draft: BookingDraft, services: readonly Service[]):
  * way back, as "Інший час вручну" does.
  */
 export const useTakeTime = () => {
+  const router = useGuardedRouter();
   const data = useData();
   const { draft, pick, saved } = useBookingDraft();
   // A second tap on "Записати" before "Записано!" opens must not book the visits again.

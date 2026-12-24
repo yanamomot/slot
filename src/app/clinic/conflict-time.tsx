@@ -1,4 +1,4 @@
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
 import { lookup } from '@/data/lookup';
@@ -11,12 +11,14 @@ import { useChange } from '@/features/settings/change';
 import { choiceTimes } from '@/features/settings/conflicts';
 import { dayKeyOf } from '@/format/date';
 import { shortNameOf } from '@/format/text';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 
 // "Інший час" for one visit on "Перенести записи" (9.5): the free times of its room after the change;
 // a tap takes the time and goes back to the list.
 const ConflictTime = () => {
+  const router = useGuardedRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
   const { change, resolutions, resolve, choiceDay: day, browse } = useChange();

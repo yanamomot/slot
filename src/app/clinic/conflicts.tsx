@@ -1,4 +1,4 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { ArrowRight, Check } from 'lucide-react-native';
 import { ScrollView, View } from 'react-native';
 
@@ -7,6 +7,7 @@ import { useData } from '@/data/store';
 import { resolvedText, useChange } from '@/features/settings/change';
 import { withResolutions } from '@/features/settings/conflicts';
 import { dayKeyOf, formatShortDate, formatTime, formatWeekdayShort } from '@/format/date';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
@@ -24,6 +25,7 @@ const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text
 // schedule, each with the nearest free time; she can pick another time or cancel a visit, then saves
 // the change and the moves at once. The toast offers "Відмінити" for all of it.
 const Conflicts = () => {
+  const router = useGuardedRouter();
   const data = useData();
   const { change, resolutions, resolve, browse } = useChange();
   const { colors, size, space } = useTheme();

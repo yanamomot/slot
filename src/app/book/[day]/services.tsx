@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
 import { BOOKING_STEPS } from '@/config';
@@ -6,6 +5,7 @@ import { useBookingDraft } from '@/features/booking/draft';
 import { ServicePicker } from '@/features/booking/ServicePicker';
 import { countProcedures } from '@/format/plural';
 import { joinWithDots } from '@/format/text';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
@@ -15,6 +15,7 @@ import { Text } from '@/ui/Text';
 
 // Step 2 of a new booking, "Які процедури?" (2.3): one or several procedures, grouped by room.
 const ServicesStep = () => {
+  const router = useGuardedRouter();
   const { draft, toggleService } = useBookingDraft();
   const { space } = useTheme();
   const count = draft.serviceIds.length;

@@ -1,14 +1,14 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
 import { BOOKING_STEPS } from '@/config';
 import { useData } from '@/data/store';
-import { lineBanner, logBanner, type NumberBanner } from '@/features/booking/calls';
+import { lineBanner, logBanner, noShowBanner, type NumberBanner } from '@/features/booking/calls';
 import { knownPatient, useBookingDraft, type NumberSource } from '@/features/booking/draft';
 import { patientsOnPhone, personRecords, type PersonRecord } from '@/features/booking/person';
 import { PersonRecordRow } from '@/features/booking/PersonRecordRow';
 import { checkPhone, phoneProblemText, typePhone } from '@/format/phone';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
@@ -25,6 +25,7 @@ const OTHER_PERSON = 'other';
 
 // Step 1 of a new booking, "Хто записується" (2.2, 3.2–3.5).
 const PatientStep = () => {
+  const router = useGuardedRouter();
   const data = useData();
   const { draft, setName, typePhone: setPhoneText } = useBookingDraft();
   const { space } = useTheme();
@@ -69,7 +70,7 @@ const PatientStep = () => {
       >
         <StepProgress step={1} total={BOOKING_STEPS} />
         {banner && (
-          <Banner tone={draft.source.kind === 'search' ? 'repeat' : 'call'}>
+          <Banner tone={draft.source.kind === 'search' || draft.source.kind === 'noShow' ? 'repeat' : 'call'}>
             <Text weight="bold" color="primaryText">
               {banner.title}
             </Text>
@@ -173,7 +174,7 @@ const whoQuestion = (people: number): string => {
 
 const bannerOf = (
   source: NumberSource,
-  { activeCall, recentCalls, now }: ReturnType<typeof useData>,
+  { activeCall, recentCalls, appointments, now }: ReturnType<typeof useData>,
 ): NumberBanner | null => {
   if (source.kind === 'line') return activeCall ? lineBanner(activeCall, now) : null;
   if (source.kind === 'log') {
@@ -184,6 +185,13 @@ const bannerOf = (
     return logBanner(entry, now);
   }
   if (source.kind === 'search') return { title: 'Повторний запис', subtitle: 'Дані взято з пошуку' };
+  if (source.kind === 'noShow') {
+    const missed = appointments.find(({ id }) => id === source.appointmentId);
+    if (!missed) {
+      throw new Error(`No visit ${source.appointmentId} to book again`);
+    }
+    return noShowBanner(missed.startsAt, now);
+  }
   return null;
 };
 

@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { Phone, Plus } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 
@@ -6,6 +5,7 @@ import { dial } from '@/features/calls/dial';
 import { formatShortDate, formatTime } from '@/format/date';
 import { formatPhone } from '@/format/phone';
 import { joinWithDots } from '@/format/text';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
 import { ButtonRow } from '@/ui/ButtonRow';
@@ -57,6 +57,7 @@ export const SearchResultCard = ({ result, onBook }: SearchResultCardProps) => {
 /** A visit under a person found: grey once over, struck through and marked when cancelled; any
  * opens its card (5.1). */
 const SearchVisitRow = ({ visit }: { visit: SearchVisit }) => {
+  const router = useGuardedRouter();
   const { colors, radius, size, space } = useTheme();
   const { appointment, service, room, day, past, cancelled } = visit;
   const date = formatShortDate(day);

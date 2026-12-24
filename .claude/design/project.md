@@ -30,3 +30,7 @@ Android only; no web, no iOS.
 - Layers: screen → hooks → business logic → repositories → sync.
 - Interface texts verbatim from the prototype; everything committed is English.
 - Clinic name and logo come from `.env.local` / EAS variables, never from git.
+- Navigation goes through `useGuardedRouter()` (`src/hooks/`), never the bare
+  `router` of Expo Router: a repeated tap while a screen opens is ignored.
+- A screen that throws while drawing shows the root `ErrorBoundary`
+  (`src/app/_layout.tsx`): «Щось пішло не так» + «Спробувати ще раз».

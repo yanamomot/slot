@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { Lock } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -26,6 +25,7 @@ import { TimeBox } from '@/features/settings/TimeBox';
 import { TimeSheet } from '@/features/settings/TimeSheet';
 import { dayKeyOf, formatDayAccusative, formatShortDate } from '@/format/date';
 import { countAppointments, pluralUk } from '@/format/plural';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { BottomSheet } from '@/ui/BottomSheet';
@@ -46,6 +46,7 @@ const moveLabel = (count: number): string =>
 // It always asks first (11.3); the visits under the closure are moved (11.4). Closures not over yet are
 // listed under the form, each with "Відкрити".
 const CloseTime = () => {
+  const router = useGuardedRouter();
   const data = useData();
   const { start } = useChange();
   const { draft, update } = useCloseDraft();

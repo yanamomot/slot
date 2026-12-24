@@ -20,6 +20,7 @@ const light = {
   onPrimary: '#FFFFFF',
   primarySoft: '#E6F2F0', // small soft buttons and selected states, never large backgrounds
   primaryBorder: '#9CCBC4',
+  linkLine: '#9CCBC4', // the line under a name that opens a visit (7.1)
   inverseSurface: '#1C1F1E', // undo toast, one-time hint
   onInverse: '#FFFFFF',
   inverseAccent: '#7DD3C0',
@@ -54,6 +55,7 @@ const dark: Palette = {
   onPrimary: '#FFFFFF',
   primarySoft: '#133B37',
   primaryBorder: '#1F5F58',
+  linkLine: '#2DD4BF', // primaryBorder is too faint under a name here; the dark prototype has no underline
   inverseSurface: '#2E3533',
   onInverse: '#FFFFFF',
   inverseAccent: '#5EEAD4',
@@ -99,12 +101,6 @@ export const roomPalettes: Readonly<Record<ColorScheme, Readonly<Record<RoomColo
     green: { dot: '#84CC16', chipBg: '#24331A', chipText: '#BEF264' },
   },
 };
-
-/**
- * "Other colour…": chip pairs are computed (text at least 4.5:1, dot at least 3:1).
- * Yellows are to be removed or darkened at stage 7.
- */
-export const otherRoomColors = ['#E11D48', '#2563EB', '#16A34A', '#0891B2', '#7C3AED', '#EAB308', '#F59E0B'] as const;
 
 export const font = {
   family: 'Inter',

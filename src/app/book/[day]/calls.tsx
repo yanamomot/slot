@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,11 +9,13 @@ import { patientsOnPhone } from '@/features/booking/person';
 import { formatPhone } from '@/format/phone';
 import { countPeople } from '@/format/plural';
 import { joinWithDots } from '@/format/text';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 
 // "Останні дзвінки" (3.1): the phone's call log of the last days; a tap puts the number into step 1.
 const RecentCallsScreen = () => {
+  const router = useGuardedRouter();
   const { activeCall, recentCalls, patients, now } = useData();
   const { takeNumber } = useBookingDraft();
   const { space } = useTheme();

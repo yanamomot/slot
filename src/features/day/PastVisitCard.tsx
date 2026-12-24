@@ -1,9 +1,9 @@
-import { router } from 'expo-router';
 import { Check, Phone } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 
 import { dial } from '@/features/calls/dial';
-import { formatTime } from '@/format/date';
+import { formatTime, type DayKey } from '@/format/date';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
 import { ButtonRow } from '@/ui/ButtonRow';
@@ -16,13 +16,16 @@ import type { DayRow } from './dayView';
 
 export type PastVisitCardProps = {
   row: DayRow;
+  /** The day "Записати знову" books from. */
+  today: DayKey;
   /** Opens the question "… прийшов?" for a visit that is already marked. */
   onChangeMark: (row: DayRow) => void;
   onSetAttended: (row: DayRow, attended: boolean) => void;
 };
 
 /** A visit that is over: came, did not come, or not marked yet (7.1, 7.6). */
-export const PastVisitCard = ({ row, onChangeMark, onSetAttended }: PastVisitCardProps) => {
+export const PastVisitCard = ({ row, today, onChangeMark, onSetAttended }: PastVisitCardProps) => {
+  const router = useGuardedRouter();
   const { colors, size, radius, space } = useTheme();
   const { appointment, patient, service, room } = row;
   const attended = appointment.attended;
@@ -77,8 +80,13 @@ export const PastVisitCard = ({ row, onChangeMark, onSetAttended }: PastVisitCar
       {attended === false && (
         <ButtonRow>
           <Button label="Подзвонити" icon={Phone} variant="soft" onPress={() => dial(patient.phoneE164)} />
-          {/* Opens step 1 with this patient; the booking steps come in the next part of stage 3. */}
-          <Button label="Записати знову" onPress={() => undefined} />
+          {/* Step 1 with this patient and the procedure missed, from today: a booking is never in the past. */}
+          <Button
+            label="Записати знову"
+            onPress={() =>
+              router.push({ pathname: '/book/[day]/patient', params: { day: today, again: appointment.id } })
+            }
+          />
         </ButtonRow>
       )}
 

@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView } from 'react-native';
@@ -6,6 +6,7 @@ import { KeyboardAvoidingView, ScrollView } from 'react-native';
 import { useData } from '@/data/store';
 import { visitRow } from '@/features/day/dayView';
 import { checkPhone, formatPhone, phoneProblemText, typePhone } from '@/format/phone';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
@@ -16,6 +17,7 @@ import { TextField } from '@/ui/TextField';
 
 // "Змінити пацієнта" (6.3): the name and number of the person, for every visit of theirs.
 const PatientEdit = () => {
+  const router = useGuardedRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
   const { space } = useTheme();

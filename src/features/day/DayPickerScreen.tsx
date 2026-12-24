@@ -1,7 +1,7 @@
-import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import type { DayKey } from '@/format/date';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
@@ -21,6 +21,7 @@ export type DayPickerScreenProps = {
 
 /** "Вибрати день": a month, the hint under it and "Повернутись до сьогодні" (4.1, 5.4, 7.4). */
 export const DayPickerScreen = ({ selected, today, isClosed, pastDisabled, onPick }: DayPickerScreenProps) => {
+  const router = useGuardedRouter();
   const { space } = useTheme();
   return (
     <View style={{ flex: 1 }}>

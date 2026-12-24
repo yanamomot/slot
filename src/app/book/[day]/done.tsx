@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { Check, Plus } from 'lucide-react-native';
 import { useCallback } from 'react';
 import { BackHandler, ScrollView, View } from 'react-native';
@@ -11,6 +11,7 @@ import { formatMinutes, formatShortDate, formatTime, type DayKey } from '@/forma
 import { formatPrice } from '@/format/money';
 import { formatPhone } from '@/format/phone';
 import { joinWithDots } from '@/format/text';
+import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
@@ -20,6 +21,7 @@ import { Text } from '@/ui/Text';
 
 // "Записано!" (2.6): what was saved, the sum and a phrase to say on the phone.
 const Done = () => {
+  const router = useGuardedRouter();
   const data = useData();
   const { draft, saved, bookAnother } = useBookingDraft();
   const { colors, size, radius, space } = useTheme();
@@ -29,7 +31,10 @@ const Done = () => {
   const firstDay: DayKey = view?.days[0]?.day ?? draft.day;
 
   // The way back from here is the calendar, not the steps of the booking (specification, 50+).
-  const toCalendar = useCallback(() => router.dismissTo({ pathname: '/', params: { date: firstDay } }), [firstDay]);
+  const toCalendar = useCallback(
+    () => router.dismissTo({ pathname: '/', params: { date: firstDay } }),
+    [router, firstDay],
+  );
   useFocusEffect(
     useCallback(() => {
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
