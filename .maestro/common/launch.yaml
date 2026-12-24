@@ -9,6 +9,12 @@ appId: com.yanamomot.slot
 - extendedWaitUntil:
     visible: 'Вівторок, 15.*'
     timeout: 300000
+# A manual check may have left the sync on (slot://dev/auto-sync?on=1): the flows never reach the cloud.
+- openLink: slot://dev/auto-sync?on=0
+- extendedWaitUntil:
+    visible: 'Auto sync off'
+    timeout: 30000
+- back
 - openLink: slot://dev/reset
 # The reset writes to the database before the data on screen changes, so wait for the reset screen to
 # say it is done; the calendar under it may already show 9 visits from the flow before.

@@ -9,6 +9,7 @@ import { View } from 'react-native';
 import { useLocalDatabase } from '@/data/db/useLocalDatabase';
 import { DataProvider, useData } from '@/data/store';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
+import { SyncProvider } from '@/features/sync/SyncProvider';
 import { ThemeProvider, useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { BottomSheet } from '@/ui/BottomSheet';
@@ -86,6 +87,7 @@ const GuardedStack = () => {
         <Stack.Screen name="visit/[id]" />
         <Stack.Screen name="dev/reset" />
         <Stack.Screen name="dev/sync" />
+        <Stack.Screen name="dev/auto-sync" />
         <Stack.Screen name="dev/ui-kit" />
       </Stack.Protected>
     </ScreenStack>
@@ -115,7 +117,9 @@ const RootLayout = () => (
   <ThemeProvider>
     <AuthProvider>
       <LocalData>
-        <ThemedStack />
+        <SyncProvider>
+          <ThemedStack />
+        </SyncProvider>
       </LocalData>
     </AuthProvider>
   </ThemeProvider>

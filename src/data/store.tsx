@@ -102,7 +102,13 @@ type DataContextValue = {
   /** Sends the queue of changes to the cloud and takes the cloud's changes; the screens show them.
    * Rejects only on a bug, not on a failed sync. */
   syncWithCloud: () => Promise<SyncOutcome>;
+  /** Grows with every change the database took: the sync starts after it (docs: code, sync). */
+  savedCount: number;
+  /** The rows waiting for the cloud, and those of them the cloud refused. */
+  countQueued: () => Promise<QueuedCount>;
 };
+
+export type QueuedCount = { pending: number; refused: number };
 
 const DataContext = createContext<DataContextValue | null>(null);
 
@@ -114,6 +120,7 @@ export const DataProvider = ({ db, initial, children }: DataProviderProps) => {
   const [data, setData] = useState<StoredData>(initial);
   const current = useRef(initial);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [savedCount, setSavedCount] = useState(0);
   // A change that cannot even be built is a bug: drawn as a throw, so the ErrorBoundary shows it.
   const [bug, setBug] = useState<Error | null>(null);
   if (bug) throw bug;
@@ -136,6 +143,7 @@ export const DataProvider = ({ db, initial, children }: DataProviderProps) => {
       }
       current.current = next;
       setData(next);
+      setSavedCount((count) => count + 1);
       return next;
     }).catch((error: unknown) => {
       setBug(error instanceof Error ? error : new Error('A change of the data failed', { cause: error }));
@@ -298,6 +306,15 @@ export const DataProvider = ({ db, initial, children }: DataProviderProps) => {
       if (outcome.kind === 'done' && outcome.pulled > 0) await reload();
       return outcome;
     },
+    savedCount,
+    countQueued: () =>
+      queueWrite(async () => {
+        const row = await db.getFirstAsync<QueuedCount>(
+          'SELECT count(*) AS pending, count(rejected) AS refused FROM outbox',
+          [],
+        );
+        return row ?? { pending: 0, refused: 0 };
+      }),
   };
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
