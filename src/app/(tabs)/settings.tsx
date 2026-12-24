@@ -3,8 +3,8 @@ import { Lock, Stethoscope, UserRound } from 'lucide-react-native';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DEMO_ACCOUNT_EMAIL } from '@/data/demo';
 import { useData } from '@/data/store';
+import { useSignedInEmail } from '@/features/auth/AuthProvider';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Card } from '@/ui/Card';
@@ -17,6 +17,7 @@ import { Text } from '@/ui/Text';
 const SettingsScreen = () => {
   const router = useGuardedRouter();
   const data = useData();
+  const email = useSignedInEmail();
   const { colors, size, space } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -55,7 +56,7 @@ const SettingsScreen = () => {
             onPress={() => router.push('/clinic/services')}
           />
           <View style={{ height: space.hairline, backgroundColor: colors.border, marginHorizontal: space.lg }} />
-          <NavRow icon={UserRound} title="Акаунт" detail={DEMO_ACCOUNT_EMAIL} onPress={() => router.push('/account')} />
+          <NavRow icon={UserRound} title="Акаунт" detail={email ?? ''} onPress={() => router.push('/account')} />
         </Card>
 
         {__DEV__ && (

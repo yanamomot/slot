@@ -1,25 +1,33 @@
-import { CloudCheck, RotateCcw, TriangleAlert } from 'lucide-react-native';
+import { CloudCheck, RotateCcw, TriangleAlert, type LucideIcon } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { useTheme } from '@/theme/theme';
 
-export type BannerTone = 'call' | 'repeat' | 'saved' | 'info' | 'warning';
+export type BannerTone = 'call' | 'repeat' | 'saved' | 'info' | 'warning' | 'danger';
 
 export type BannerProps = {
   /** call: the number came from a call (a green dot); repeat: the person came from search (8.2);
    * saved: everything is in the cloud (12.1); info: a plain note (6.3); warning: something to check
-   * before going on. */
+   * before going on; danger: something that stops the way on (13.3). */
   tone: BannerTone;
+  /** In place of the tone's own icon, for a warning or a danger with a cause of its own (13.2, 13.3). */
+  icon?: LucideIcon;
   /** Text lines; the caller picks their weight. */
   children: ReactNode;
 };
 
 /** A tinted block at the top of a step: the number from a call (2.2), a possible repeat (2.4). */
-export const Banner = ({ tone, children }: BannerProps) => {
+export const Banner = ({ tone, icon, children }: BannerProps) => {
   const { colors, size, radius, space } = useTheme();
   const call = tone === 'call';
-  const soft = tone !== 'warning';
+  const palette =
+    tone === 'warning'
+      ? { background: colors.warningSoft, border: colors.warningBorder, text: colors.warningText }
+      : tone === 'danger'
+        ? { background: colors.dangerSoft, border: colors.dangerBorder, text: colors.dangerText }
+        : { background: colors.primarySoft, border: colors.primaryBorder, text: colors.primaryText };
+  const Icon = icon ?? (tone === 'repeat' ? RotateCcw : tone === 'saved' ? CloudCheck : TriangleAlert);
 
   return (
     <View
@@ -31,15 +39,11 @@ export const Banner = ({ tone, children }: BannerProps) => {
         paddingHorizontal: space.lg,
         borderRadius: radius.md,
         borderWidth: space.hairline,
-        backgroundColor: soft ? colors.primarySoft : colors.warningSoft,
-        borderColor: soft ? colors.primaryBorder : colors.warningBorder,
+        backgroundColor: palette.background,
+        borderColor: palette.border,
       }}
     >
-      {tone === 'info' ? null : tone === 'repeat' ? (
-        <RotateCcw size={size.iconSmall} color={colors.primaryText} />
-      ) : tone === 'saved' ? (
-        <CloudCheck size={size.iconSmall} color={colors.primaryText} />
-      ) : call ? (
+      {tone === 'info' ? null : call ? (
         <View
           style={{
             width: space.md + space.xs * 2,
@@ -51,7 +55,7 @@ export const Banner = ({ tone, children }: BannerProps) => {
           }}
         />
       ) : (
-        <TriangleAlert size={size.iconSmall} color={colors.warningText} />
+        <Icon size={size.iconSmall} color={palette.text} />
       )}
       <View style={{ flex: 1 }}>{children}</View>
     </View>

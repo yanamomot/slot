@@ -12,6 +12,7 @@ Android only; no web, no iOS.
 | `src/theme/` | tokens, theme provider, contrast helper and its tests |
 | `src/ui/` | shared UI blocks |
 | `src/data/` | data shapes, the data provider, the demo day; `db/` the local database |
+| `supabase/migrations/` | the cloud schema, append-only; the same tables and columns as `src/data/db/schema.ts` (a test checks it) |
 | `.maestro/` | Maestro flows of business logic on the emulator |
 | `assets/` | icons and splash images (clinic branding is not in git) |
 | `docs/` | specification and prototype, local only (git-ignored) |

@@ -1,4 +1,4 @@
-import type { ErrorBoundaryProps } from 'expo-router';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
@@ -8,6 +8,7 @@ import { View } from 'react-native';
 
 import { useLocalDatabase } from '@/data/db/useLocalDatabase';
 import { DataProvider, useData } from '@/data/store';
+import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { ThemeProvider, useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { BottomSheet } from '@/ui/BottomSheet';
@@ -16,7 +17,7 @@ import { IconCircle } from '@/ui/IconCircle';
 import { ScreenStack } from '@/ui/ScreenStack';
 import { Text } from '@/ui/Text';
 
-// The splash stays until the local database is read, so the first screen opens with its data.
+// The splash stays until the session and the local database are read, so the first screen opens with its data.
 SplashScreen.preventAutoHideAsync().catch((error: unknown) => {
   console.error('Could not keep the splash screen', error);
 });
@@ -58,6 +59,38 @@ const SaveFailedSheet = () => {
   );
 };
 
+/**
+ * Which screens exist for who is signed in: the sign-in screen (1.1, with 13.2 and 13.3) for no one, the
+ * permissions (1.2) right after a sign-in, then the app. A screen whose guard turns false while it shows
+ * gives way to the one now open, with no navigation code. Every top-level route is listed here, the dev
+ * ones too: a route left open would be the one the stack falls back to after a sign-in.
+ */
+const GuardedStack = () => {
+  const { state } = useAuth();
+  const app = state.kind === 'signedIn' && !state.welcome;
+  return (
+    <ScreenStack>
+      <Stack.Protected guard={state.kind === 'signedOut'}>
+        <Stack.Screen name="login" />
+      </Stack.Protected>
+      <Stack.Protected guard={state.kind === 'signedIn' && state.welcome}>
+        <Stack.Screen name="onboarding" />
+      </Stack.Protected>
+      <Stack.Protected guard={app}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="account" />
+        <Stack.Screen name="book/[day]" />
+        <Stack.Screen name="clinic" />
+        <Stack.Screen name="pick-day" />
+        <Stack.Screen name="reminders" />
+        <Stack.Screen name="visit/[id]" />
+        <Stack.Screen name="dev/reset" />
+        <Stack.Screen name="dev/ui-kit" />
+      </Stack.Protected>
+    </ScreenStack>
+  );
+};
+
 const ThemedStack = () => {
   const { scheme, colors } = useTheme();
 
@@ -71,7 +104,7 @@ const ThemedStack = () => {
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <ScreenStack />
+      <GuardedStack />
       <SaveFailedSheet />
     </>
   );
@@ -79,9 +112,11 @@ const ThemedStack = () => {
 
 const RootLayout = () => (
   <ThemeProvider>
-    <LocalData>
-      <ThemedStack />
-    </LocalData>
+    <AuthProvider>
+      <LocalData>
+        <ThemedStack />
+      </LocalData>
+    </AuthProvider>
   </ThemeProvider>
 );
 

@@ -2,7 +2,7 @@ import { Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { DEMO_ACCOUNT_EMAIL } from '@/data/demo';
+import { useAuth, useSignedInEmail } from '@/features/auth/AuthProvider';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme, useThemePreference, type ThemePreference } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
@@ -21,13 +21,15 @@ const THEMES: readonly { value: ThemePreference; label: string }[] = [
 ];
 
 // "Акаунт" (12.1): who is signed in, whether everything is in the cloud, the theme and "Вийти" (12.2).
-// The cloud lines stay as they are until sync arrives at stage 4; "Поки що вийти не можна" (13.12)
-// comes with it.
+// The cloud lines stay as they are until sync arrives at stage 9; "Поки що вийти не можна" (13.12)
+// and wiping the records from the phone on "Вийти" come with it.
 const Account = () => {
   const router = useGuardedRouter();
   const { space } = useTheme();
   const { preference, setPreference } = useThemePreference();
   const [confirm, setConfirm] = useState(false);
+  const { signOut } = useAuth();
+  const email = useSignedInEmail();
 
   return (
     <View style={{ flex: 1 }}>
@@ -38,7 +40,7 @@ const Account = () => {
             Ви увійшли через Google
           </Text>
           <Text variant="emphasis" weight="bold">
-            {DEMO_ACCOUNT_EMAIL}
+            {email}
           </Text>
         </Card>
         <Banner tone="saved">
@@ -82,9 +84,8 @@ const Account = () => {
           size="large"
           onPress={() => {
             setConfirm(false);
-            // Nothing of the signed-in app stays under the sign-in screen: Back must not return to it.
-            router.dismissAll();
-            router.replace('/login');
+            // The gate of the root layout drops every screen of the app and opens the sign-in screen.
+            void signOut();
           }}
         />
         <Button label="Ні, залишитись" variant="outline" size="large" onPress={() => setConfirm(false)} />

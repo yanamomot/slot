@@ -18,9 +18,6 @@ import type { StoredData } from './db/repository';
 
 export const DEMO_NOW = '2026-12-15T10:15:00+02:00';
 
-/** The Google account of the demo (12.1); example.com is reserved for examples. */
-export const DEMO_ACCOUNT_EMAIL = 'mama@example.com';
-
 export const rooms: readonly Room[] = [
   { id: 'room-endo', name: 'Ендоскопія', color: 'blue', hidden: false },
   { id: 'room-us', name: 'УЗІ', color: 'purple', hidden: false },

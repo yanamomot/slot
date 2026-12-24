@@ -1,6 +1,6 @@
 import { isWeekend } from 'date-fns';
 import { Redirect } from 'expo-router';
-import { Calendar, Clock, Lock, Phone, Search, Settings, User } from 'lucide-react-native';
+import { Calendar, Clock, Cloud, Lock, Phone, Search, Settings, User } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -381,6 +381,22 @@ const UiKitScreen = () => {
         <Banner tone="info">
           <Text variant="caption" color="primaryText">
             Зміни з’являться в усіх записах цієї людини.
+          </Text>
+        </Banner>
+        <Banner tone="warning" icon={Cloud}>
+          <Text weight="bold" color="warningText">
+            Потрібен інтернет для першого входу
+          </Text>
+          <Text variant="caption" color="warningText">
+            Увімкніть Wi‑Fi або мобільний інтернет і натисніть кнопку ще раз.
+          </Text>
+        </Banner>
+        <Banner tone="danger" icon={Lock}>
+          <Text weight="bold" color="dangerText">
+            Цей акаунт не має доступу
+          </Text>
+          <Text variant="caption" color="dangerText">
+            Спробуйте інший акаунт або напишіть Яні.
           </Text>
         </Banner>
       </Section>

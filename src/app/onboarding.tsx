@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
@@ -21,11 +21,11 @@ const PERMISSIONS: readonly { key: Permission; icon: LucideIcon; title: string; 
 
 const NONE_GRANTED: Record<Permission, boolean> = { contacts: false, callLog: false, callerId: false };
 
-// "Дозволи" (1.2). The app works without any of them (the number is typed by hand), so "Продовжити"
-// is always open. The system requests arrive with the calls at the native stage; until then
+// "Дозволи" (1.2), right after a sign-in. The app works without any of them (the number is typed by
+// hand), so "Продовжити" is always open; it opens the app through the gate of the root layout. The system requests arrive with the calls at the native stage; until then
 // "Дозволити" only marks the row.
 const Onboarding = () => {
-  const router = useGuardedRouter();
+  const { finishWelcome } = useAuth();
   const { colors, size, space } = useTheme();
   const insets = useSafeAreaInsets();
   const [granted, setGranted] = useState(NONE_GRANTED);
@@ -71,7 +71,7 @@ const Onboarding = () => {
         ))}
       </ScrollView>
       <BottomBar>
-        <Button label="Продовжити" size="large" onPress={() => router.replace('/')} />
+        <Button label="Продовжити" size="large" onPress={finishWelcome} />
       </BottomBar>
     </View>
   );

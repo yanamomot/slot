@@ -19,7 +19,7 @@ section "Banner".
 
 | Block | Path | API that matters | Role |
 | ----- | ---- | ---------------- | ---- |
-| Banner | `src/ui/Banner.tsx` | `tone`: `call` (green dot) · `repeat` (circular arrow) · `saved` (cloud with a check) · `warning` (triangle) · `info` (soft teal, no icon); children = text lines | a tinted block at the top of a step |
+| Banner | `src/ui/Banner.tsx` | `tone`: `call` (green dot) · `repeat` (circular arrow) · `saved` (cloud with a check) · `warning` (triangle) · `danger` (red, triangle) · `info` (soft teal, no icon); `icon`: a lucide icon in place of the tone's own; children = text lines | a tinted block at the top of a step |
 
 ## Usage rules
 
@@ -30,6 +30,8 @@ section "Banner".
 | something to check before going on (repeat, overlap, time gone) | `warning`, above what it is about |
 | everything is in the cloud (12.1) | `saved` |
 | what a change will touch ("Зміни з’являться в усіх записах цієї людини.") | `info`, under the fields |
+| no internet for the first sign-in (13.2) | `warning` with `icon={Cloud}`, under the text of the sign-in screen |
+| something that stops the way on: an account without access (13.3) | `danger` with `icon={Lock}`, same place |
 
 ## Don't
 
