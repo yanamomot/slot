@@ -19,6 +19,7 @@ import { Card } from '@/ui/Card';
 import { NameRow } from '@/ui/NameRow';
 import { RoomChip } from '@/ui/RoomChip';
 import { ScreenHeader } from '@/ui/ScreenHeader';
+import { SheetBox } from '@/ui/SheetBox';
 import { Text } from '@/ui/Text';
 
 // The visit card (5.1): everything about one visit and what can be done with it. A visit of a day
@@ -87,7 +88,7 @@ const VisitCard = () => {
             <Button
               label="Перенести"
               icon={ArrowLeftRight}
-              variant="secondary"
+              variant="primaryOutline"
               size="large"
               onPress={() => router.push({ pathname: '/visit/[id]/service', params: { id } })}
             />
@@ -115,18 +116,18 @@ const VisitCard = () => {
         )}
         {changeable && <Button label="Скасувати запис" variant="dangerSoft" onPress={() => setConfirmCancel(true)} />}
       </ScrollView>
-      <BottomSheet
-        visible={confirmCancel}
-        onClose={() => setConfirmCancel(false)}
-        title="Скасувати запис?"
-        subtitle={[
-          patient.name,
-          joinWithDots(formatShortDate(day), formatTime(appointment.startsAt)),
-          service.name,
-        ].join('\n')}
-      >
+      <BottomSheet visible={confirmCancel} onClose={() => setConfirmCancel(false)} title="Скасувати запис?">
+        <SheetBox>
+          <Text variant="emphasis" weight="bold">
+            {patient.name}
+          </Text>
+          <Text>{joinWithDots(formatShortDate(day), formatTime(appointment.startsAt))}</Text>
+          <Text variant="caption" color="textMuted">
+            {service.name}
+          </Text>
+        </SheetBox>
         <Button label="Так, скасувати" variant="danger" size="large" onPress={cancel} />
-        <Button label="Ні, залишити" variant="muted" onPress={() => setConfirmCancel(false)} />
+        <Button label="Ні, залишити" variant="outline" size="large" onPress={() => setConfirmCancel(false)} />
       </BottomSheet>
     </View>
   );

@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 import type { CallKind } from '@/data/types';
 import { useTheme } from '@/theme/theme';
 import type { ColorToken } from '@/theme/tokens';
+import { IconCircle } from '@/ui/IconCircle';
 import { Text } from '@/ui/Text';
 
 // The missed-call arrow of the prototype (3.1), which Lucide does not have: down, then back up.
@@ -31,7 +32,6 @@ export type CallRowProps = {
 export const CallRow = ({ kind, title, subtitle, when, onLine, onPress }: CallRowProps) => {
   const { colors, size, radius, space } = useTheme();
   const look = KIND_LOOK[kind];
-  const Icon = look.icon;
 
   return (
     <Pressable
@@ -53,18 +53,7 @@ export const CallRow = ({ kind, title, subtitle, when, onLine, onPress }: CallRo
         borderColor: onLine ? colors.primaryRing : colors.border,
       }}
     >
-      <View
-        style={{
-          width: size.controlCompact,
-          height: size.controlCompact,
-          borderRadius: radius.full,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: colors[look.background],
-        }}
-      >
-        <Icon size={size.iconSmall} color={colors[look.color]} />
-      </View>
+      <IconCircle icon={look.icon} color={look.color} background={look.background} />
       <View style={{ flex: 1 }}>
         <Text variant="emphasis" weight="bold">
           {title}

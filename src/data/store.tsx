@@ -12,7 +12,19 @@ import {
   services,
   workingHours,
 } from './demo';
-import type { ActiveCall, Appointment, CallLogEntry, Closure, Patient, ReminderMark } from './types';
+import type {
+  ActiveCall,
+  Appointment,
+  CallLogEntry,
+  ClinicState,
+  Closure,
+  DailyBreak,
+  Patient,
+  ReminderMark,
+  Room,
+  Service,
+  WorkingHours,
+} from './types';
 import { canChange } from './visit';
 
 // In-memory data of the demo: screens read it and change marks through this context until the
@@ -43,11 +55,11 @@ export type UndoOffer = {
 type DataContextValue = {
   /** The current moment; fixed to the demo day so the screens match the prototype. */
   now: string;
-  rooms: typeof rooms;
-  workingHours: typeof workingHours;
-  dailyBreaks: typeof dailyBreaks;
+  rooms: readonly Room[];
+  workingHours: readonly WorkingHours[];
+  dailyBreaks: readonly DailyBreak[];
   closures: readonly Closure[];
-  services: typeof services;
+  services: readonly Service[];
   patients: readonly Patient[];
   appointments: readonly Appointment[];
   /** The call on the line, null when there is none or caller ID is off. */
@@ -71,6 +83,13 @@ type DataContextValue = {
   updatePatient: (patient: Patient) => void;
   /** Puts a visit back as it was before a move or a cancel ("Відмінити"). */
   restore: (previous: Appointment) => void;
+  /** The settings and the visits as one snapshot: what a change of the settings starts from. */
+  clinic: ClinicState;
+  /** Saves a change of the settings with the visits it moved or cancelled, all at once (rows 9–11);
+   * "Відмінити" saves the snapshot taken before it. */
+  replaceClinic: (next: ClinicState) => void;
+  /** A new id for a room, a procedure or a closure. */
+  newId: (prefix: string) => string;
   /** The change "Відмінити" can take back, until the next change or until the toast ends. */
   undoOffer: UndoOffer | null;
   offerUndo: (offer: Omit<UndoOffer, 'key'>) => void;
@@ -81,11 +100,19 @@ const DataContext = createContext<DataContextValue | null>(null);
 
 export const DataProvider = ({ children }: { children: ReactNode }) => {
   const [appointments, setAppointments] = useState<readonly Appointment[]>(demoAppointments);
+  const [settings, setSettings] = useState<Omit<ClinicState, 'appointments'>>({
+    rooms,
+    services,
+    workingHours,
+    dailyBreaks,
+    closures,
+  });
   const [demoCallOn, setDemoCallOn] = useState(true);
   const [people, setPeople] = useState<readonly Patient[]>(patients);
   const [justAdded, setJustAdded] = useState<ReadonlySet<string>>(new Set());
   // Ids of the demo; the local database (stage 4) gives every new row a UUID made on the phone.
-  const [nextId, setNextId] = useState(1);
+  const serial = useRef(1);
+  const newId = (prefix: string) => `${prefix}-new-${serial.current++}`;
   const [undoOffer, setUndoOffer] = useState<UndoOffer | null>(null);
   // Counts every offer, so a new toast always remounts and its 10 s start again.
   const undoCount = useRef(0);
@@ -116,12 +143,10 @@ export const DataProvider = ({ children }: { children: ReactNode }) => {
 
   const book = (patient: BookingPatient, items: readonly BookingItem[]): Booking => {
     setUndoOffer(null);
-    let serial = nextId;
-    const newId = (prefix: string) => `${prefix}-new-${serial++}`;
     const isNew = !('id' in patient);
     const patientId = 'id' in patient ? patient.id : newId('pt');
     const created = items.map(({ serviceId, startsAt }): Appointment => {
-      const service = services.find(({ id }) => id === serviceId);
+      const service = settings.services.find(({ id }) => id === serviceId);
       if (!service) {
         throw new Error(`No service ${serviceId}`);
       }
@@ -138,7 +163,6 @@ export const DataProvider = ({ children }: { children: ReactNode }) => {
         reminder: null,
       };
     });
-    setNextId(serial);
     if (!('id' in patient)) {
       setPeople((current) => [...current, { id: patientId, name: patient.name, phoneE164: patient.phoneE164 }]);
     }
@@ -169,7 +193,7 @@ export const DataProvider = ({ children }: { children: ReactNode }) => {
 
   const move = (appointmentId: string, { serviceId, startsAt }: MoveTo): Appointment => {
     const previous = findChangeable(appointmentId);
-    const service = services.find(({ id }) => id === serviceId);
+    const service = settings.services.find(({ id }) => id === serviceId);
     if (!service) {
       throw new Error(`No service ${serviceId}`);
     }
@@ -204,11 +228,8 @@ export const DataProvider = ({ children }: { children: ReactNode }) => {
 
   const value: DataContextValue = {
     now: DEMO_NOW,
-    rooms,
-    workingHours,
-    dailyBreaks,
-    closures,
-    services,
+    ...settings,
+    clinic: { ...settings, appointments },
     patients: people,
     appointments,
     book,
@@ -222,6 +243,12 @@ export const DataProvider = ({ children }: { children: ReactNode }) => {
     move,
     cancel,
     restore,
+    replaceClinic: ({ appointments: nextAppointments, ...nextSettings }) => {
+      setUndoOffer(null);
+      setSettings(nextSettings);
+      setAppointments(nextAppointments);
+    },
+    newId,
     updatePatient,
     undoOffer,
     offerUndo: (offer) => {

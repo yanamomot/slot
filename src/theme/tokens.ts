@@ -145,6 +145,10 @@ export const size = {
   icon: 24,
   doneMark: 96, // the round check of "Записано!" (2.6)
   strokeBold: 3, // a check mark inside a small filled circle (service card 2.3)
+  roomDot: 14, // the room colour before a procedure in settings (9.1)
+  swatch: 40, // a colour to pick for a room (10.1); its touch area comes from hitSlop
+  appMark: 64, // the app's mark above the sign-in title (1.1)
+  appMarkIcon: 34, // the calendar inside it
 } as const;
 /** Touch area of anything tappable. A smaller visible element (icon, 40 px colour dot) gets hitSlop. */
 export const minHitArea = 52;

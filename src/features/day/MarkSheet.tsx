@@ -40,7 +40,7 @@ export const MarkSheet = ({ row, onSetAttended, onClose }: MarkSheetProps) => {
       subtitle={`${patient.name}\n${joinWithDots(formatShortDate(dayKeyOf(appointment.startsAt)), formatTime(appointment.startsAt), service.name)}`}
     >
       <Button label="Прийшов" icon={Check} size="large" onPress={() => choose(true)} />
-      <Button label="Не прийшов" variant="danger" size="large" onPress={() => choose(false)} />
+      <Button label="Не прийшов" variant="dangerOutline" size="large" onPress={() => choose(false)} />
       <Button label="Залишити як є" variant="muted" onPress={onClose} />
     </BottomSheet>
   );

@@ -24,7 +24,16 @@ export type DayCellProps = DayCellState & {
 };
 
 /** One day of the week strip (2.1) or of the month calendar (7.4). */
-export const DayCell = ({ day, showWeekday, selected, today, closed, past, disabled = false, onPress }: DayCellProps) => {
+export const DayCell = ({
+  day,
+  showWeekday,
+  selected,
+  today,
+  closed,
+  past,
+  disabled = false,
+  onPress,
+}: DayCellProps) => {
   const { colors, size, radius, space } = useTheme();
 
   const look = ((): {
@@ -44,7 +53,7 @@ export const DayCell = ({ day, showWeekday, selected, today, closed, past, disab
       return {
         background: 'primary',
         text: 'onPrimary',
-        border: 'primary',
+        border: 'primaryRing',
         borderWidth: space.xxs,
       };
     if (today)

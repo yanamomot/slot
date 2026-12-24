@@ -7,7 +7,18 @@ import type { ColorToken } from '@/theme/tokens';
 import { Text } from './Text';
 
 export type ButtonVariant =
-  'primary' | 'soft' | 'secondary' | 'outline' | 'muted' | 'danger' | 'dangerSoft' | 'inverse';
+  | 'primary'
+  | 'picked'
+  | 'soft'
+  | 'secondary'
+  | 'outline'
+  | 'primaryOutline'
+  | 'muted'
+  | 'danger'
+  | 'dangerOutline'
+  | 'dangerSoft'
+  | 'inverse'
+  | 'dashed';
 export type ButtonSize = 'regular' | 'large';
 
 export type ButtonProps = {
@@ -24,19 +35,34 @@ export type ButtonProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-type Look = { background: ColorToken; text: ColorToken; border: ColorToken | null; weight: 'semibold' | 'bold' };
+type Look = {
+  background: ColorToken;
+  text: ColorToken;
+  border: ColorToken | null;
+  weight: 'semibold' | 'bold';
+  dashed?: true;
+};
 
 const LOOKS: Record<ButtonVariant, Look> = {
   primary: { background: 'primary', text: 'onPrimary', border: null, weight: 'bold' },
+  // The picked one of a few options, with a ring that shows in the dark theme: "Тема" (12.1, 15.9).
+  picked: { background: 'primary', text: 'onPrimary', border: 'primaryRing', weight: 'bold' },
   soft: { background: 'primarySoft', text: 'primaryText', border: null, weight: 'bold' },
   secondary: { background: 'surface', text: 'primaryText', border: 'border', weight: 'semibold' },
   outline: { background: 'surface', text: 'text', border: 'border', weight: 'semibold' },
+  // A second action that still changes something: "Перенести" (5.1), "Увійти через Google" (1.1), "І для записаних" (9.4).
+  primaryOutline: { background: 'surface', text: 'primaryText', border: 'primaryRing', weight: 'bold' },
   muted: { background: 'surfaceMuted', text: 'text', border: null, weight: 'semibold' },
-  danger: { background: 'surface', text: 'dangerText', border: 'border', weight: 'bold' },
+  // The confirm of a sharp action in a sheet: "Так, скасувати" (6.1), "Так, приховати", "Так, вийти".
+  danger: { background: 'danger', text: 'onPrimary', border: null, weight: 'bold' },
+  // A negative answer that is not the main one: "Не прийшов" in "Пацієнт прийшов?" (7.7).
+  dangerOutline: { background: 'surface', text: 'dangerText', border: 'border', weight: 'bold' },
   // "Скасувати запис" at the bottom of the visit card (5.1).
   dangerSoft: { background: 'dangerSoft', text: 'dangerText', border: null, weight: 'bold' },
   // On the dark undo toast (5.5).
   inverse: { background: 'inverseSurface', text: 'inverseAccent', border: 'inverseAccent', weight: 'bold' },
+  // Adds a new item at the end of a list: "Новий кабінет" (9.1), "+ Новий кабінет" (9.2).
+  dashed: { background: 'bg', text: 'primaryText', border: 'primaryBorder', weight: 'semibold', dashed: true },
 };
 const DISABLED_LOOK: Look = { background: 'surface', text: 'textMuted', border: null, weight: 'semibold' };
 
@@ -69,8 +95,9 @@ export const Button = ({
           borderRadius: large ? radius.lg : radius.md,
           overflow: 'hidden',
           backgroundColor: colors[look.background],
-          borderWidth: look.border ? (large ? space.xxs : space.hairline) : 0,
+          borderWidth: look.border ? (large || look.dashed ? space.xxs : space.hairline) : 0,
           borderColor: look.border ? colors[look.border] : undefined,
+          borderStyle: look.dashed ? 'dashed' : 'solid',
           paddingHorizontal: space.md,
           justifyContent: 'center',
         },

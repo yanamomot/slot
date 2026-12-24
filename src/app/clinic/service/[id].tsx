@@ -1,0 +1,262 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { Check, Plus } from 'lucide-react-native';
+import { useState } from 'react';
+import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+
+import { NEW_SERVICE_DURATION_MIN, SERVICE_MAX_HOURS, WHEEL_STEP_MIN } from '@/config';
+import { lookup } from '@/data/lookup';
+import { useData } from '@/data/store';
+import type { ClinicState, Service } from '@/data/types';
+import { useChange } from '@/features/settings/change';
+import { comingVisits, conflictsOf } from '@/features/settings/conflicts';
+import { formatDuration, MINUTES_PER_HOUR } from '@/format/date';
+import { KOPECKS_PER_HRYVNIA } from '@/format/money';
+import { countAppointments, pluralUk } from '@/format/plural';
+import { onlyDigits } from '@/format/text';
+import { useTheme } from '@/theme/theme';
+import { BottomBar } from '@/ui/BottomBar';
+import { BottomSheet } from '@/ui/BottomSheet';
+import { Button } from '@/ui/Button';
+import { FilterChip } from '@/ui/FilterChip';
+import { ScreenHeader } from '@/ui/ScreenHeader';
+import { SheetBox } from '@/ui/SheetBox';
+import { Text } from '@/ui/Text';
+import { TextField } from '@/ui/TextField';
+import { Wheel } from '@/ui/Wheel';
+import { WheelCard } from '@/ui/WheelCard';
+
+const HOURS = Array.from({ length: SERVICE_MAX_HOURS + 1 }, (_, hour) => String(hour));
+const MINUTES = Array.from({ length: MINUTES_PER_HOUR / WHEEL_STEP_MIN }, (_, step) => String(step * WHEEL_STEP_MIN));
+
+// A procedure: new (9.2, id "new", maybe with the room it is added to) or changed (9.3). A new length
+// asks whom it is for (9.4); hiding asks first (9.7). Old visits keep their price.
+const ServiceEdit = () => {
+  const { id, room } = useLocalSearchParams<{ id: string; room?: string }>();
+  const data = useData();
+  const { start } = useChange();
+  const { space } = useTheme();
+  const existing = id === 'new' ? undefined : lookup(data.services, id, 'service');
+
+  const [roomId, setRoomId] = useState<string | null>(existing?.roomId ?? room ?? null);
+  const [name, setName] = useState(existing?.name ?? '');
+  const [minutes, setMinutes] = useState(existing?.durationMin ?? NEW_SERVICE_DURATION_MIN);
+  const [price, setPrice] = useState(existing ? String(existing.priceKop / KOPECKS_PER_HRYVNIA) : '');
+  const [sheet, setSheet] = useState<'duration' | 'hide' | null>(null);
+
+  const hours = Math.floor(minutes / MINUTES_PER_HOUR);
+  const rest = minutes % MINUTES_PER_HOUR;
+  const ready = roomId !== null && name.trim() !== '' && minutes > 0 && /^\d+$/.test(price);
+  const rooms = data.rooms.filter((item) => !item.hidden || item.id === roomId);
+  const coming = existing ? comingVisits(data, data.now, ({ serviceId }) => serviceId === existing.id) : [];
+
+  const edited = (): Service => {
+    if (roomId === null) throw new Error('Save is enabled only with a room');
+    return {
+      id: existing?.id ?? data.newId('svc'),
+      roomId,
+      name: name.trim(),
+      durationMin: minutes,
+      priceKop: Number(price) * KOPECKS_PER_HRYVNIA,
+      hidden: existing?.hidden ?? false,
+    };
+  };
+  const withService = (service: Service): ClinicState => ({
+    ...data.clinic,
+    services: existing
+      ? data.clinic.services.map((item) => (item.id === service.id ? service : item))
+      : [...data.clinic.services, service],
+  });
+  /** The change for the booked visits too: each of them takes the new length. */
+  const forBooked = (): ClinicState => {
+    const ids = new Set(coming.map(({ id: visitId }) => visitId));
+    const next = withService(edited());
+    return {
+      ...next,
+      appointments: next.appointments.map((item) => (ids.has(item.id) ? { ...item, durationMin: minutes } : item)),
+    };
+  };
+  const overlapping = sheet === 'duration' ? conflictsOf(data.clinic, forBooked(), data.now) : [];
+
+  const save = () => {
+    if (existing && existing.durationMin !== minutes && coming.length > 0) {
+      setSheet('duration');
+      return;
+    }
+    data.replaceClinic(withService(edited()));
+    router.back();
+  };
+  const saveForBooked = () => {
+    setSheet(null);
+    const after = forBooked();
+    if (overlapping.length === 0) {
+      const before = data.clinic;
+      data.replaceClinic(after);
+      data.offerUndo({ text: 'Тривалість змінено', detail: null, undo: () => data.replaceClinic(before) });
+      router.back();
+      return;
+    }
+    start(
+      {
+        before: data.clinic,
+        after,
+        conflicts: overlapping,
+        subtitle: `${countAppointments(overlapping.length)} ${pluralUk(overlapping.length, ['накладається', 'накладаються', 'накладаються'])}`,
+        saveLabel: 'Перенести й зберегти',
+        done: 'тривалість змінено',
+      },
+      data.now,
+    );
+    router.push('/clinic/conflicts');
+  };
+  // Hiding saves only the flag: what is typed in the form stays unsaved, as with Back.
+  const setHidden = (hidden: boolean) => {
+    if (!existing) throw new Error('Only a saved procedure can be hidden');
+    setSheet(null);
+    data.replaceClinic(withService({ ...existing, hidden }));
+    router.back();
+  };
+  const people = new Set(coming.map(({ patientId }) => patientId)).size;
+
+  return (
+    <KeyboardAvoidingView behavior="height" style={{ flex: 1 }}>
+      <ScreenHeader title={existing ? 'Змінити послугу' : 'Нова послуга'} onBack={() => router.back()} />
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.md }}
+      >
+        <View style={{ gap: space.sm }}>
+          <Text variant="caption" weight="semibold" color="textMuted">
+            Кабінет — обов’язково
+          </Text>
+          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            {rooms.map((item) => (
+              <FilterChip
+                key={item.id}
+                label={item.name}
+                selected={item.id === roomId}
+                checkWhenSelected
+                onPress={() => setRoomId(item.id)}
+              />
+            ))}
+          </View>
+          <Button
+            label="Новий кабінет"
+            icon={Plus}
+            variant="dashed"
+            style={{ alignSelf: 'flex-start' }}
+            onPress={() => router.push({ pathname: '/clinic/room/[id]', params: { id: 'new' } })}
+          />
+        </View>
+        <TextField label="Назва" value={name} onChangeText={setName} capitalize="sentences" />
+        <View style={{ gap: space.sm }}>
+          <Text variant="caption" weight="semibold" color="textMuted">
+            Тривалість
+          </Text>
+          <WheelCard>
+            <Wheel
+              values={HOURS}
+              value={String(hours)}
+              onChange={(value) => setMinutes(Number(value) * MINUTES_PER_HOUR + rest)}
+              accessibilityLabel="Години"
+            />
+            <Text color="textMuted">год</Text>
+            <Wheel
+              values={MINUTES}
+              value={String(rest)}
+              onChange={(value) => setMinutes(hours * MINUTES_PER_HOUR + Number(value))}
+              accessibilityLabel="Хвилини"
+            />
+            <Text color="textMuted">хв</Text>
+          </WheelCard>
+        </View>
+        <TextField
+          label={existing ? 'Ціна, ₴ — для нових записів' : 'Ціна, ₴'}
+          value={price}
+          onChangeText={(text) => setPrice(onlyDigits(text))}
+          numeric
+        />
+        {existing && (
+          <View style={{ gap: space.xs }}>
+            {existing.hidden ? (
+              <Button label="Показати послугу" variant="soft" onPress={() => setHidden(false)} />
+            ) : (
+              <Button label="Приховати послугу" variant="dangerSoft" onPress={() => setSheet('hide')} />
+            )}
+            {!existing.hidden && (
+              <Text variant="caption" color="textMuted" style={{ textAlign: 'center' }}>
+                Старі записи залишаться
+              </Text>
+            )}
+          </View>
+        )}
+      </ScrollView>
+      <BottomBar>
+        <Button label="Зберегти послугу" icon={Check} size="large" disabled={!ready} onPress={save} />
+      </BottomBar>
+
+      {existing && (
+        <BottomSheet
+          visible={sheet === 'duration'}
+          onClose={() => setSheet(null)}
+          title={`${name.trim()} тепер ${formatDuration(minutes)}`}
+        >
+          <SheetBox>
+            <Text>
+              Уже записані пацієнти — по {formatDuration(existing.durationMin)}.
+              {overlapping.length > 0 && (
+                <>
+                  {' '}
+                  Якщо змінити і їм, <Text weight="bold">{countAppointments(overlapping.length)}</Text>
+                  {overlapping.length === 1 ? ' почне' : ' почнуть'} накладатися на наступні.
+                </>
+              )}
+            </Text>
+          </SheetBox>
+          <Button
+            label="Тільки для нових записів"
+            size="large"
+            onPress={() => {
+              setSheet(null);
+              data.replaceClinic(withService(edited()));
+              router.back();
+            }}
+          />
+          <Button
+            label={overlapping.length > 0 ? `І для записаних — перенести ${overlapping.length}` : 'І для записаних'}
+            variant="primaryOutline"
+            size="large"
+            onPress={saveForBooked}
+          />
+          <Button label="Повернутись" variant="muted" onPress={() => setSheet(null)} />
+        </BottomSheet>
+      )}
+      {existing && (
+        <BottomSheet
+          visible={sheet === 'hide'}
+          onClose={() => setSheet(null)}
+          title={`Приховати послугу «${existing.name}»?`}
+        >
+          <SheetBox>
+            <Text>Її більше не можна буде вибрати для нових записів.</Text>
+            {people > 0 && (
+              <Text>
+                <Text weight="bold">
+                  {people} {pluralUk(people, ['людина', 'людини', 'людей'])}
+                </Text>
+                {pluralUk(people, [
+                  ' вже записана на неї наперед — її записи залишаться.',
+                  ' вже записані на неї наперед — їхні записи залишаться.',
+                  ' вже записані на неї наперед — їхні записи залишаться.',
+                ])}
+              </Text>
+            )}
+          </SheetBox>
+          <Button label="Так, приховати" variant="danger" size="large" onPress={() => setHidden(true)} />
+          <Button label="Ні, залишити" variant="outline" size="large" onPress={() => setSheet(null)} />
+        </BottomSheet>
+      )}
+    </KeyboardAvoidingView>
+  );
+};
+
+export default ServiceEdit;

@@ -1,9 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
 
 import * as demo from '@/data/demo';
+import type { Closure } from '@/data/types';
 import { formatTime } from '@/format/date';
 
-import { buildDayView, isClosedDay, type DayView } from '../dayView';
+import { buildDayView, isClosedDay, nextWorkingDay, type DayView } from '../dayView';
 
 const data = { ...demo, now: demo.DEMO_NOW };
 
@@ -66,5 +67,24 @@ describe('other days', () => {
   it('closes Sunday only', () => {
     expect(isClosedDay(data, '2026-12-20')).toBe(true);
     expect(isClosedDay(data, '2026-12-19')).toBe(false);
+  });
+
+  it('closes a day closed for every room, but not one closed for an hour or for one room', () => {
+    const closed = (closure: Closure) => isClosedDay({ ...data, closures: [closure] }, '2026-12-18');
+    expect(closed({ id: 'c', roomId: null, kind: 'days', from: '2026-12-17', to: '2026-12-18' })).toBe(true);
+    expect(closed({ id: 'c', roomId: null, kind: 'time', day: '2026-12-18', start: '08:00', end: '12:00' })).toBe(
+      false,
+    );
+    expect(closed({ id: 'c', roomId: 'room-us', kind: 'days', from: '2026-12-18', to: '2026-12-18' })).toBe(false);
+  });
+
+  it('finds the next working day after a holiday longer than a week', () => {
+    const closures: Closure[] = [{ id: 'c', roomId: null, kind: 'days', from: '2026-12-16', to: '2026-12-31' }];
+    expect(nextWorkingDay({ ...data, closures }, '2026-12-15')).toBe('2027-01-01');
+  });
+
+  it('shows no break of a hidden room', () => {
+    const rooms = data.rooms.map((room) => (room.id === 'room-us' ? { ...room, hidden: true } : room));
+    expect(upcomingTimes(buildDayView({ ...data, rooms }, '2026-12-15', null))).not.toContain('break 12:30');
   });
 });

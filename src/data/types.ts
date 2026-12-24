@@ -72,6 +72,17 @@ export type Appointment = {
   reminder: ReminderMark | null;
 };
 
+/** Everything the settings change at once, with the visits: one snapshot, so a change and its
+ * conflicts are saved together and "Відмінити" puts the copy back (rows 9–11). */
+export type ClinicState = {
+  rooms: readonly Room[];
+  services: readonly Service[];
+  workingHours: readonly WorkingHours[];
+  dailyBreaks: readonly DailyBreak[];
+  closures: readonly Closure[];
+  appointments: readonly Appointment[];
+};
+
 export type CallKind = 'incoming' | 'outgoing' | 'missed';
 
 /** One line of the phone's call log: read for "Останні дзвінки", never stored or synced. */

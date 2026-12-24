@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { formatDayAccusative, type DayKey } from '@/format/date';
 import { useTheme } from '@/theme/theme';
+import { IconCircle } from '@/ui/IconCircle';
 import { Text } from '@/ui/Text';
 
 export type EmptyDayProps = {
@@ -13,21 +14,10 @@ export type EmptyDayProps = {
 
 /** A day with no visits (2.1). */
 export const EmptyDay = ({ day, past }: EmptyDayProps) => {
-  const { colors, size, radius, space } = useTheme();
+  const { space } = useTheme();
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg, padding: space.xl }}>
-      <View
-        style={{
-          width: size.controlLarge,
-          height: size.controlLarge,
-          borderRadius: radius.full,
-          backgroundColor: colors.primarySoft,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Calendar size={size.icon} color={colors.primaryText} />
-      </View>
+      <IconCircle icon={Calendar} size="large" />
       <Text variant="emphasis" weight="bold" style={{ textAlign: 'center' }}>
         На цей день записів немає
       </Text>

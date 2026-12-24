@@ -12,6 +12,10 @@ export type TextFieldProps = {
   placeholder?: string;
   /** A phone number: larger digits and the phone keypad. */
   phone?: boolean;
+  /** Whole numbers (a price): the digit keypad. */
+  numeric?: boolean;
+  /** words for a person's name (the default), sentences for a procedure or a room. */
+  capitalize?: 'words' | 'sentences';
   /** Filled in by the app (the number of a call): a grey field until it gets focus. */
   prefilled?: boolean;
   /** Shown under the field in the teal of a confirmation ("✓ Уже є в записах"). */
@@ -30,6 +34,8 @@ export const TextField = ({
   onChangeText,
   placeholder,
   phone = false,
+  numeric = false,
+  capitalize = 'words',
   prefilled = false,
   note,
   error,
@@ -54,8 +60,8 @@ export const TextField = ({
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={colors.textMuted}
-        keyboardType={phone ? 'phone-pad' : 'default'}
-        autoCapitalize={phone ? 'none' : 'words'}
+        keyboardType={phone ? 'phone-pad' : numeric ? 'number-pad' : 'default'}
+        autoCapitalize={phone || numeric ? 'none' : capitalize}
         autoCorrect={false}
         autoFocus={autoFocus}
         onFocus={() => setFocused(true)}

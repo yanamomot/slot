@@ -1,0 +1,95 @@
+import { router } from 'expo-router';
+import { Check } from 'lucide-react-native';
+import { useState } from 'react';
+import { ScrollView, View } from 'react-native';
+
+import { DEMO_ACCOUNT_EMAIL } from '@/data/demo';
+import { useTheme, useThemePreference, type ThemePreference } from '@/theme/theme';
+import { Banner } from '@/ui/Banner';
+import { BottomBar } from '@/ui/BottomBar';
+import { BottomSheet } from '@/ui/BottomSheet';
+import { Button } from '@/ui/Button';
+import { Card } from '@/ui/Card';
+import { ScreenHeader } from '@/ui/ScreenHeader';
+import { SheetBox } from '@/ui/SheetBox';
+import { Text } from '@/ui/Text';
+
+const THEMES: readonly { value: ThemePreference; label: string }[] = [
+  { value: 'light', label: 'Світла' },
+  { value: 'dark', label: 'Темна' },
+  { value: 'system', label: 'Як у телефоні' },
+];
+
+// "Акаунт" (12.1): who is signed in, whether everything is in the cloud, the theme and "Вийти" (12.2).
+// The cloud lines stay as they are until sync arrives at stage 4; "Поки що вийти не можна" (13.12)
+// comes with it.
+const Account = () => {
+  const { space } = useTheme();
+  const { preference, setPreference } = useThemePreference();
+  const [confirm, setConfirm] = useState(false);
+
+  return (
+    <View style={{ flex: 1 }}>
+      <ScreenHeader title="Акаунт" onBack={() => router.back()} />
+      <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.md }}>
+        <Card style={{ padding: space.lg }}>
+          <Text variant="caption" weight="semibold" color="textMuted">
+            Ви увійшли через Google
+          </Text>
+          <Text variant="emphasis" weight="bold">
+            {DEMO_ACCOUNT_EMAIL}
+          </Text>
+        </Card>
+        <Banner tone="saved">
+          <Text weight="bold" color="primaryText">
+            Усе збережено в хмарі
+          </Text>
+          <Text variant="caption" color="primaryText">
+            Останнє збереження в хмару — щойно
+          </Text>
+        </Banner>
+        <Card style={{ padding: space.lg, gap: space.md }}>
+          <Text weight="bold">Тема</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            {THEMES.map(({ value, label }) => (
+              <Button
+                key={value}
+                label={label}
+                accessibilityLabel={preference === value ? `${label}, вибрано` : label}
+                icon={preference === value ? Check : undefined}
+                variant={preference === value ? 'picked' : 'outline'}
+                onPress={() => setPreference(value)}
+              />
+            ))}
+          </View>
+        </Card>
+      </ScrollView>
+      <BottomBar>
+        <Button label="Вийти з акаунта" variant="dangerSoft" size="large" onPress={() => setConfirm(true)} />
+      </BottomBar>
+
+      <BottomSheet visible={confirm} onClose={() => setConfirm(false)} title="Вийти з акаунта?">
+        <SheetBox>
+          <Text>
+            Записи залишаться в хмарі, а з цього телефона зникнуть. Щоб знову їх побачити, увійдіть через Google — вони
+            відновляться.
+          </Text>
+        </SheetBox>
+        <Button
+          label="Так, вийти"
+          variant="danger"
+          size="large"
+          onPress={() => {
+            setConfirm(false);
+            // Nothing of the signed-in app stays under the sign-in screen: Back must not return to it.
+            router.dismissAll();
+            router.replace('/login');
+          }}
+        />
+        <Button label="Ні, залишитись" variant="outline" size="large" onPress={() => setConfirm(false)} />
+      </BottomSheet>
+    </View>
+  );
+};
+
+export default Account;

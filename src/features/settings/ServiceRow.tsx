@@ -1,0 +1,62 @@
+import { Pressable, View } from 'react-native';
+
+import type { Service } from '@/data/types';
+import { formatDuration } from '@/format/date';
+import { formatPrice } from '@/format/money';
+import { joinWithDots } from '@/format/text';
+import { useTheme } from '@/theme/theme';
+import type { RoomColorKey } from '@/theme/tokens';
+import { Text } from '@/ui/Text';
+
+export type ServiceRowProps = {
+  service: Service;
+  color: RoomColorKey;
+  onPress: () => void;
+};
+
+/** A procedure in the settings list (9.1): its room colour, length and price; opens its editor. */
+export const ServiceRow = ({ service, color, onPress }: ServiceRowProps) => {
+  const { colors, roomColors, radius, size, space } = useTheme();
+  const detail = joinWithDots(formatDuration(service.durationMin), formatPrice(service.priceKop));
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Змінити: ${service.name}`}
+      onPress={onPress}
+      android_ripple={{ color: colors.primarySoft }}
+      style={{
+        minHeight: size.control,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.md,
+        paddingVertical: space.xs,
+        paddingHorizontal: space.lg,
+        borderRadius: radius.md,
+        overflow: 'hidden',
+        backgroundColor: colors.surface,
+        borderWidth: space.hairline,
+        borderColor: colors.border,
+      }}
+    >
+      <View
+        style={{
+          width: size.roomDot,
+          height: size.roomDot,
+          borderRadius: radius.full,
+          backgroundColor: service.hidden ? colors.border : roomColors[color].dot,
+        }}
+      />
+      <View style={{ flex: 1 }}>
+        <Text weight="semibold" color={service.hidden ? 'textMuted' : 'text'}>
+          {service.name}
+        </Text>
+        <Text variant="caption" color="textMuted">
+          {service.hidden ? joinWithDots('Прихована', detail) : detail}
+        </Text>
+      </View>
+      <Text variant="caption" weight="semibold" color="primaryText">
+        Змінити
+      </Text>
+    </Pressable>
+  );
+};

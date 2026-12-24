@@ -1,6 +1,6 @@
 import { isWeekend } from 'date-fns';
 import { Redirect } from 'expo-router';
-import { Calendar, Phone, Search, Settings } from 'lucide-react-native';
+import { Calendar, Clock, Lock, Phone, Search, Settings, User } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,13 +22,17 @@ import { BottomSheet } from '@/ui/BottomSheet';
 import { Button, type ButtonVariant } from '@/ui/Button';
 import { ButtonRow } from '@/ui/ButtonRow';
 import { Card } from '@/ui/Card';
+import { ClockWheels } from '@/ui/ClockWheels';
 import { FilterChip } from '@/ui/FilterChip';
 import { IconButton } from '@/ui/IconButton';
+import { IconCircle } from '@/ui/IconCircle';
 import { NameRow } from '@/ui/NameRow';
+import { NavRow } from '@/ui/NavRow';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { RadioOption } from '@/ui/RadioOption';
 import { RoomChip } from '@/ui/RoomChip';
 import { ScreenHeader } from '@/ui/ScreenHeader';
+import { SheetBox } from '@/ui/SheetBox';
 import { StepProgress } from '@/ui/StepProgress';
 import { Text } from '@/ui/Text';
 import { SearchField } from '@/ui/SearchField';
@@ -72,12 +76,16 @@ const SAMPLE = 'Вівторок, 15 грудня · Їжак ґудзик є «
 // "inverse" lives on the dark toast only: see the UndoToast section.
 const BUTTON_VARIANTS: readonly ButtonVariant[] = [
   'primary',
+  'picked',
   'soft',
   'secondary',
   'outline',
+  'primaryOutline',
   'muted',
   'danger',
+  'dangerOutline',
   'dangerSoft',
+  'dashed',
 ];
 
 // The longest texts a screen may get: check them at the phone's largest font. Nothing may be cut
@@ -108,6 +116,7 @@ const UiKitScreen = () => {
   const [searchText, setSearchText] = useState('Бонд');
   const [radio, setRadio] = useState('Коваль Ірина');
   const [hour, setHour] = useState('12');
+  const [clock, setClock] = useState('12:30');
   const [kitServiceId, setKitServiceId] = useState('svc-colono');
   const [kitTime, setKitTime] = useState<string | null>('10:00');
   const [toastKey, setToastKey] = useState(0);
@@ -361,6 +370,14 @@ const UiKitScreen = () => {
             Дані взято з пошуку
           </Text>
         </Banner>
+        <Banner tone="saved">
+          <Text weight="bold" color="primaryText">
+            Усе збережено в хмарі
+          </Text>
+          <Text variant="caption" color="primaryText">
+            Останнє збереження в хмару — щойно
+          </Text>
+        </Banner>
         <Banner tone="info">
           <Text variant="caption" color="primaryText">
             Зміни з’являться в усіх записах цієї людини.
@@ -412,6 +429,10 @@ const UiKitScreen = () => {
         </Card>
       </Section>
 
+      <Section title="ClockWheels (in a WheelCard)">
+        <ClockWheels value={clock} onChange={setClock} />
+      </Section>
+
       <Section title="WeekStrip, MonthCalendar">
         <WeekStrip
           day={kitDay}
@@ -424,18 +445,40 @@ const UiKitScreen = () => {
         <MonthCalendar selected={kitDay} today={today} isClosed={closedOnWeekend} pastDisabled onPick={setKitDay} />
       </Section>
 
-      <Section title="ScreenHeader, BottomSheet">
+      <Section title="ScreenHeader, BottomSheet, SheetBox">
         <ScreenHeader title="Обдзвонити на завтра" subtitle="Ср, 16 грудня · 7 записів" onBack={noop} />
         <Button label="Open BottomSheet" variant="secondary" onPress={() => setSheetOpen(true)} />
-        <BottomSheet
-          visible={sheetOpen}
-          onClose={() => setSheetOpen(false)}
-          title="Пацієнт прийшов?"
-          subtitle={'Коваль Ірина\nВт, 15 грудня · 08:00 · Гастроскопія'}
-        >
-          <Button label="Прийшов" size="large" onPress={() => setSheetOpen(false)} />
-          <Button label="Залишити як є" variant="muted" onPress={() => setSheetOpen(false)} />
+        <BottomSheet visible={sheetOpen} onClose={() => setSheetOpen(false)} title="Скасувати запис?">
+          <SheetBox>
+            <Text variant="emphasis" weight="bold">
+              Коваль Ірина
+            </Text>
+            <Text>Вт, 15 грудня · 08:00</Text>
+            <Text variant="caption" color="textMuted">
+              Гастроскопія
+            </Text>
+          </SheetBox>
+          <Button label="Так, скасувати" variant="danger" size="large" onPress={() => setSheetOpen(false)} />
+          <Button label="Ні, залишити" variant="outline" size="large" onPress={() => setSheetOpen(false)} />
         </BottomSheet>
+        <SheetBox tone="warning">
+          <Text variant="caption" weight="bold" color="warningText">
+            ⚠ На цей час уже є записи:
+          </Text>
+          <Text>12:00 Кравець Ніна</Text>
+        </SheetBox>
+      </Section>
+
+      <Section title="NavRow, IconCircle">
+        <Card>
+          <NavRow icon={Lock} title="Закрити день або час" detail="Вихідний, відпустка, свято" onPress={noop} />
+          <NavRow icon={User} title="Акаунт" detail="mama@example.com" onPress={noop} />
+        </Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
+          <IconCircle icon={Clock} />
+          <IconCircle icon={Phone} color="dangerText" background="dangerSoft" />
+          <IconCircle icon={Calendar} size="large" />
+        </View>
       </Section>
 
       <Section title="NameRow">

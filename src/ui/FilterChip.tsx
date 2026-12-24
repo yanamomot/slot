@@ -1,4 +1,5 @@
-import { Pressable } from 'react-native';
+import { Check } from 'lucide-react-native';
+import { Pressable, View } from 'react-native';
 
 import { useTheme } from '@/theme/theme';
 
@@ -8,10 +9,12 @@ export type FilterChipProps = {
   label: string;
   selected: boolean;
   onPress: () => void;
+  /** A required choice of one (the room of a procedure, 9.2): the picked chip shows a check. */
+  checkWhenSelected?: boolean;
 };
 
 /** One option of a filter row ("Усі", "Ендоскопія"); put the row in a radiogroup. */
-export const FilterChip = ({ label, selected, onPress }: FilterChipProps) => {
+export const FilterChip = ({ label, selected, onPress, checkWhenSelected = false }: FilterChipProps) => {
   const { colors, size, radius, space } = useTheme();
   return (
     <Pressable
@@ -27,12 +30,15 @@ export const FilterChip = ({ label, selected, onPress }: FilterChipProps) => {
         justifyContent: 'center',
         backgroundColor: selected ? colors.primary : colors.surface,
         borderWidth: space.hairline,
-        borderColor: selected ? colors.primary : colors.border,
+        borderColor: selected ? colors.primaryRing : colors.border,
       }}
     >
-      <Text variant="caption" weight="semibold" color={selected ? 'onPrimary' : 'text'}>
-        {label}
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+        {checkWhenSelected && selected && <Check size={size.iconSmall} color={colors.onPrimary} />}
+        <Text variant="caption" weight="semibold" color={selected ? 'onPrimary' : 'text'}>
+          {label}
+        </Text>
+      </View>
     </Pressable>
   );
 };

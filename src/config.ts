@@ -28,3 +28,20 @@ export const SEARCH_MIN_DIGITS = 3;
 
 /** Past visits shown under a person found by search, the latest first; every visit to come is shown (8.1). */
 export const SEARCH_PAST_VISITS = 3;
+
+/** The length a new procedure starts with on the wheel (9.2). */
+export const NEW_SERVICE_DURATION_MIN = 30;
+
+/** The longest procedure the duration wheel offers, in hours (9.2). */
+export const SERVICE_MAX_HOURS = 4;
+
+/** The hours a new room starts with (10.1, 10.2): Monday to Friday, with a daily break. */
+export const NEW_ROOM_HOURS = { start: '09:00', end: '15:00' } as const;
+export const NEW_ROOM_BREAK = { start: '12:00', end: '12:30' } as const;
+
+/** The part of a day "Закрити день або час" starts with (11.1). */
+export const NEW_CLOSURE_TIME = { start: '12:00', end: '13:00' } as const;
+
+/** Visits listed in the sheet that asks before closing time or changing hours (10.5, 11.3); the rest are
+ * counted, so the actions stay on screen. The next screen (10.6, 11.4) lists every one of them. */
+export const AFFECTED_VISITS_SHOWN = 4;

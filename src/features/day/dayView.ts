@@ -1,15 +1,9 @@
 import { lookup } from '@/data/lookup';
-import type { Appointment, ClockTime, DailyBreak, Patient, Room, Service, WorkingHours } from '@/data/types';
+import type { Appointment, ClockTime, Closure, DailyBreak, Patient, Room, Service, WorkingHours } from '@/data/types';
 import { appointmentsOfDay, endOf, startOf } from '@/data/visit';
-import {
-  addDaysToKey,
-  DAYS_PER_WEEK,
-  dayKeyOf,
-  isoWeekdayOf,
-  MS_PER_MINUTE,
-  momentOf,
-  type DayKey,
-} from '@/format/date';
+import { hoursOf } from '@/features/booking/slots';
+import { NEAREST_FREE_SEARCH_DAYS } from '@/config';
+import { addDaysToKey, dayKeyOf, MS_PER_MINUTE, momentOf, type DayKey } from '@/format/date';
 
 // How a day is shown: which visits are over, which are on now, what comes next and when the
 // rooms are on a break. This is display logic only; free slots are the schedule logic of stage 5.
@@ -59,6 +53,7 @@ export type DayData = {
   appointments: readonly Appointment[];
   dailyBreaks: readonly DailyBreak[];
   workingHours: readonly WorkingHours[];
+  closures: readonly Closure[];
 };
 
 type RowData = Pick<DayData, 'patients' | 'services' | 'rooms'>;
@@ -77,14 +72,15 @@ export const visitRow = (data: RowData & Pick<DayData, 'appointments'>, appointm
 /** The active visits of a day in time order, rooms in their settings order within a minute. */
 export const rowsOfDay = (data: DayData, day: DayKey): DayRow[] => {
   const roomOrder = new Map(data.rooms.map((room, index) => [room.id, index]));
+  const orderOf = (roomId: string): number => {
+    const order = roomOrder.get(roomId);
+    if (order === undefined) throw new Error(`No room ${roomId}`);
+    return order;
+  };
   return appointmentsOfDay(data.appointments, day)
     .filter((appointment) => appointment.status === 'active')
     .map((appointment) => rowOf(data, appointment))
-    .sort(
-      (a, b) =>
-        startOf(a.appointment) - startOf(b.appointment) ||
-        (roomOrder.get(a.room.id) ?? 0) - (roomOrder.get(b.room.id) ?? 0),
-    );
+    .sort((a, b) => startOf(a.appointment) - startOf(b.appointment) || orderOf(a.room.id) - orderOf(b.room.id));
 };
 
 const groupByStart = (rows: readonly DayRow[]): TimeGroup[] => {
@@ -100,22 +96,21 @@ const groupByStart = (rows: readonly DayRow[]): TimeGroup[] => {
   return groups;
 };
 
-const isWorkingDay = (data: DayData, day: DayKey): boolean => {
-  const weekday = isoWeekdayOf(day);
-  const openRooms = new Set(data.rooms.filter((room) => !room.hidden).map((room) => room.id));
-  return data.workingHours.some((hours) => hours.weekday === weekday && openRooms.has(hours.roomId));
-};
+// A room on a day off, or closed for the whole day, does not work; a closed hour leaves the day open.
+const isWorkingDay = (data: DayData, day: DayKey): boolean =>
+  data.rooms.some((room) => !room.hidden && hoursOf(data, room.id, day) !== undefined);
 
 /** A day no room works: struck out on the week strip and in the month calendar. */
 export const isClosedDay = (data: DayData, day: DayKey): boolean => !isWorkingDay(data, day);
 
-/** The first day after this one on which some room works (the day of the reminder calls). */
+/** The first day after this one on which some room works (the day of the reminder calls). A holiday
+ * closure can span weeks, so the search goes as far as the search for free time does. */
 export const nextWorkingDay = (data: DayData, day: DayKey): DayKey => {
-  for (let offset = 1; offset <= DAYS_PER_WEEK; offset += 1) {
+  for (let offset = 1; offset <= NEAREST_FREE_SEARCH_DAYS; offset += 1) {
     const candidate = addDaysToKey(day, offset);
     if (isWorkingDay(data, candidate)) return candidate;
   }
-  throw new Error('No room works on any day of the week');
+  throw new Error(`No room works in the ${NEAREST_FREE_SEARCH_DAYS} days after ${day}`);
 };
 
 export const buildDayView = (data: DayData, day: DayKey, roomId: string | null): DayView => {
@@ -139,10 +134,9 @@ export const buildDayView = (data: DayData, day: DayKey, roomId: string | null):
   const current = groups.filter(isOn);
   const later = groups.filter((group) => !isOver(group) && !isOn(group));
 
-  const weekday = isoWeekdayOf(day);
   const breaks: UpcomingItem[] = data.dailyBreaks
-    .filter((item) => roomId === null || item.roomId === roomId)
-    .filter((item) => data.workingHours.some((hours) => hours.roomId === item.roomId && hours.weekday === weekday))
+    .filter((item) => (roomId === null ? !lookup(data.rooms, item.roomId, 'room').hidden : item.roomId === roomId))
+    .filter((item) => hoursOf(data, item.roomId, day) !== undefined)
     .filter((item) => kind === 'future' || momentOf(day, item.end).getTime() > now)
     .map((item) => ({
       kind: 'break',

@@ -1,0 +1,51 @@
+import { createContext, useContext, useState, type ReactNode } from 'react';
+
+import { NEW_CLOSURE_TIME } from '@/config';
+import type { ClockTime } from '@/data/types';
+import type { DayKey } from '@/format/date';
+
+// "Закрити день або час" (11.1, 11.6) and its calendar (11.2) share what is being closed, like the
+// state of a two-page form.
+
+export type CloseDraft = {
+  /** null: not chosen yet; "all": every room. */
+  room: string | 'all' | null;
+  mode: 'days' | 'time';
+  /** The day of a part-of-day closure. */
+  day: DayKey;
+  start: ClockTime;
+  end: ClockTime;
+  from: DayKey;
+  to: DayKey;
+};
+
+/** Which day the calendar sets. */
+export type CloseEdge = 'day' | 'from' | 'to';
+
+type CloseDraftValue = {
+  draft: CloseDraft;
+  update: (change: Partial<CloseDraft>) => void;
+};
+
+const CloseDraftContext = createContext<CloseDraftValue | null>(null);
+
+export const CloseDraftProvider = ({ today, children }: { today: DayKey; children: ReactNode }) => {
+  const [draft, setDraft] = useState<CloseDraft>({
+    room: null,
+    mode: 'time',
+    day: today,
+    ...NEW_CLOSURE_TIME,
+    from: today,
+    to: today,
+  });
+  const value: CloseDraftValue = { draft, update: (change) => setDraft((current) => ({ ...current, ...change })) };
+  return <CloseDraftContext.Provider value={value}>{children}</CloseDraftContext.Provider>;
+};
+
+export const useCloseDraft = (): CloseDraftValue => {
+  const value = useContext(CloseDraftContext);
+  if (!value) {
+    throw new Error('useCloseDraft must be used inside <CloseDraftProvider>');
+  }
+  return value;
+};

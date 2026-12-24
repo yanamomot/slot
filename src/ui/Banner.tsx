@@ -1,14 +1,15 @@
-import { RotateCcw, TriangleAlert } from 'lucide-react-native';
+import { CloudCheck, RotateCcw, TriangleAlert } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { useTheme } from '@/theme/theme';
 
-export type BannerTone = 'call' | 'repeat' | 'info' | 'warning';
+export type BannerTone = 'call' | 'repeat' | 'saved' | 'info' | 'warning';
 
 export type BannerProps = {
   /** call: the number came from a call (a green dot); repeat: the person came from search (8.2);
-   * info: a plain note (6.3); warning: something to check before going on. */
+   * saved: everything is in the cloud (12.1); info: a plain note (6.3); warning: something to check
+   * before going on. */
   tone: BannerTone;
   /** Text lines; the caller picks their weight. */
   children: ReactNode;
@@ -36,6 +37,8 @@ export const Banner = ({ tone, children }: BannerProps) => {
     >
       {tone === 'info' ? null : tone === 'repeat' ? (
         <RotateCcw size={size.iconSmall} color={colors.primaryText} />
+      ) : tone === 'saved' ? (
+        <CloudCheck size={size.iconSmall} color={colors.primaryText} />
       ) : call ? (
         <View
           style={{

@@ -1,0 +1,181 @@
+import type { Appointment, ClinicState } from '@/data/types';
+import { appointmentsOfDay, endOf, startOf } from '@/data/visit';
+import {
+  addMinutesToClock,
+  busyOf,
+  hoursOf,
+  minutesOf,
+  freeTimes,
+  nearestFree,
+  type ClockSpan,
+  type Slot,
+} from '@/features/booking/slots';
+import { dayKeyOf, formatTime, isoAt, type DayKey } from '@/format/date';
+
+// What a change of the settings does to the visits already booked (specification, "Зміни
+// налаштувань, що зачіпають записи"): new hours, a closure or a longer procedure can leave visits
+// outside the schedule. Those are the conflicts; each gets the nearest free time, or is cancelled.
+
+/** What happens to one conflicting visit: a new time, or it is cancelled. */
+export type Resolution = { appointmentId: string; action: { kind: 'move'; slot: Slot } | { kind: 'cancel' } };
+
+/** Of two visits at the same minute, the one booked first (the smaller id) keeps its place. */
+const startsBefore = (a: Appointment, b: Appointment): boolean =>
+  startOf(a) === startOf(b) ? a.id < b.id : startOf(a) < startOf(b);
+
+const byStart = (a: Appointment, b: Appointment): number => (startsBefore(a, b) ? -1 : 1);
+
+const spanOf = (appointment: Appointment): { start: number; end: number } => {
+  const start = minutesOf(formatTime(appointment.startsAt));
+  return { start, end: start + appointment.durationMin };
+};
+
+const clear = (a: { start: number; end: number }, b: { start: number; end: number }): boolean =>
+  a.end <= b.start || b.end <= a.start;
+
+/** Active visits still to come that do not fit the schedule: outside the room's hours, in its break
+ * or closed time, or overlapping a visit that starts before them. Visits are taken room by room and
+ * day by day, so the schedule of each day is worked out once. */
+const misfits = (state: ClinicState, now: string): Appointment[] => {
+  const nowMs = new Date(now).getTime();
+  const days = new Map<string, { roomId: string; day: DayKey; visits: Appointment[] }>();
+  for (const appointment of state.appointments) {
+    if (appointment.status !== 'active') continue;
+    const day = dayKeyOf(appointment.startsAt);
+    const key = `${appointment.roomId} ${day}`;
+    const group = days.get(key) ?? { roomId: appointment.roomId, day, visits: [] };
+    group.visits.push(appointment);
+    days.set(key, group);
+  }
+
+  const found: Appointment[] = [];
+  for (const { roomId, day, visits } of days.values()) {
+    if (!visits.some((item) => startOf(item) > nowMs)) continue;
+    const hours = hoursOf(state, roomId, day);
+    const fixed = busyOf({ ...state, appointments: [] }, roomId, day).map((span) => ({
+      start: minutesOf(span.start),
+      end: minutesOf(span.end),
+    }));
+    const sorted = [...visits].sort(byStart);
+    sorted.forEach((appointment, index) => {
+      if (startOf(appointment) <= nowMs) return;
+      const span = spanOf(appointment);
+      const fits =
+        hours !== undefined &&
+        span.start >= minutesOf(hours.start) &&
+        span.end <= minutesOf(hours.end) &&
+        fixed.every((busy) => clear(busy, span)) &&
+        sorted.slice(0, index).every((earlier) => clear(spanOf(earlier), span));
+      if (!fits) found.push(appointment);
+    });
+  }
+  return found.sort(byStart);
+};
+
+/** The visits a change leaves outside the schedule; a clash that was there before it is not its doing. */
+export const conflictsOf = (before: ClinicState, after: ClinicState, now: string): Appointment[] => {
+  const already = new Set(misfits(before, now).map(({ id }) => id));
+  return misfits(after, now).filter(({ id }) => !already.has(id));
+};
+
+const movedTo = (appointment: Appointment, slot: Slot): Appointment => ({
+  ...appointment,
+  startsAt: isoAt(slot.day, slot.time),
+  // The old confirmation and attendance were about the old time.
+  attended: null,
+  reminder: null,
+});
+
+const without = (state: ClinicState, ids: ReadonlySet<string>): ClinicState => ({
+  ...state,
+  appointments: state.appointments.filter(({ id }) => !ids.has(id)),
+});
+
+/** The other visits of the same person on a day, which a new time must not overlap. */
+const personBusy =
+  (state: ClinicState, appointment: Appointment) =>
+  (day: DayKey): ClockSpan[] =>
+    appointmentsOfDay(state.appointments, day)
+      .filter(
+        (item) => item.patientId === appointment.patientId && item.id !== appointment.id && item.status === 'active',
+      )
+      .map((item) => {
+        const start = formatTime(item.startsAt);
+        return { start, end: addMinutesToClock(start, item.durationMin) };
+      });
+
+/** The nearest free time for each conflict in time order, each one leaving room for the next; a
+ * visit whose room no longer works at all is cancelled. */
+export const proposeResolutions = (
+  state: ClinicState,
+  conflicts: readonly Appointment[],
+  now: string,
+): Resolution[] => {
+  const today = dayKeyOf(now);
+  let working = without(state, new Set(conflicts.map(({ id }) => id)));
+  return conflicts.map((appointment) => {
+    const day = dayKeyOf(appointment.startsAt);
+    const slot = nearestFree(
+      working,
+      appointment.roomId,
+      appointment.durationMin,
+      day < today ? today : day,
+      now,
+      personBusy(working, appointment),
+    );
+    if (!slot) return { appointmentId: appointment.id, action: { kind: 'cancel' } };
+    working = { ...working, appointments: [...working.appointments, movedTo(appointment, slot)] };
+    return { appointmentId: appointment.id, action: { kind: 'move', slot } };
+  });
+};
+
+/** The state after the change with every conflict moved or cancelled: what "Перенести й зберегти" saves. */
+export const withResolutions = (state: ClinicState, resolutions: readonly Resolution[]): ClinicState => {
+  const byId = new Map(resolutions.map((item) => [item.appointmentId, item.action]));
+  return {
+    ...state,
+    appointments: state.appointments.map((appointment) => {
+      const action = byId.get(appointment.id);
+      if (!action) return appointment;
+      return action.kind === 'move' ? movedTo(appointment, action.slot) : { ...appointment, status: 'cancelled' };
+    }),
+  };
+};
+
+/** The schedule a conflict's "Інший час" chooses in: everything after the change and the other
+ * resolutions, without this visit. */
+export const scheduleForChoice = (
+  state: ClinicState,
+  resolutions: readonly Resolution[],
+  appointmentId: string,
+): ClinicState => without(withResolutions(state, resolutions), new Set([appointmentId]));
+
+/** Future active visits of a service or a room: what hiding it leaves in place (9.7, 10.8). */
+export const comingVisits = (
+  state: Pick<ClinicState, 'appointments'>,
+  now: string,
+  match: (appointment: Appointment) => boolean,
+): Appointment[] => {
+  const nowMs = new Date(now).getTime();
+  return state.appointments.filter((item) => item.status === 'active' && endOf(item) > nowMs && match(item));
+};
+
+/** The free times "Інший час" offers one conflict on a day (9.5): the room of the visit after the
+ * change and the other resolutions, clear of the person's other visits. */
+export const choiceTimes = (
+  state: ClinicState,
+  resolutions: readonly Resolution[],
+  appointment: Appointment,
+  day: DayKey,
+  now: string,
+): string[] => {
+  const schedule = scheduleForChoice(state, resolutions, appointment.id);
+  return freeTimes(
+    schedule,
+    appointment.roomId,
+    day,
+    appointment.durationMin,
+    now,
+    personBusy(schedule, appointment)(day),
+  );
+};
