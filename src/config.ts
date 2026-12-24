@@ -59,3 +59,7 @@ export const NO_SHOW_WARNING_FROM = 2;
 
 /** Rows sent to the cloud in one request; a bigger queue goes in several. */
 export const SYNC_BATCH_ROWS = 500;
+
+/** Versions a pull reads again below the last one it got: the cloud's transactions may become visible
+ * out of the order of their versions, and a row that came late must not be missed (specification). */
+export const SYNC_PULL_OVERLAP = 50;

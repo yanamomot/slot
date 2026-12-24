@@ -53,7 +53,7 @@ export type ClosureRow = {
   end: string | null;
 };
 
-const isRoomColor = (value: string): value is RoomColorKey => Object.hasOwn(roomPalettes.light, value);
+export const isRoomColor = (value: string): value is RoomColorKey => Object.hasOwn(roomPalettes.light, value);
 const WEEKDAYS: readonly Weekday[] = [1, 2, 3, 4, 5, 6, 7];
 
 // A value the app never writes means the file was changed by something else: stop, do not guess.

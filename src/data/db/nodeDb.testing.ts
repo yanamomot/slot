@@ -19,7 +19,7 @@ export const nodeDb = (): LocalDb & { close: () => void } => {
     execAsync: async (source) => {
       db.exec(source);
     },
-    runAsync: async (source, values) => db.prepare(source).run(...params(values)),
+    runAsync: async (source, values) => ({ changes: Number(db.prepare(source).run(...params(values)).changes) }),
     // The rows are what the query selects; the caller names their type, as with expo-sqlite.
     getAllAsync: async <T>(source: string, values: SQLiteBindValue[]) =>
       db.prepare(source).all(...params(values)) as T[],

@@ -55,6 +55,11 @@ export const momentOf = (key: DayKey, time: string): Date => {
 export const isoAt = (key: DayKey, time: string): string =>
   format(momentOf(key, time), "yyyy-MM-dd'T'HH:mm:ssXXX", { in: inClinic });
 
+/** Any moment as the phone stores it, in the clinic's zone with its offset (the form of `isoAt`), so
+ * stored moments compare as text: the cloud gives them in UTC. */
+export const clinicIso = (moment: Date | string): string =>
+  format(moment, "yyyy-MM-dd'T'HH:mm:ssXXX", { in: inClinic });
+
 // The round trip rejects days that do not exist: "2026-02-31" would roll over to 3 March.
 export const isDayKey = (value: string): value is DayKey =>
   DAY_KEY.test(value) && dayKeyOf(startOfDayKey(value)) === value;

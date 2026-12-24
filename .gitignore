@@ -60,3 +60,5 @@ CLAUDE.md
 
 # Supabase CLI cache
 supabase/.temp/
+docs/decisions.md
+docs/decisions/

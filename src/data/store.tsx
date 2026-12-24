@@ -3,9 +3,9 @@ import type { LocalDb } from './db/local';
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 
 import { commitChange, type Change } from './commit';
-import { queueEverything, queueWrite, saveChanges, type StoredData } from './db/repository';
-import { pushOutbox, type PushResult } from './cloud/push';
-import { sendToCloud } from './cloud/writer';
+import { readFromCloud, sendToCloud } from './cloud/client';
+import { syncOnce, type SyncOutcome } from './cloud/sync';
+import { loadAll, queueEverything, queueWrite, saveChanges, type StoredData } from './db/repository';
 import { DEMO_NOW, demoActiveCall, demoData, recentCalls } from './demo';
 import type {
   ActiveCall,
@@ -21,6 +21,8 @@ import type {
   WorkingHours,
 } from './types';
 import { canChange, movedVisit, withReplaced } from './visit';
+
+const CLOUD = { send: sendToCloud, read: readFromCloud };
 
 // The data the screens read and change. It is loaded from the local database once and kept in memory;
 // every change goes to the database first and reaches memory only once it is saved (docs: stack).
@@ -97,8 +99,9 @@ type DataContextValue = {
   dismissUndo: () => void;
   /** Dev only (Maestro flows): puts the demo data back, so every flow starts from the same day. */
   resetDemo: () => Promise<boolean>;
-  /** Sends the queue of changes to the cloud. Rejects only on a bug, not on a failed send. */
-  pushToCloud: () => Promise<PushResult>;
+  /** Sends the queue of changes to the cloud and takes the cloud's changes; the screens show them.
+   * Rejects only on a bug, not on a failed sync. */
+  syncWithCloud: () => Promise<SyncOutcome>;
 };
 
 const DataContext = createContext<DataContextValue | null>(null);
@@ -139,6 +142,14 @@ export const DataProvider = ({ db, initial, children }: DataProviderProps) => {
       return null;
     });
   };
+
+  /** Reads everything again after the cloud's changes were written, so the screens show them. */
+  const reload = () =>
+    queueWrite(async () => {
+      const next = await loadAll(db);
+      current.current = next;
+      setData(next);
+    });
 
   const changeAppointment =
     (appointmentId: string, edit: (appointment: Appointment) => Appointment): Change =>
@@ -282,7 +293,11 @@ export const DataProvider = ({ db, initial, children }: DataProviderProps) => {
       setDemoCallOn(true);
       return true;
     },
-    pushToCloud: () => pushOutbox(db, sendToCloud),
+    syncWithCloud: async () => {
+      const outcome = await syncOnce(db, CLOUD);
+      if (outcome.kind === 'done' && outcome.pulled > 0) await reload();
+      return outcome;
+    },
   };
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

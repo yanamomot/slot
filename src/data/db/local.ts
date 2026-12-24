@@ -7,7 +7,8 @@ import type { SQLiteBindValue } from 'expo-sqlite';
  */
 export type LocalDb = {
   execAsync(source: string): Promise<void>;
-  runAsync(source: string, params: SQLiteBindValue[]): Promise<unknown>;
+  /** `changes`: the rows the statement wrote. */
+  runAsync(source: string, params: SQLiteBindValue[]): Promise<{ changes: number }>;
   getAllAsync<T>(source: string, params: SQLiteBindValue[]): Promise<T[]>;
   getFirstAsync<T>(source: string, params: SQLiteBindValue[]): Promise<T | null>;
   /** Not exclusive: only the write queue of the data provider may use the connection while it runs. */

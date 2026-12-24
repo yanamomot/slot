@@ -1,4 +1,5 @@
 import type { Table } from '../db/repository';
+import type { CloudReader } from './pull';
 import type { CloudFailure, CloudWriter, Stamp } from './push';
 import { supabase } from './supabase';
 
@@ -36,4 +37,17 @@ export const sendToCloud: CloudWriter = async (table: Table, rows) => {
     return { id: row.id, version: row.version, updatedAt: row.updated_at };
   });
   return { ok: true, stamps };
+};
+
+/** Reads rows newer than a version through Supabase; RLS lets only accounts in `app_users` read. */
+export const readFromCloud: CloudReader = async (table, columns, afterVersion, limit) => {
+  const { data, error, status } = await supabase
+    .from(table)
+    .select(columns.join(','))
+    .gt('version', afterVersion)
+    .order('version')
+    .limit(limit);
+  if (error) return { ok: false, failure: failureOf(status, `${error.code}: ${error.message}`) };
+  const rows: unknown[] = data;
+  return { ok: true, rows };
 };
