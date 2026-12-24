@@ -39,7 +39,7 @@ const LocalData = ({ children }: { children: ReactNode }) => {
   if (local.status === 'failed') throw local.error;
   if (local.status === 'loading') return null;
   return (
-    <DataProvider db={local.db} initial={local.data}>
+    <DataProvider db={local.db} initial={local.data} restored={local.restored}>
       {children}
     </DataProvider>
   );
@@ -62,13 +62,16 @@ const SaveFailedSheet = () => {
 
 /**
  * Which screens exist for who is signed in: the sign-in screen (1.1, with 13.2 and 13.3) for no one, the
- * permissions (1.2) right after a sign-in, then the app. A screen whose guard turns false while it shows
+ * permissions (1.2) right after a sign-in, the restore on an empty phone, then the app. A screen whose guard turns false while it shows
  * gives way to the one now open, with no navigation code. Every top-level route is listed here, the dev
  * ones too: a route left open would be the one the stack falls back to after a sign-in.
  */
 const GuardedStack = () => {
   const { state } = useAuth();
-  const app = state.kind === 'signedIn' && !state.welcome;
+  const { restored } = useData();
+  const inApp = state.kind === 'signedIn' && !state.welcome;
+  // An empty phone shows only the restore until the cloud's records are in (13.4, 13.11).
+  const app = inApp && restored;
   return (
     <ScreenStack>
       <Stack.Protected guard={state.kind === 'signedOut'}>
@@ -76,6 +79,9 @@ const GuardedStack = () => {
       </Stack.Protected>
       <Stack.Protected guard={state.kind === 'signedIn' && state.welcome}>
         <Stack.Screen name="onboarding" />
+      </Stack.Protected>
+      <Stack.Protected guard={inApp && !restored}>
+        <Stack.Screen name="restore" />
       </Stack.Protected>
       <Stack.Protected guard={app}>
         <Stack.Screen name="(tabs)" />
@@ -86,6 +92,7 @@ const GuardedStack = () => {
         <Stack.Screen name="reminders" />
         <Stack.Screen name="visit/[id]" />
         <Stack.Screen name="dev/reset" />
+        <Stack.Screen name="dev/restore" />
         <Stack.Screen name="dev/sync" />
         <Stack.Screen name="dev/auto-sync" />
         <Stack.Screen name="dev/ui-kit" />
@@ -155,7 +162,7 @@ const CrashScreen = ({ retry }: Pick<ErrorBoundaryProps, 'retry'>) => {
 /**
  * Any error a screen throws while it draws lands here instead of closing the app (Expo Router's
  * ErrorBoundary of the root layout). It sits above the providers, so it brings its own theme.
- * The separate states of row 13 (no internet, a failed restore) arrive at stage 10.
+ * The other states of row 13 (no internet on the first sign-in, a failed restore) have their own screens.
  */
 export const ErrorBoundary = ({ error, retry }: ErrorBoundaryProps) => {
   useEffect(() => {

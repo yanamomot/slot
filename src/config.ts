@@ -71,5 +71,9 @@ export const SYNC_AFTER_CHANGE_MS = 1000;
  * waits for the next change, start, return to the app or network (specification: limited retries). */
 export const SYNC_RETRY_DELAYS_MS = [5_000, 30_000, 120_000, 600_000] as const;
 
+/** A phone that has not synced for this long reads all of the cloud again: the cloud keeps the traces of
+ * deleted rows only 30 days, so later deletions would be missed (specification: data rules). */
+export const SYNC_FULL_RELOAD_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
+
 /** After this long without reaching the cloud, a waiting banner offers "Надіслати звіт Яні" (K2: a day). */
 export const SYNC_STUCK_REPORT_MS = 24 * 60 * 60 * 1000;

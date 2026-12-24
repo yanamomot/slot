@@ -6,8 +6,10 @@ import { demoId } from '@/data/demoIds';
 import { migrate } from '../../db/migrate';
 import { nodeDb } from '../../db/nodeDb.testing';
 import { loadAll } from '../../db/repository';
-import { pullChanges, type CloudReader, type PullTable } from '../pull';
+import { hasPulled, pullChanges, type CloudCounter, type CloudReader, type PullTable } from '../pull';
 import type { CloudFailure } from '../push';
+import { restoreFromCloud, type RestoreProgress } from '../restore';
+import type { Cloud } from '../sync';
 
 type CloudRecord = Record<string, unknown> & { version: number };
 
@@ -63,12 +65,24 @@ const fakeCloud = () => {
       .slice(0, limit);
     return { ok: true, rows };
   };
+  const count: CloudCounter = async (table) => {
+    if (down) return { ok: false, failure: { kind: down, message: down } };
+    return { ok: true, count: (tables.get(table) ?? []).length };
+  };
   return {
     read,
+    count,
     reads,
     put: (table: PullTable, ...rows: CloudRecord[]) => {
       const others = (tables.get(table) ?? []).filter((old) => !rows.some((row) => row.id === old.id));
       tables.set(table, [...others, ...rows]);
+    },
+    /** A row the server's retention took away for good: no trace of it is left to pull. */
+    purge: (table: PullTable, id: string) => {
+      tables.set(
+        table,
+        (tables.get(table) ?? []).filter((row) => row.id !== id),
+      );
     },
     goDown: (kind: CloudFailure['kind'] | null) => {
       down = kind;
@@ -185,5 +199,71 @@ describe('pullChanges', () => {
 
     expect(await pullChanges(db, cloud.read)).toEqual({ kind: 'offline' });
     expect((await loadAll(db)).rooms).toEqual([]);
+  });
+
+  it('reads everything again from scratch: what the cloud no longer holds goes, queued rows stay', async () => {
+    const queued = demoId('pt-shevchuk');
+    cloud.put('rooms', room(1));
+    cloud.put('patients', patient(PATIENT, 2));
+    await pullChanges(db, cloud.read);
+    await db.runAsync("INSERT INTO patients (id, name, phone_e164) VALUES (?, 'Нова Пацієнтка', '+380501112233')", [
+      queued,
+    ]);
+    await db.runAsync('INSERT INTO outbox (table_name, row_id) VALUES (?, ?)', ['patients', queued]);
+
+    cloud.purge('patients', PATIENT);
+    const result = await pullChanges(db, cloud.read, { fromScratch: true });
+
+    expect(result.kind).toBe('done');
+    expect(cloud.reads.at(-1)?.afterVersion).toBe(0);
+    const data = await loadAll(db);
+    expect(data.patients.map(({ id }) => id)).toEqual([queued]);
+    expect(data.rooms.map(({ id }) => id)).toEqual([ROOM]);
+  });
+});
+
+describe('restoreFromCloud', () => {
+  let db: ReturnType<typeof nodeDb>;
+  let cloud: ReturnType<typeof fakeCloud>;
+  let link: Cloud;
+
+  beforeEach(async () => {
+    db = nodeDb();
+    await migrate(db);
+    cloud = fakeCloud();
+    link = {
+      read: cloud.read,
+      count: cloud.count,
+      send: () => Promise.reject(new Error('A restore sends nothing')),
+    };
+  });
+  afterEach(() => db.close());
+
+  it('counts the rows first, then reports each page read, and marks the phone as restored', async () => {
+    cloud.put('rooms', room(1));
+    cloud.put('patients', patient(PATIENT, 2));
+    cloud.put('appointments', visit(3));
+    const progress: RestoreProgress[] = [];
+    expect(await hasPulled(db)).toBe(false);
+
+    expect((await restoreFromCloud(db, link, (step) => progress.push(step))).kind).toBe('done');
+
+    expect(progress[0]).toEqual({ loaded: 0, total: 3 });
+    expect(progress.at(-1)).toEqual({ loaded: 3, total: 3 });
+    expect(await hasPulled(db)).toBe(true);
+    expect((await loadAll(db)).appointments).toHaveLength(1);
+  });
+
+  it('marks a restore from an empty cloud as done too', async () => {
+    expect((await restoreFromCloud(db, link, () => undefined)).kind).toBe('done');
+    expect(await hasPulled(db)).toBe(true);
+  });
+
+  it('fails without a change when the cloud cannot be counted', async () => {
+    cloud.put('rooms', room(1));
+    cloud.goDown('cloudDown');
+
+    expect(await restoreFromCloud(db, link, () => undefined)).toEqual({ kind: 'cloudDown' });
+    expect(await hasPulled(db)).toBe(false);
   });
 });

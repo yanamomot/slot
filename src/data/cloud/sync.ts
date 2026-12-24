@@ -1,8 +1,8 @@
 import type { LocalDb } from '../db/local';
-import { pullChanges, type CloudReader, type PullResult } from './pull';
+import { pullChanges, type CloudCounter, type CloudReader, type PullResult } from './pull';
 import { pushOutbox, type CloudWriter, type PushResult } from './push';
 
-export type Cloud = { send: CloudWriter; read: CloudReader };
+export type Cloud = { send: CloudWriter; read: CloudReader; count: CloudCounter };
 
 /** How one sync ended: what went up and what came down, or why it stopped. */
 export type SyncOutcome =
@@ -11,11 +11,13 @@ export type SyncOutcome =
   | Exclude<PullResult, { kind: 'done' }>;
 
 /** Sends the queue, then takes the cloud's changes. The push goes first, so a pull never meets the
- * phone's own changes still on their way, and a stamp from the push spares the pull reading them back. */
-export const syncOnce = async (db: LocalDb, cloud: Cloud): Promise<SyncOutcome> => {
+ * phone's own changes still on their way, and a stamp from the push spares the pull reading them back.
+ * `full`: the phone was away from the cloud too long, so it reads everything again (docs: data rules);
+ * only after the queue went up, and the rows still queued stay as they are. */
+export const syncOnce = async (db: LocalDb, cloud: Cloud, { full = false } = {}): Promise<SyncOutcome> => {
   const pushed = await pushOutbox(db, cloud.send);
   if (pushed.kind !== 'done') return pushed;
-  const pulled = await pullChanges(db, cloud.read);
+  const pulled = await pullChanges(db, cloud.read, { fromScratch: full });
   if (pulled.kind !== 'done') return pulled;
   return { kind: 'done', sent: pushed.sent, rejected: pushed.rejected, pulled: pulled.changed };
 };

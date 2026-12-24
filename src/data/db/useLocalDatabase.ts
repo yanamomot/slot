@@ -1,13 +1,13 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 
-import { demoData } from '../demo';
+import { hasPulled } from '../cloud/pull';
 import { openDatabase } from './open';
-import { EMPTY_DATA, loadAll, saveChanges, writesSettled, type StoredData } from './repository';
+import { loadAll, writesSettled, type StoredData } from './repository';
 
 export type LocalDatabase =
   | { status: 'loading' }
-  | { status: 'ready'; db: SQLiteDatabase; data: StoredData }
+  | { status: 'ready'; db: SQLiteDatabase; data: StoredData; restored: boolean }
   | { status: 'failed'; error: Error };
 
 // One connection for the whole app: a remount (a reload of the code, "Спробувати ще раз") must not
@@ -21,17 +21,12 @@ const openOnce = () => {
   return opening;
 };
 
-/** Opens the database and reads everything, after the writes still on their way. A dev build fills an
- * empty database with the demo day; the real data comes from the cloud (stage 9). */
+/** Opens the database and reads everything, after the writes still on their way. An empty phone gets
+ * its records from the cloud by a restore (13.4); for a dev build that is the demo day slot-test holds. */
 const openAndLoad = async () => {
   const db = await openOnce();
   await writesSettled();
-  const data = await loadAll(db);
-  if (__DEV__ && data.rooms.length === 0) {
-    await saveChanges(db, EMPTY_DATA, demoData);
-    return { db, data: demoData };
-  }
-  return { db, data };
+  return { db, data: await loadAll(db), restored: await hasPulled(db) };
 };
 
 /** The local database, opened once when the app starts. */
@@ -39,7 +34,7 @@ export const useLocalDatabase = (): LocalDatabase => {
   const [state, setState] = useState<LocalDatabase>({ status: 'loading' });
   useEffect(() => {
     openAndLoad().then(
-      ({ db, data }) => setState({ status: 'ready', db, data }),
+      ({ db, data, restored }) => setState({ status: 'ready', db, data, restored }),
       (error: unknown) =>
         setState({
           status: 'failed',

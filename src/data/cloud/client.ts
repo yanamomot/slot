@@ -1,5 +1,5 @@
 import type { Table } from '../db/repository';
-import type { CloudReader } from './pull';
+import type { CloudCounter, CloudReader } from './pull';
 import type { CloudFailure, CloudWriter, Stamp } from './push';
 import { supabase } from './supabase';
 
@@ -50,4 +50,12 @@ export const readFromCloud: CloudReader = async (table, columns, afterVersion, l
   if (error) return { ok: false, failure: failureOf(status, `${error.code}: ${error.message}`) };
   const rows: unknown[] = data;
   return { ok: true, rows };
+};
+
+/** Counts a table's rows without reading them (a HEAD request); RLS counts only for accounts in `app_users`. */
+export const countInCloud: CloudCounter = async (table) => {
+  const { count, error, status } = await supabase.from(table).select('version', { count: 'exact', head: true });
+  if (error) return { ok: false, failure: failureOf(status, `${error.code}: ${error.message}`) };
+  if (count === null) throw new Error(`The cloud gave no count of ${table}`);
+  return { ok: true, count };
 };

@@ -23,11 +23,20 @@ export type CloudReader = (
   limit: number,
 ) => Promise<{ ok: true; rows: unknown[] } | { ok: false; failure: CloudFailure }>;
 
+/** Counts the rows of one table the cloud holds, deleted ones too: the total of a restore (13.4). */
+export type CloudCounter = (
+  table: PullTable,
+) => Promise<{ ok: true; count: number } | { ok: false; failure: CloudFailure }>;
+
 /** How a pull ended. `invalid`: the cloud sent a row the phone cannot take, so nothing was applied. */
 export type PullResult =
   | { kind: 'done'; changed: number }
   | { kind: Exclude<CloudFailure['kind'], 'rejected'> }
   | { kind: 'invalid'; message: string };
+
+/** A read the cloud refuses is not about one row the phone can set apart: the pull cannot go on. */
+export const pullFailure = (failure: CloudFailure): Exclude<PullResult, { kind: 'done' }> =>
+  failure.kind === 'rejected' ? { kind: 'invalid', message: failure.message } : { kind: failure.kind };
 
 const SYNC_COLUMNS = ['created_at', 'updated_at', 'version', 'deleted'] as const;
 const keyOf = (table: PullTable) => (table === 'settings' ? 'key' : 'id');
@@ -123,12 +132,7 @@ const readNewer = async (
     let after = fromVersion;
     for (;;) {
       const answer = await read(table, columnsOf(table), after, SYNC_BATCH_ROWS);
-      if (!answer.ok) {
-        // A read the cloud refuses is not about one row the phone can set apart: the pull cannot go on.
-        if (answer.failure.kind === 'rejected')
-          return { ok: false, result: { kind: 'invalid', message: answer.failure.message } };
-        return { ok: false, result: { kind: answer.failure.kind } };
-      }
+      if (!answer.ok) return { ok: false, result: pullFailure(answer.failure) };
       for (const raw of answer.rows) {
         const parsed = SCHEMAS[table].safeParse(raw);
         if (!parsed.success) {
@@ -150,9 +154,23 @@ const readNewer = async (
 
 const LAST_VERSION = 'last_version';
 
-const readLastVersion = async (db: LocalDb): Promise<number> => {
+const readLastVersion = async (db: LocalDb): Promise<number | null> => {
   const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [LAST_VERSION]);
-  return row === null ? 0 : Number(row.value);
+  return row === null ? null : Number(row.value);
+};
+
+/** Whether the phone has ever taken the cloud's records. Until then it holds nothing worth showing: a new
+ * install, a sign-out or a lost key emptied it, and the records come back by a restore (13.4). */
+export const hasPulled = async (db: LocalDb): Promise<boolean> => (await readLastVersion(db)) !== null;
+
+/** Takes off the phone every row the cloud is about to send again, except those still queued for it. */
+const dropUnqueued = async (db: LocalDb, table: PullTable): Promise<number> => {
+  const key = keyOf(table);
+  const { changes } = await db.runAsync(
+    `DELETE FROM ${table} WHERE NOT EXISTS (SELECT 1 FROM outbox WHERE table_name = '${table}' AND row_id = ${table}.${key})`,
+    [],
+  );
+  return changes;
 };
 
 /** Writes pulled rows the phone does not know yet. A row still queued for the cloud is left as it is:
@@ -181,19 +199,26 @@ const applyRows = async (db: LocalDb, { table, rows }: Pulled): Promise<number> 
   return changed;
 };
 
+export type PullOptions = {
+  /** Reads everything and puts it in place of what the phone holds: a restore, or a phone that missed
+   * more than the cloud keeps the traces of deletions for (docs: data rules). Rows still queued stay. */
+  fromScratch?: boolean;
+  /** Counts the rows read, for the progress of a restore. */
+  onRows?: (count: number) => void;
+};
+
 /**
  * Takes the cloud's changes into the local database (docs: reliability, sync): every row with a version
  * above the last one read, less an overlap, because transactions of the cloud may become visible out of
  * the order of their versions. Rows already known are skipped by their version. All tables are read
  * first and written in one transaction, so the phone never holds half of a pull.
- * `onRows` counts the rows read, for the progress of a restore.
  */
 export const pullChanges = async (
   db: LocalDb,
   read: CloudReader,
-  onRows: (count: number) => void = () => undefined,
+  { fromScratch = false, onRows = () => undefined }: PullOptions = {},
 ): Promise<PullResult> => {
-  const last = await queueWrite(() => readLastVersion(db));
+  const last = fromScratch ? 0 : ((await queueWrite(() => readLastVersion(db))) ?? 0);
   const answer = await readNewer(read, Math.max(0, last - SYNC_PULL_OVERLAP), onRows);
   if (!answer.ok) return answer.result;
   const newest = answer.pulled
@@ -202,6 +227,7 @@ export const pullChanges = async (
   let changed = 0;
   await queueWrite(() =>
     db.withTransactionAsync(async () => {
+      if (fromScratch) for (const table of PULL_TABLES) changed += await dropUnqueued(db, table);
       for (const pulled of answer.pulled) changed += await applyRows(db, pulled);
       await db.runAsync(
         'INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',

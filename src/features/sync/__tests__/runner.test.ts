@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 
 import type { SyncOutcome } from '@/data/cloud/sync';
 
-import { createSyncRunner, type SyncStatus } from '../runner';
+import { SYNC_FULL_RELOAD_AFTER_MS } from '@/config';
+
+import { createSyncRunner, needsFullReload, type SyncStatus } from '../runner';
 
 const DONE: SyncOutcome = { kind: 'done', sent: 1, rejected: 0, pulled: 0 };
 const AFTER_CHANGE = 1000;
@@ -41,6 +43,7 @@ describe('createSyncRunner', () => {
     script = scriptedSync();
     runner = createSyncRunner({
       sync: script.sync,
+      lastSyncedAt: null,
       onStatus: (status) => statuses.push(status),
       onError: (error) => {
         throw error;
@@ -121,6 +124,7 @@ describe('createSyncRunner', () => {
     const errors: Error[] = [];
     const broken = createSyncRunner({
       sync: () => Promise.reject(new Error('bug')),
+      lastSyncedAt: null,
       onStatus: () => undefined,
       onError: (error) => errors.push(error),
       afterChangeMs: AFTER_CHANGE,
@@ -131,5 +135,38 @@ describe('createSyncRunner', () => {
     await jest.advanceTimersByTimeAsync(0);
     expect(errors.map(({ message }) => message)).toEqual(['bug']);
     broken.stop();
+  });
+
+  it('keeps the remembered time of the last sync through a failed one, and gives it to the sync', async () => {
+    const remembered = 42;
+    const seen: (number | null)[] = [];
+    const kept: SyncStatus[] = [];
+    const offline = createSyncRunner({
+      sync: (lastSyncedAt) => {
+        seen.push(lastSyncedAt);
+        return Promise.resolve({ kind: 'offline' });
+      },
+      lastSyncedAt: remembered,
+      onStatus: (status) => kept.push(status),
+      onError: (error) => {
+        throw error;
+      },
+      afterChangeMs: AFTER_CHANGE,
+      retryDelaysMs: [],
+      now: () => Date.now(),
+    });
+    offline.syncNow();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(seen).toEqual([remembered]);
+    expect(kept.map(({ lastSyncedAt }) => lastSyncedAt)).toEqual([remembered, remembered]);
+    offline.stop();
+  });
+});
+
+describe('needsFullReload', () => {
+  it('reads everything again only after more than the time the cloud keeps deletions', () => {
+    expect(needsFullReload(null, SYNC_FULL_RELOAD_AFTER_MS * 2)).toBe(false);
+    expect(needsFullReload(0, SYNC_FULL_RELOAD_AFTER_MS)).toBe(false);
+    expect(needsFullReload(0, SYNC_FULL_RELOAD_AFTER_MS + 1)).toBe(true);
   });
 });

@@ -1,3 +1,5 @@
+import { groupDigits } from './text';
+
 /** Ukrainian plural: forms for 1 (запис), 2–4 (записи) and 5+ (записів); 11–14 take the third. */
 export const pluralUk = (count: number, forms: readonly [one: string, few: string, many: string]): string => {
   const lastTwo = Math.abs(count) % 100;
@@ -28,3 +30,7 @@ export const countPatients = (count: number): string =>
 
 /** "3 зміни", "1 зміна", as in "Чекає інтернету · 3 зміни" (13.5). */
 export const countChanges = (count: number): string => `${count} ${pluralUk(count, ['зміна', 'зміни', 'змін'])}`;
+
+/** "3 100 записів", "21 запису", as in "Завантажено 1 240 з 3 100 записів" (13.4). */
+export const countRecordsOf = (count: number): string =>
+  `${groupDigits(count)} ${pluralUk(count, ['запису', 'записів', 'записів'])}`;

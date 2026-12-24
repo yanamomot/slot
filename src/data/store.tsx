@@ -3,7 +3,9 @@ import type { LocalDb } from './db/local';
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 
 import { commitChange, type Change } from './commit';
-import { readFromCloud, sendToCloud } from './cloud/client';
+import { countInCloud, readFromCloud, sendToCloud } from './cloud/client';
+import type { PullResult } from './cloud/pull';
+import { restoreFromCloud, type RestoreProgress } from './cloud/restore';
 import { syncOnce, type SyncOutcome } from './cloud/sync';
 import {
   EMPTY_DATA,
@@ -30,7 +32,7 @@ import type {
 } from './types';
 import { canChange, movedVisit, withReplaced } from './visit';
 
-const CLOUD = { send: sendToCloud, read: readFromCloud };
+const CLOUD = { send: sendToCloud, read: readFromCloud, count: countInCloud };
 
 // The data the screens read and change. It is loaded from the local database once and kept in memory;
 // every change goes to the database first and reaches memory only once it is saved (docs: stack).
@@ -108,8 +110,12 @@ type DataContextValue = {
   /** Dev only (Maestro flows): puts the demo data back, so every flow starts from the same day. */
   resetDemo: () => Promise<boolean>;
   /** Sends the queue of changes to the cloud and takes the cloud's changes; the screens show them.
-   * Rejects only on a bug, not on a failed sync. */
-  syncWithCloud: () => Promise<SyncOutcome>;
+   * `full`: reads all of the cloud again. Rejects only on a bug, not on a failed sync. */
+  syncWithCloud: (options?: { full: boolean }) => Promise<SyncOutcome>;
+  /** Whether the phone holds the cloud's records; until then the app shows the restore (13.4, 13.11). */
+  restored: boolean;
+  /** Brings every record from the cloud to an empty phone. Rejects only on a bug. */
+  restoreFromCloud: (onProgress: (progress: RestoreProgress) => void) => Promise<PullResult>;
   /** Grows with every change the database took: the sync starts after it (docs: code, sync). */
   savedCount: number;
   /** The rows waiting for the cloud, and those of them the cloud refused. */
@@ -127,14 +133,15 @@ export type RefusedChange = { table: string; rowId: string; code: string };
 
 const DataContext = createContext<DataContextValue | null>(null);
 
-type DataProviderProps = { db: LocalDb; initial: StoredData; children: ReactNode };
+type DataProviderProps = { db: LocalDb; initial: StoredData; restored: boolean; children: ReactNode };
 
-export const DataProvider = ({ db, initial, children }: DataProviderProps) => {
+export const DataProvider = ({ db, initial, restored: initiallyRestored, children }: DataProviderProps) => {
   // What the screens show: always what the database holds, because a change reaches it only after
   // the database took it (`commit`).
   const [data, setData] = useState<StoredData>(initial);
   const current = useRef(initial);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [restored, setRestored] = useState(initiallyRestored);
   const [savedCount, setSavedCount] = useState(0);
   // A change that cannot even be built is a bug: drawn as a throw, so the ErrorBoundary shows it.
   const [bug, setBug] = useState<Error | null>(null);
@@ -316,10 +323,18 @@ export const DataProvider = ({ db, initial, children }: DataProviderProps) => {
       setDemoCallOn(true);
       return true;
     },
-    syncWithCloud: async () => {
-      const outcome = await syncOnce(db, CLOUD);
+    syncWithCloud: async (options) => {
+      const outcome = await syncOnce(db, CLOUD, options);
       if (outcome.kind === 'done' && outcome.pulled > 0) await reload();
       return outcome;
+    },
+    restored,
+    restoreFromCloud: async (onProgress) => {
+      const result = await restoreFromCloud(db, CLOUD, onProgress);
+      if (result.kind !== 'done') return result;
+      await reload();
+      setRestored(true);
+      return result;
     },
     savedCount,
     countQueued: () =>
@@ -348,6 +363,7 @@ export const DataProvider = ({ db, initial, children }: DataProviderProps) => {
         await wipeAll(db);
         current.current = EMPTY_DATA;
         setData(EMPTY_DATA);
+        setRestored(false);
         setJustAdded(new Set());
       }),
   };

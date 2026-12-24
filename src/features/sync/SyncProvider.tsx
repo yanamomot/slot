@@ -4,12 +4,19 @@ import { createContext, useContext, useEffect, useEffectEvent, useRef, useState,
 import { AppState, Share } from 'react-native';
 
 import { SYNC_AFTER_CHANGE_MS, SYNC_RETRY_DELAYS_MS } from '@/config';
+import type { RestoreProgress } from '@/data/cloud/restore';
 import { useData, type QueuedCount } from '@/data/store';
 import { useAuth } from '@/features/auth/AuthProvider';
 
 import { buildReport } from './report';
-import { createSyncRunner, type SyncStatus } from './runner';
+import { createSyncRunner, needsFullReload, type SyncStatus } from './runner';
 import { syncStateOf, type SyncState } from './syncView';
+
+/** A restore of the records on an empty phone (13.4), or its failure (13.11); `progress` is null until
+ * the cloud has counted its rows. */
+export type RestoreState = { kind: 'running'; progress: RestoreProgress | null } | { kind: 'failed' };
+
+const RESTORE_STARTING: RestoreState = { kind: 'running', progress: null };
 
 type Sync = {
   status: SyncStatus;
@@ -26,6 +33,10 @@ type Sync = {
    * the emulator never reach the cloud; a manual check switches it on (slot://dev/auto-sync). */
   autoSync: boolean;
   setAutoSync: (on: boolean) => void;
+  /** The restore while the phone holds no records yet; null once it does. */
+  restore: RestoreState | null;
+  /** "Спробувати ще раз" after a failed restore. */
+  retryRestore: () => void;
 };
 
 const AUTO_SYNC_KEY = 'dev-auto-sync';
@@ -43,12 +54,16 @@ const SyncContext = createContext<Sync | null>(null);
  * but after every change, on start, on coming back to the app and when the network comes back.
  */
 export const SyncProvider = ({ children }: { children: ReactNode }) => {
-  const { syncWithCloud, savedCount, countQueued, refusedChanges } = useData();
-  const { state: auth } = useAuth();
+  const { syncWithCloud, savedCount, countQueued, refusedChanges, restored, restoreFromCloud } = useData();
+  const { state: auth, signOut } = useAuth();
   const [autoSync, setAutoSyncState] = useState(() => !__DEV__ || Storage.getItemSync(AUTO_SYNC_KEY) === 'on');
   const relogin = auth.kind === 'signedIn' && auth.relogin;
-  // Not while the cloud waits for a new sign-in: every request would only be turned back.
-  const on = auth.kind === 'signedIn' && !auth.welcome && !relogin && autoSync;
+  // Not while the cloud waits for a new sign-in: every request would only be turned back. Not before
+  // the restore either: it brings the records, and the sync goes on from them.
+  const on = auth.kind === 'signedIn' && !auth.welcome && !relogin && restored && autoSync;
+  const needsRestore = auth.kind === 'signedIn' && !restored;
+  const [restore, setRestore] = useState<RestoreState>(RESTORE_STARTING);
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
   const [status, setStatus] = useState<SyncStatus>(() => ({
     running: false,
     problem: null,
@@ -62,7 +77,9 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
   const [bug, setBug] = useState<Error | null>(null);
   if (bug) throw bug;
 
-  const sync = useEffectEvent(syncWithCloud);
+  const sync = useEffectEvent((lastSyncedAt: number | null) =>
+    syncWithCloud({ full: needsFullReload(lastSyncedAt, Date.now()) }),
+  );
   const refreshQueued = useEffectEvent(() => {
     countQueued().then(setQueued, (error: unknown) =>
       setBug(error instanceof Error ? error : new Error('Could not count the queue', { cause: error })),
@@ -73,7 +90,8 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (!on) return undefined;
     const created = createSyncRunner({
-      sync: () => sync(),
+      sync: (lastSyncedAt) => sync(lastSyncedAt),
+      lastSyncedAt: readLastSynced(),
       onStatus: (next) => {
         setStatus(next);
         setCheckedAt(Date.now());
@@ -109,6 +127,41 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => refreshQueued(), []);
 
+  // An empty phone takes the records from the cloud, from the sign-in on, so it may be done before the
+  // permissions (1.2) are. Without a session it cannot: with no records on the phone there is nothing to
+  // keep signed in for, so it goes to the sign-in screen (13.6 is for a phone with records).
+  const runRestore = useEffectEvent((isCancelled: () => boolean) => {
+    if (relogin) {
+      void signOut();
+      return;
+    }
+    restoreFromCloud((progress) => {
+      if (!isCancelled()) setRestore({ kind: 'running', progress });
+    }).then(
+      (result) => {
+        if (isCancelled()) return;
+        if (result.kind !== 'done') {
+          console.warn('Could not restore the records from the cloud', result.kind);
+          setRestore({ kind: 'failed' });
+          return;
+        }
+        const now = Date.now();
+        Storage.setItemSync(LAST_SYNCED_KEY, String(now));
+        setStatus((current) => ({ ...current, lastSyncedAt: now }));
+        setRestore(RESTORE_STARTING);
+      },
+      (error: unknown) => setBug(error instanceof Error ? error : new Error('The restore failed', { cause: error })),
+    );
+  });
+  useEffect(() => {
+    if (!needsRestore) return undefined;
+    let cancelled = false;
+    runRestore(() => cancelled);
+    return () => {
+      cancelled = true;
+    };
+  }, [needsRestore, relogin, restoreAttempt]);
+
   // A sign-in after the cloud turned the sync back (401) renews the session: sync again at once.
   const renewed = useEffectEvent(() => {
     if (status.problem === 'signedOut') runner.current?.syncNow();
@@ -139,6 +192,11 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
       Storage.removeItemSync(LAST_SYNCED_KEY);
       setStatus({ running: false, problem: null, problemSince: null, lastSyncedAt: null });
       setQueued({ pending: 0, refused: 0 });
+    },
+    restore: restored ? null : restore,
+    retryRestore: () => {
+      setRestore(RESTORE_STARTING);
+      setRestoreAttempt((count) => count + 1);
     },
     autoSync,
     setAutoSync: (next) => {

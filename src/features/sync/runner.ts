@@ -1,3 +1,4 @@
+import { SYNC_FULL_RELOAD_AFTER_MS } from '@/config';
 import type { SyncOutcome } from '@/data/cloud/sync';
 
 /** What keeps the cloud behind the phone, as the screens name it (docs: messages, K2): no internet,
@@ -13,8 +14,16 @@ export type SyncStatus = {
   lastSyncedAt: number | null;
 };
 
+/** Whether the phone was away from the cloud longer than the cloud keeps the traces of deletions, so a
+ * sync reads all of it again (docs: data rules). A phone that never synced is restored instead. */
+export const needsFullReload = (lastSyncedAt: number | null, now: number): boolean =>
+  lastSyncedAt !== null && now - lastSyncedAt > SYNC_FULL_RELOAD_AFTER_MS;
+
 type RunnerOptions = {
-  sync: () => Promise<SyncOutcome>;
+  /** Gets when a sync last went through. */
+  sync: (lastSyncedAt: number | null) => Promise<SyncOutcome>;
+  /** When a sync last went through before this runner, as the phone remembers it. */
+  lastSyncedAt: number | null;
   onStatus: (status: SyncStatus) => void;
   /** A sync that threw: a bug, not a failed send. */
   onError: (error: Error) => void;
@@ -46,8 +55,16 @@ const retries = (problem: SyncProblem | null) => problem === 'offline' || proble
  * so a change made during a sync is not left behind. A cloud out of reach is tried again after growing
  * pauses, a limited number of times; any new request runs at once and starts the pauses over.
  */
-export const createSyncRunner = ({ sync, onStatus, onError, afterChangeMs, retryDelaysMs, now }: RunnerOptions) => {
-  let status: SyncStatus = { running: false, problem: null, problemSince: null, lastSyncedAt: null };
+export const createSyncRunner = ({
+  sync,
+  lastSyncedAt,
+  onStatus,
+  onError,
+  afterChangeMs,
+  retryDelaysMs,
+  now,
+}: RunnerOptions) => {
+  let status: SyncStatus = { running: false, problem: null, problemSince: null, lastSyncedAt };
   let again = false;
   let attempt = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -76,7 +93,7 @@ export const createSyncRunner = ({ sync, onStatus, onError, afterChangeMs, retry
     update({ running: true });
     let outcome: SyncOutcome;
     try {
-      outcome = await sync();
+      outcome = await sync(status.lastSyncedAt);
     } catch (error: unknown) {
       update({ running: false });
       onError(error instanceof Error ? error : new Error('A sync failed', { cause: error }));

@@ -24,3 +24,6 @@ export const surnameOf = (name: string): string => name.trim().split(' ')[0] ?? 
 
 /** "Бондар Оксана" of "Бондар Оксана Іванівна": a name short enough for a subtitle (5.2). */
 export const shortNameOf = (name: string): string => name.trim().split(' ').slice(0, 2).join(' ');
+
+/** "3 100": digits grouped by three, never split across lines. */
+export const groupDigits = (value: number): string => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
