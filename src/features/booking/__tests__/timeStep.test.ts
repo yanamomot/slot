@@ -1,0 +1,68 @@
+import { describe, expect, it } from '@jest/globals';
+
+import { DEMO_NOW, appointments, closures, dailyBreaks, services, workingHours } from '@/data/demo';
+import type { Service } from '@/data/types';
+
+import { repeatsOf, repeatWarning, timeStepView } from '../timeStep';
+
+const data = { appointments, dailyBreaks, workingHours, closures };
+const TODAY = '2026-12-15';
+
+const service = (id: string): Service => {
+  const found = services.find((item) => item.id === id);
+  if (!found) throw new Error(`No service ${id}`);
+  return found;
+};
+const gastro = service('svc-gastro');
+const abdomen = service('svc-us-abdomen');
+
+describe('step 3', () => {
+  it('suggests the first free time from now (2.4)', () => {
+    expect(timeStepView(data, gastro, TODAY, DEMO_NOW, [], undefined)).toEqual({
+      kind: 'times',
+      free: ['11:00', '12:45', '13:15'],
+      suggestion: { kind: 'nearest', slot: { day: TODAY, time: '11:00' } },
+    });
+  });
+
+  it('suggests the window right after the previous procedure of the patient (2.5)', () => {
+    const first = { service: gastro, slot: { day: TODAY, time: '11:00' } };
+    const view = timeStepView(data, abdomen, TODAY, DEMO_NOW, [first], first);
+    expect(view).toMatchObject({
+      kind: 'times',
+      suggestion: { kind: 'after', slot: { day: TODAY, time: '11:45' } },
+    });
+  });
+
+  it('looks for the nearest free time after a full day (4.3)', () => {
+    expect(timeStepView(data, gastro, '2026-12-19', DEMO_NOW, [], undefined)).toEqual({
+      kind: 'times',
+      free: [],
+      suggestion: { kind: 'nearest', slot: { day: '2026-12-21', time: '08:00' } },
+    });
+  });
+
+  it('says when the room has no working hours at all', () => {
+    const closed = { ...data, workingHours: workingHours.filter(({ roomId }) => roomId !== 'room-us') };
+    expect(timeStepView(closed, abdomen, TODAY, DEMO_NOW, [], undefined)).toEqual({ kind: 'no_hours' });
+  });
+
+  it('finds the visits to the same procedure that day as a possible repeat', () => {
+    expect(repeatsOf(appointments, 'pt-koval', 'svc-gastro', TODAY).map(({ id }) => id)).toEqual(['apt-1']);
+    expect(repeatsOf(appointments, 'pt-koval', 'svc-colono', TODAY)).toEqual([]);
+    expect(repeatsOf(appointments, 'pt-koval', 'svc-gastro', '2026-12-16')).toEqual([]);
+  });
+
+  it('names every repeat, with no gender and no case of the service name', () => {
+    const [first] = repeatsOf(appointments, 'pt-koval', 'svc-gastro', TODAY);
+    if (!first) throw new Error('No repeat in the demo data');
+    const later = { ...first, id: 'apt-later', startsAt: first.startsAt.replace('08:00', '11:00') };
+    expect(repeatWarning('Коваль Ірина', gastro, TODAY, TODAY, [first, later])).toEqual({
+      lead: 'Коваль Ірина вже має запис на сьогодні',
+      rest: ': гастроскопія о\u00A008:00 і об\u00A011:00. Перевірте, чи це не повтор.',
+    });
+    expect(repeatWarning('Коваль Ірина', gastro, '2026-12-17', TODAY, [first]).lead).toBe(
+      'Коваль Ірина вже має запис на четвер, 17\u00A0грудня',
+    );
+  });
+});

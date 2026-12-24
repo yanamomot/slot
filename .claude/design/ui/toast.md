@@ -1,0 +1,37 @@
+# Toast
+
+Default for new code: **UndoToast** (`src/ui/UndoToast.tsx`), shown through the
+store, never placed by a screen. UI kit: `/dev/ui-kit`, section "UndoToast".
+
+## Use
+
+```tsx
+const previous = data.move(id, to);
+data.offerUndo({
+  text: `${surnameOf(patient.name)} перенесено на`,
+  detail: `${formatShortDate(day)}, ${time}`,
+  undo: () => data.restore(previous),
+});
+router.dismissTo({ pathname: '/', params: { date: oldDay } });
+```
+
+## Blocks
+
+| Block | Path | API that matters | Role |
+| ----- | ---- | ---------------- | ---- |
+| UndoToast | `src/ui/UndoToast.tsx` | `text`, `detail` (bold line or `null`), `seconds`, `onUndo`, `onEnd` | the dark "Відмінити" toast after a move or a cancel (5.5, 6.2) |
+
+## Usage rules
+
+| Case | Rule |
+| ---- | ---- |
+| showing it | `offerUndo` in the store; `(tabs)/_layout.tsx` draws it above the tab bar, `key` per offer |
+| how long | `UNDO_TOAST_SEC` (10, specification minimum); the bar runs even with animations off |
+| the next change | any `book`, `update` or `updatePatient` clears the offer |
+| text | the surname only (`surnameOf`); words as in the prototype |
+| a line wraps (large font) | the toast measures it and puts "Відмінити" under the text |
+
+## Don't
+
+- A toast for something she must read before going on: that is a `Banner`.
+- A toast with no way back: a change that cannot be undone asks in a `BottomSheet` first.

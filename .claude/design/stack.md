@@ -1,0 +1,57 @@
+# Stack — how UI is built
+
+- React Native views (`View`, `Text`, `Pressable`, `ScrollView`), styles as
+  plain objects or `StyleSheet.create`; flexbox, column by default.
+- React Compiler is on: no manual `useMemo` / `useCallback` / `memo` unless a
+  measured need.
+- Font: Inter 400 / 600 / 700 embedded at build time by the `expo-font`
+  plugin in `app.json`; use `fontFamily: font.family` with `fontWeight`.
+  A new weight needs a new entry there and a rebuild.
+
+## Theme
+
+- `src/theme/tokens.ts` — the approved tokens: `palettes.light|dark`
+  (same names), `roomPalettes`, `font`, `space`, `radius`, `size`,
+  `minHitArea`, `shadow`.
+- `src/theme/theme.tsx` — `ThemeProvider` (in `src/app/_layout.tsx`),
+  `useTheme()` returns `{ scheme, colors, roomColors, font, space, radius,
+  size, minHitArea, shadow }`; `useThemePreference()` reads / sets
+  `light | dark | system` (default `light`, in memory until the Account
+  screen persists it).
+- The root layout sets the status bar style and the system background from
+  the theme.
+- Every `Stack` (`_layout.tsx` of the root and of a flow) is `ScreenStack`
+  (`src/ui/ScreenStack.tsx`): no native header, the theme's background; each
+  screen draws its own `ScreenHeader`.
+
+## App identity: name, icon, splash
+
+- The clinic's name and logo never go into git. `app.config.ts` reads
+  `APP_NAME` and `BRANDING_DIR` from the git-ignored `.env.local` (EAS
+  environment variables for store builds). `BRANDING_DIR` holds
+  `icon.png`, `adaptive-foreground.png`, `adaptive-monochrome.png` and
+  `splash.png` (1024 px). Without them the build falls back to the neutral
+  files in `assets/images/` and the name `slot`.
+- The adaptive icon background and both splash backgrounds come from the
+  palettes (`surface`, `bg`), so `app.config.ts` imports `tokens.ts` with
+  its file extension (`allowImportingTsExtensions` in `tsconfig.json`).
+- The mark sits on a white disc on the splash and fills 46 % of the
+  adaptive foreground, inside the launcher's circular mask.
+
+## Shared blocks
+
+- Live in `src/ui/`, one block per file named after the block (for example `Text`), named
+  export, props as a `type`. Values only from `useTheme()`.
+- Every text goes through `Text` (`design/ui/text.md`), never the bare
+  React Native `Text`.
+- Icons: `lucide-react-native` components (`design/ui/icon.md`), drawn by
+  `react-native-svg` (native: a new native package needs a rebuild).
+- Screens use the test data in `src/data/demo.ts` (shapes in
+  `src/data/types.ts`) until the local database replaces it at stage 4.
+
+## New shared block, step by step
+
+1. A file in `src/ui/` named after the block, with every state from the prototype, both themes.
+2. An element file in `design/ui/` and a row in the index.
+3. A section in the UI kit (`src/app/dev/ui-kit.tsx`) with every variant.
+4. Screenshots of the UI kit and of a screen using it, light and dark.

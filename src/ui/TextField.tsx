@@ -1,0 +1,99 @@
+import { useState, type ComponentProps } from 'react';
+import { TextInput, View, type TextInputProps } from 'react-native';
+
+import { useTheme } from '@/theme/theme';
+
+import { Text } from './Text';
+
+export type TextFieldProps = {
+  label: string;
+  value: string;
+  onChangeText: (text: string) => void;
+  placeholder?: string;
+  /** A phone number: larger digits and the phone keypad. */
+  phone?: boolean;
+  /** Filled in by the app (the number of a call): a grey field until it gets focus. */
+  prefilled?: boolean;
+  /** Shown under the field in the teal of a confirmation ("✓ Уже є в записах"). */
+  note?: string;
+  /** Shown under the field in red; it replaces the note. */
+  error?: string;
+  autoFocus?: boolean;
+  ref?: ComponentProps<typeof TextInput>['ref'];
+  onBlur?: TextInputProps['onBlur'];
+};
+
+/** A labelled input: the name and the phone of a patient, and every other typed value. */
+export const TextField = ({
+  label,
+  value,
+  onChangeText,
+  placeholder,
+  phone = false,
+  prefilled = false,
+  note,
+  error,
+  autoFocus,
+  ref,
+  onBlur,
+}: TextFieldProps) => {
+  const { colors, font, size, radius, space } = useTheme();
+  const [focused, setFocused] = useState(false);
+  const fontSize = phone ? font.size.title : font.size.emphasis;
+  const grey = prefilled && !focused;
+
+  return (
+    <View style={{ gap: space.sm }}>
+      <Text variant="caption" weight="semibold" color="textMuted">
+        {label}
+      </Text>
+      <TextInput
+        ref={ref}
+        accessibilityLabel={label}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor={colors.textMuted}
+        keyboardType={phone ? 'phone-pad' : 'default'}
+        autoCapitalize={phone ? 'none' : 'words'}
+        autoCorrect={false}
+        autoFocus={autoFocus}
+        onFocus={() => setFocused(true)}
+        onBlur={(event) => {
+          setFocused(false);
+          onBlur?.(event);
+        }}
+        style={{
+          minHeight: size.controlLarge,
+          paddingHorizontal: space.lg,
+          borderRadius: radius.md,
+          borderWidth: focused ? space.xxs : space.hairline,
+          borderColor:
+            error !== undefined
+              ? colors.danger
+              : focused
+                ? colors.primaryRing
+                : grey
+                  ? colors.border
+                  : colors.borderInput,
+          backgroundColor: grey ? colors.bg : colors.surface,
+          color: colors.text,
+          fontFamily: font.family,
+          fontWeight: font.weight.semibold,
+          fontSize,
+        }}
+      />
+      {error !== undefined ? (
+        <Text variant="caption" weight="semibold" color="dangerText">
+          {error}
+        </Text>
+      ) : (
+        note !== undefined && (
+          <Text variant="caption" weight="semibold" color="primaryText">
+            {note}
+          </Text>
+        )
+      )}
+    </View>
+  );
+};

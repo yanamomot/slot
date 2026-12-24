@@ -1,0 +1,135 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { ArrowLeftRight, Check, Phone } from 'lucide-react-native';
+import { useState } from 'react';
+import { ScrollView, View } from 'react-native';
+
+import { useData } from '@/data/store';
+import { canChange } from '@/data/visit';
+import { dial } from '@/features/calls/dial';
+import { visitRow } from '@/features/day/dayView';
+import { dayKeyOf, formatMinutes, formatShortDate, formatTime } from '@/format/date';
+import { formatPhone } from '@/format/phone';
+import { joinWithDots, surnameOf } from '@/format/text';
+import { useTheme } from '@/theme/theme';
+import { Banner } from '@/ui/Banner';
+import { BottomSheet } from '@/ui/BottomSheet';
+import { Button } from '@/ui/Button';
+import { ButtonRow } from '@/ui/ButtonRow';
+import { Card } from '@/ui/Card';
+import { NameRow } from '@/ui/NameRow';
+import { RoomChip } from '@/ui/RoomChip';
+import { ScreenHeader } from '@/ui/ScreenHeader';
+import { Text } from '@/ui/Text';
+
+// The visit card (5.1): everything about one visit and what can be done with it. A visit of a day
+// gone by is only looked at and marked (row 7); a cancelled one (from the search history) only shown.
+// A visit the patient came to has happened, so it can no longer be moved or cancelled.
+const VisitCard = () => {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const data = useData();
+  const { space } = useTheme();
+  const [confirmCancel, setConfirmCancel] = useState(false);
+
+  const { appointment, patient, service, room } = visitRow(data, id);
+  const day = dayKeyOf(appointment.startsAt);
+  const today = dayKeyOf(data.now);
+  const when = joinWithDots(formatTime(appointment.startsAt), formatShortDate(day));
+  const active = appointment.status === 'active';
+  const started = new Date(appointment.startsAt).getTime() <= new Date(data.now).getTime();
+  const attended = appointment.attended;
+  const changeable = canChange(appointment, data.now);
+
+  const cancel = () => {
+    setConfirmCancel(false);
+    const previous = data.cancel(appointment.id);
+    data.offerUndo({
+      text: `Запис ${surnameOf(patient.name)} скасовано`,
+      detail: null,
+      undo: () => data.restore(previous),
+    });
+    router.dismissTo({ pathname: '/', params: { date: day } });
+  };
+
+  return (
+    <View style={{ flex: 1 }}>
+      <ScreenHeader title="Запис" onBack={() => router.back()} />
+      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md }}>
+        {!active && (
+          <Banner tone="warning">
+            <Text weight="bold" color="warningText">
+              Запис скасовано
+            </Text>
+          </Banner>
+        )}
+        <Card style={{ padding: space.lg, gap: space.sm }}>
+          <Text variant="title" style={{ fontVariant: ['tabular-nums'] }}>
+            {when}
+          </Text>
+          <RoomChip label={joinWithDots(service.name, formatMinutes(appointment.durationMin))} color={room.color} />
+        </Card>
+        <Card style={{ padding: space.lg, gap: space.sm }}>
+          <NameRow
+            name={patient.name}
+            size="large"
+            action={
+              <Button
+                label="Змінити"
+                variant="soft"
+                onPress={() => router.push({ pathname: '/visit/[id]/patient', params: { id } })}
+              />
+            }
+          />
+          <Text>{formatPhone(patient.phoneE164)}</Text>
+        </Card>
+        <ButtonRow>
+          <Button label="Подзвонити" icon={Phone} size="large" onPress={() => dial(patient.phoneE164)} />
+          {changeable && (
+            <Button
+              label="Перенести"
+              icon={ArrowLeftRight}
+              variant="secondary"
+              size="large"
+              onPress={() => router.push({ pathname: '/visit/[id]/service', params: { id } })}
+            />
+          )}
+        </ButtonRow>
+        {active && started && (
+          <Card style={{ padding: space.md, gap: space.sm }}>
+            <Text variant="caption" weight="semibold" color="textMuted">
+              {day === today ? 'Сьогодні: пацієнт прийшов?' : 'Пацієнт прийшов?'}
+            </Text>
+            <ButtonRow>
+              <Button
+                label="Прийшов"
+                icon={Check}
+                variant={attended === true ? 'primary' : 'soft'}
+                onPress={() => data.setAttended(appointment.id, true)}
+              />
+              <Button
+                label="Не прийшов"
+                variant={attended === false ? 'dangerSoft' : 'muted'}
+                onPress={() => data.setAttended(appointment.id, false)}
+              />
+            </ButtonRow>
+          </Card>
+        )}
+        {changeable && <Button label="Скасувати запис" variant="dangerSoft" onPress={() => setConfirmCancel(true)} />}
+      </ScrollView>
+      <BottomSheet
+        visible={confirmCancel}
+        onClose={() => setConfirmCancel(false)}
+        title="Скасувати запис?"
+        subtitle={[
+          patient.name,
+          joinWithDots(formatShortDate(day), formatTime(appointment.startsAt)),
+          service.name,
+        ].join('\n')}
+      >
+        <Button label="Так, скасувати" variant="danger" size="large" onPress={cancel} />
+        <Button label="Ні, залишити" variant="muted" onPress={() => setConfirmCancel(false)} />
+      </BottomSheet>
+    </View>
+  );
+};
+
+export default VisitCard;

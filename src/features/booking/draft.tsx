@@ -1,0 +1,155 @@
+import { createContext, useContext, useState, type ReactNode } from 'react';
+
+import { useData, type Booking } from '@/data/store';
+import type { Patient } from '@/data/types';
+import type { DayKey } from '@/format/date';
+import { checkPhone, formatPhone, typePhone } from '@/format/phone';
+
+import { patientsOnPhone } from './person';
+import type { Slot } from './slots';
+
+// The booking being filled in across its steps, like the state of a multi-page form held above its
+// routes: it lives in the layout of /book/[day] and is gone when the flow is left.
+
+/** Where the number on step 1 came from: it decides the banner over the form. */
+export type NumberSource =
+  | { kind: 'line' }
+  | { kind: 'log'; callId: string }
+  /** A person found by search (8.2). */
+  | { kind: 'search' }
+  | { kind: 'typed' };
+
+/** How a booking opened from search starts: a person found (8.2), or what was typed when no one
+ * was found (8.3), as the name or the number. */
+export type BookingStart = { kind: 'found'; patientId: string } | { kind: 'new'; name: string; phoneText: string };
+
+export type BookingDraft = {
+  /** The day picked in the calendar: the booking opens on it. */
+  day: DayKey;
+  name: string;
+  /** The number as shown in its field ("099 911 00 06"), checked with checkPhone. */
+  phoneText: string;
+  source: NumberSource;
+  /** Procedures picked on step 2, in the order of the clinic's list. */
+  serviceIds: readonly string[];
+  /** The time picked on step 3 for each procedure, by service id. */
+  picks: Readonly<Record<string, Slot>>;
+  /** The day whose free time step 3 shows; the calendar (4.1) changes it. */
+  browseDay: DayKey;
+  /** What was saved, for "Записано!" and for taking it back with "Щось не так? Виправити". */
+  booking: Booking | null;
+  /** "Записати ще когось": the same number for another person, so step 1 asks who it is. */
+  anotherPerson: boolean;
+};
+
+type BookingDraftValue = {
+  draft: BookingDraft;
+  setName: (name: string) => void;
+  /** A number typed by hand: the banner goes away. */
+  typePhone: (phoneText: string) => void;
+  /** A number from a call or the call log: the name of whoever is on it fills the name field. */
+  takeNumber: (phoneE164: string, source: NumberSource, contactName: string | null) => void;
+  toggleService: (serviceId: string) => void;
+  pick: (serviceId: string, slot: Slot) => void;
+  browse: (day: DayKey) => void;
+  saved: (booking: Booking | null) => void;
+  /** "Записати ще когось": a new booking on the same day and number, with the name left empty. */
+  bookAnother: () => void;
+};
+
+const BookingDraftContext = createContext<BookingDraftValue | null>(null);
+
+/** The name step 1 starts with for a number: the patient on it, or the first of several, or the contact. */
+export const nameForNumber = (patients: readonly Patient[], phoneE164: string, contactName: string | null): string =>
+  patientsOnPhone(patients, phoneE164)[0]?.name ?? contactName ?? '';
+
+/** The patient already in the records that the draft is for: the person on its number with its name. */
+export const knownPatient = (draft: BookingDraft, patients: readonly Patient[]): Patient | undefined => {
+  const phone = checkPhone(draft.phoneText);
+  return phone.ok ? patientsOnPhone(patients, phone.e164).find(({ name }) => name === draft.name.trim()) : undefined;
+};
+
+type BookingDraftProviderProps = { day: DayKey; start: BookingStart | null; children: ReactNode };
+
+export const BookingDraftProvider = ({ day, start, children }: BookingDraftProviderProps) => {
+  const { activeCall, patients, services } = useData();
+  // Who step 1 starts with: what search handed over, else the call on the line, else nobody.
+  const person = (): Pick<BookingDraft, 'name' | 'phoneText' | 'source'> => {
+    if (start?.kind === 'found') {
+      const patient = patients.find(({ id }) => id === start.patientId);
+      if (!patient) {
+        throw new Error(`No patient ${start.patientId} to book`);
+      }
+      return { name: patient.name, phoneText: formatPhone(patient.phoneE164), source: { kind: 'search' } };
+    }
+    if (start?.kind === 'new') {
+      return { name: start.name, phoneText: typePhone(start.phoneText), source: { kind: 'typed' } };
+    }
+    return activeCall
+      ? {
+          name: nameForNumber(patients, activeCall.phoneE164, null),
+          phoneText: formatPhone(activeCall.phoneE164),
+          source: { kind: 'line' },
+        }
+      : { name: '', phoneText: '', source: { kind: 'typed' } };
+  };
+  const fresh = (): BookingDraft => ({
+    day,
+    serviceIds: [],
+    picks: {},
+    browseDay: day,
+    booking: null,
+    anotherPerson: false,
+    ...person(),
+  });
+  const [draft, setDraft] = useState<BookingDraft>(fresh);
+
+  const value: BookingDraftValue = {
+    draft,
+    setName: (name) => setDraft((current) => ({ ...current, name })),
+    typePhone: (phoneText) => setDraft((current) => ({ ...current, phoneText, source: { kind: 'typed' } })),
+    takeNumber: (phoneE164, source, contactName) =>
+      setDraft((current) => ({
+        ...current,
+        phoneText: formatPhone(phoneE164),
+        name: nameForNumber(patients, phoneE164, contactName),
+        source,
+      })),
+    toggleService: (serviceId) =>
+      setDraft((current) => {
+        const picked = new Set(current.serviceIds);
+        if (picked.has(serviceId)) picked.delete(serviceId);
+        else picked.add(serviceId);
+        const serviceIds = services.filter(({ id }) => picked.has(id)).map(({ id }) => id);
+        const picks = Object.fromEntries(Object.entries(current.picks).filter(([id]) => picked.has(id)));
+        return { ...current, serviceIds, picks };
+      }),
+    // A new time for one procedure drops the times of the ones after it: they were offered from it.
+    pick: (serviceId, slot) =>
+      setDraft((current) => {
+        const later = new Set(current.serviceIds.slice(current.serviceIds.indexOf(serviceId) + 1));
+        const kept = Object.fromEntries(Object.entries(current.picks).filter(([id]) => !later.has(id)));
+        return { ...current, picks: { ...kept, [serviceId]: slot } };
+      }),
+    browse: (browseDay) => setDraft((current) => ({ ...current, browseDay })),
+    saved: (booking) => setDraft((current) => ({ ...current, booking })),
+    bookAnother: () =>
+      setDraft((current) => ({
+        ...fresh(),
+        phoneText: current.phoneText,
+        source: current.source,
+        name: '',
+        anotherPerson: true,
+      })),
+  };
+
+  return <BookingDraftContext.Provider value={value}>{children}</BookingDraftContext.Provider>;
+};
+
+export const useBookingDraft = (): BookingDraftValue => {
+  const value = useContext(BookingDraftContext);
+  if (!value) {
+    throw new Error('useBookingDraft must be used inside <BookingDraftProvider>');
+  }
+  return value;
+};

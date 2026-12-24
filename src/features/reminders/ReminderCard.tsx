@@ -1,0 +1,95 @@
+import { router } from 'expo-router';
+import { Check, Phone } from 'lucide-react-native';
+import { View } from 'react-native';
+
+import { dial } from '@/features/calls/dial';
+import type { DayRow } from '@/features/day/dayView';
+import type { ReminderMark } from '@/data/types';
+import { formatTime } from '@/format/date';
+import { useTheme } from '@/theme/theme';
+import { Button } from '@/ui/Button';
+import { ButtonRow } from '@/ui/ButtonRow';
+import { Card } from '@/ui/Card';
+import { NameRow } from '@/ui/NameRow';
+import { RoomChip } from '@/ui/RoomChip';
+import { Text } from '@/ui/Text';
+
+export type ReminderCardProps = {
+  row: DayRow;
+  onSetReminder: (row: DayRow, reminder: ReminderMark) => void;
+};
+
+/** One visit of tomorrow in the reminder calls (7.3). */
+export const ReminderCard = ({ row, onSetReminder }: ReminderCardProps) => {
+  const { colors, size, space } = useTheme();
+  const { appointment, patient, service, room } = row;
+  const { reminder } = appointment;
+
+  return (
+    <Card
+      style={{
+        paddingVertical: space.md,
+        paddingHorizontal: space.lg,
+        gap: space.sm,
+      }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+        <Text variant="emphasis" weight="bold" style={{ fontVariant: ['tabular-nums'] }}>
+          {formatTime(appointment.startsAt)}
+        </Text>
+        {/* The action sits beside the name, so the chip below gets the full width. */}
+        <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
+          <NameRow
+            name={patient.name}
+            action={
+              reminder === 'confirmed' ? (
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: space.xs,
+                  }}
+                >
+                  <Check size={size.iconSmall} color={colors.primaryText} />
+                  <Text variant="caption" weight="bold" color="primaryText">
+                    Підтвердив
+                  </Text>
+                </View>
+              ) : (
+                // Opens the visit card to move it; the card comes in a later part of stage 3.
+                <Button
+                  label="Перенести ›"
+                  variant="soft"
+                  onPress={() => router.push({ pathname: '/visit/[id]', params: { id: row.appointment.id } })}
+                />
+              )
+            }
+          />
+          <RoomChip label={service.name} color={room.color} />
+          {reminder === 'no_answer' && (
+            <Text variant="caption" weight="bold" color="warningText">
+              Не взяв слухавку
+            </Text>
+          )}
+        </View>
+      </View>
+
+      {reminder === 'no_answer' && (
+        <ButtonRow>
+          <Button label="Передзвонити" icon={Phone} onPress={() => dial(patient.phoneE164)} />
+          <Button label="Так, підтвердив" variant="outline" onPress={() => onSetReminder(row, 'confirmed')} />
+        </ButtonRow>
+      )}
+
+      {reminder === null && (
+        <>
+          <Button label="Подзвонити" icon={Phone} onPress={() => dial(patient.phoneE164)} />
+          <ButtonRow>
+            <Button label="Так, підтвердив" variant="outline" onPress={() => onSetReminder(row, 'confirmed')} />
+            <Button label="Не взяв слухавку" variant="outline" onPress={() => onSetReminder(row, 'no_answer')} />
+          </ButtonRow>
+        </>
+      )}
+    </Card>
+  );
+};

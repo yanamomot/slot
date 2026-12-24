@@ -1,0 +1,74 @@
+import { describe, expect, it } from '@jest/globals';
+
+import { DEMO_NOW, appointments, demoActiveCall, patients, recentCalls, rooms, services } from '@/data/demo';
+
+import { formatCallDuration, formatCallLine, lineBanner, logBanner } from '../calls';
+import { patientsOnPhone, personRecords } from '../person';
+
+const data = { appointments, services, rooms };
+const call = (id: string) => {
+  const entry = recentCalls.find((item) => item.id === id);
+  if (!entry) throw new Error(id);
+  return entry;
+};
+
+describe('records of a person', () => {
+  it('lists visits to come first, then past ones with their mark', () => {
+    const records = personRecords(data, 'pt-melnyk-taras', DEMO_NOW);
+    expect(records.map(({ day, label, past }) => [day, label, past])).toEqual([
+      ['2026-12-24', 'Наступний', false],
+      ['2026-12-08', 'Прийшов', true],
+    ]);
+  });
+
+  it('marks a past visit of today by attendance, not as today', () => {
+    const records = personRecords(data, 'pt-koval', DEMO_NOW);
+    expect(records.map(({ day, label }) => [day, label])).toEqual([
+      ['2026-12-15', 'Прийшов'],
+      ['2026-12-01', 'Прийшов'],
+    ]);
+  });
+
+  it('keeps "Сьогодні" on a visit of today that is over but not marked yet (8.2)', () => {
+    const records = personRecords(data, 'pt-bondar', DEMO_NOW);
+    expect(records.map(({ day, label, past }) => [day, label, past])).toEqual([
+      ['2027-01-08', 'Наступний', false],
+      ['2026-12-15', 'Сьогодні', true],
+    ]);
+  });
+
+  it('calls a later visit of today "Сьогодні" and leaves cancelled visits out', () => {
+    const later = personRecords(data, 'pt-honchar', DEMO_NOW);
+    expect(later.map(({ label }) => label)).toEqual(['Сьогодні']);
+    const cancelled = appointments.map((item) =>
+      item.patientId === 'pt-honchar' ? { ...item, status: 'cancelled' as const } : item,
+    );
+    expect(personRecords({ ...data, appointments: cancelled }, 'pt-honchar', DEMO_NOW)).toEqual([]);
+  });
+
+  it('finds everyone on one number', () => {
+    expect(patientsOnPhone(patients, '+380999110007').map(({ name }) => name)).toEqual([
+      'Лисенко Ганна',
+      'Лисенко Марко',
+    ]);
+    expect(patientsOnPhone(patients, '+380999110009')).toEqual([]);
+  });
+});
+
+describe('call texts', () => {
+  it('times the call on the line', () => {
+    expect(formatCallDuration(demoActiveCall, DEMO_NOW)).toBe('01:24');
+    expect(lineBanner(demoActiveCall, DEMO_NOW).title).toBe('Зараз на лінії\u00A0· 01:24');
+  });
+
+  it('writes a log line as the phone does', () => {
+    expect(formatCallLine(call('call-2'), DEMO_NOW)).toBe('Пропущений\u00A0· 09:52');
+    expect(formatCallLine(call('call-5'), DEMO_NOW)).toBe('Вхідний\u00A0· вчора 17:20');
+  });
+
+  it('says when the picked number called', () => {
+    expect(logBanner(call('call-3'), DEMO_NOW).title).toBe('Дзвонили сьогодні о\u00A009:40');
+    expect(logBanner(call('call-5'), DEMO_NOW).title).toBe('Дзвонили вчора о\u00A017:20');
+    expect(logBanner(call('call-4'), DEMO_NOW).title).toBe('Ви дзвонили сьогодні о\u00A009:15');
+  });
+});

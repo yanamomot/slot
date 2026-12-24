@@ -1,0 +1,62 @@
+import { router } from 'expo-router';
+import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useData } from '@/data/store';
+import { ReminderCard } from '@/features/reminders/ReminderCard';
+import { buildRemindersView } from '@/features/reminders/remindersView';
+import { formatShortDate } from '@/format/date';
+import { countAppointments } from '@/format/plural';
+import { joinWithDots } from '@/format/text';
+import { useTheme } from '@/theme/theme';
+import { ProgressBar } from '@/ui/ProgressBar';
+import { ScreenHeader } from '@/ui/ScreenHeader';
+import { Text } from '@/ui/Text';
+
+// "Обдзвонити на завтра" (7.3).
+const RemindersScreen = () => {
+  const data = useData();
+  const { space } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { day, rows, confirmed } = buildRemindersView(data);
+  const total = rows.length;
+
+  return (
+    <View style={{ flex: 1 }}>
+      <ScreenHeader
+        title="Обдзвонити на завтра"
+        subtitle={joinWithDots(formatShortDate(day), countAppointments(total))}
+        onBack={() => router.back()}
+      />
+      <View style={{ paddingTop: space.md, paddingHorizontal: space.lg, gap: space.sm }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Text variant="caption" weight="bold">
+            Підтвердили {confirmed} з {total}
+          </Text>
+          <Text variant="caption" weight="semibold" color="textMuted">
+            ще {total - confirmed}
+          </Text>
+        </View>
+        <ProgressBar done={confirmed} total={total} accessibilityLabel="Підтвердили" />
+      </View>
+      <ScrollView
+        contentContainerStyle={{
+          paddingTop: space.md,
+          paddingHorizontal: space.lg,
+          paddingBottom: insets.bottom + space.xl,
+          gap: space.sm,
+        }}
+      >
+        {rows.map((row) => (
+          <ReminderCard
+            key={row.appointment.id}
+            row={row}
+            onSetReminder={(item, reminder) => data.setReminder(item.appointment.id, reminder)}
+          />
+        ))}
+      </ScrollView>
+    </View>
+  );
+};
+
+export default RemindersScreen;

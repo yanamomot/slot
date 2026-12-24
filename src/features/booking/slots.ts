@@ -1,0 +1,133 @@
+import { NEAREST_FREE_SEARCH_DAYS } from '@/config';
+import type { Appointment, ClockTime, Closure, DailyBreak, WorkingHours } from '@/data/types';
+import {
+  addDaysToKey,
+  dayKeyOf,
+  formatTime,
+  isoWeekdayOf,
+  MINUTES_PER_HOUR,
+  momentOf,
+  type DayKey,
+} from '@/format/date';
+
+// Free time of a room (specification, "Правила розкладу"): working hours minus the daily break,
+// the closures and the room's active visits. There is no grid: from the opening and from the end of every busy span,
+// times step by exactly the length of the procedure while it fits before the next busy span.
+
+export type ScheduleData = {
+  workingHours: readonly WorkingHours[];
+  dailyBreaks: readonly DailyBreak[];
+  appointments: readonly Appointment[];
+  closures: readonly Closure[];
+};
+
+/** A span of one day by wall-clock times; also the other procedures of the same patient. */
+export type ClockSpan = { start: ClockTime; end: ClockTime };
+
+type Span = { start: number; end: number };
+
+export type Slot = { day: DayKey; time: ClockTime };
+
+const minutesOf = (time: ClockTime): number => {
+  const [hours = 0, minutes = 0] = time.split(':').map(Number);
+  return hours * MINUTES_PER_HOUR + minutes;
+};
+
+const clockOf = (minutes: number): ClockTime =>
+  `${String(Math.floor(minutes / MINUTES_PER_HOUR)).padStart(2, '0')}:${String(minutes % MINUTES_PER_HOUR).padStart(2, '0')}`;
+
+export const addMinutesToClock = (time: ClockTime, minutes: number): ClockTime => clockOf(minutesOf(time) + minutes);
+
+/** The closures of a room (its own and those of all rooms) on a day. */
+export const closuresOf = (data: Pick<ScheduleData, 'closures'>, roomId: string, day: DayKey): Closure[] =>
+  data.closures.filter(
+    (closure) =>
+      (closure.roomId === null || closure.roomId === roomId) &&
+      (closure.kind === 'days' ? closure.from <= day && day <= closure.to : closure.day === day),
+  );
+
+/** The hours a room works on a day; none on its day off or on a day closed whole. */
+export const hoursOf = (data: ScheduleData, roomId: string, day: DayKey): WorkingHours | undefined =>
+  closuresOf(data, roomId, day).some(({ kind }) => kind === 'days')
+    ? undefined
+    : data.workingHours.find((hours) => hours.roomId === roomId && hours.weekday === isoWeekdayOf(day));
+
+/** The break, the closed time and the active visits of a room on a day, as wall-clock spans. */
+export const busyOf = (
+  data: ScheduleData,
+  roomId: string,
+  day: DayKey,
+): (ClockSpan & { appointment?: Appointment })[] => [
+  ...data.dailyBreaks.filter((item) => item.roomId === roomId).map(({ start, end }) => ({ start, end })),
+  ...closuresOf(data, roomId, day).flatMap((closure) =>
+    closure.kind === 'time' ? [{ start: closure.start, end: closure.end }] : [],
+  ),
+  ...data.appointments
+    .filter((item) => item.roomId === roomId && item.status === 'active' && dayKeyOf(item.startsAt) === day)
+    .map((appointment) => {
+      const start = formatTime(appointment.startsAt);
+      return { start, end: addMinutesToClock(start, appointment.durationMin), appointment };
+    }),
+];
+
+const overlaps = (a: Span, b: Span): boolean => a.start < b.end && b.start < a.end;
+
+/** Every free start time of a procedure in a room on a day, later than now. */
+export const freeTimes = (
+  data: ScheduleData,
+  roomId: string,
+  day: DayKey,
+  durationMin: number,
+  now: string,
+  patientBusy: readonly ClockSpan[] = [],
+): ClockTime[] => {
+  const hours = hoursOf(data, roomId, day);
+  if (!hours) return [];
+  const open = minutesOf(hours.start);
+  const close = minutesOf(hours.end);
+  const busy: Span[] = [...busyOf(data, roomId, day), ...patientBusy].map(({ start, end }) => ({
+    start: minutesOf(start),
+    end: minutesOf(end),
+  }));
+  const anchors = [open, ...busy.map(({ end }) => end)].filter((anchor) => anchor >= open && anchor < close);
+  const nowMs = new Date(now).getTime();
+
+  const starts = new Set<number>();
+  for (const anchor of anchors) {
+    for (let start = anchor; start + durationMin <= close; start += durationMin) {
+      const candidate = { start, end: start + durationMin };
+      if (busy.some((span) => overlaps(span, candidate))) break;
+      starts.add(start);
+    }
+  }
+  return [...starts]
+    .sort((a, b) => a - b)
+    .map(clockOf)
+    .filter((time) => momentOf(day, time).getTime() > nowMs);
+};
+
+/** The first free time from a day on; null when the room has no working hours at all. */
+export const nearestFree = (
+  data: ScheduleData,
+  roomId: string,
+  durationMin: number,
+  fromDay: DayKey,
+  now: string,
+  patientBusyOn: (day: DayKey) => readonly ClockSpan[] = () => [],
+): Slot | null => {
+  if (!data.workingHours.some((hours) => hours.roomId === roomId)) return null;
+  for (let offset = 0; offset < NEAREST_FREE_SEARCH_DAYS; offset += 1) {
+    const day = addDaysToKey(fromDay, offset);
+    const [time] = freeTimes(data, roomId, day, durationMin, now, patientBusyOn(day));
+    if (time !== undefined) return { day, time };
+  }
+  return null;
+};
+
+/** The visits of a room that a span of a day would overlap ("Інший час вручну", 4.2). */
+export const overlapsWith = (data: ScheduleData, roomId: string, day: DayKey, span: ClockSpan): Appointment[] => {
+  const target = { start: minutesOf(span.start), end: minutesOf(span.end) };
+  return busyOf(data, roomId, day)
+    .filter((item) => overlaps({ start: minutesOf(item.start), end: minutesOf(item.end) }, target))
+    .flatMap(({ appointment }) => (appointment ? [appointment] : []));
+};

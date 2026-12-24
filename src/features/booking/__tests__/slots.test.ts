@@ -1,0 +1,95 @@
+import { describe, expect, it } from '@jest/globals';
+
+import { DEMO_NOW, appointments, closures, dailyBreaks, workingHours } from '@/data/demo';
+
+import { freeTimes, hoursOf, nearestFree, overlapsWith } from '../slots';
+
+const data = { appointments, dailyBreaks, workingHours, closures };
+const TODAY = '2026-12-15';
+
+describe('free time', () => {
+  it('steps by the length of the procedure from the opening and from every busy end (2.4)', () => {
+    expect(freeTimes(data, 'room-endo', TODAY, 30, DEMO_NOW)).toEqual(['11:00', '12:45', '13:15']);
+  });
+
+  it('keeps the second procedure off the first one of the same patient and off the break (2.5)', () => {
+    expect(freeTimes(data, 'room-us', TODAY, 20, DEMO_NOW, [{ start: '11:00', end: '11:30' }])).toEqual([
+      '10:20',
+      '10:40',
+      '11:45',
+      '12:05',
+      '13:30',
+      '13:50',
+      '14:10',
+      '14:50',
+      '15:10',
+      '15:30',
+    ]);
+  });
+
+  it('gives a whole free day from its opening, and nothing on a day the room does not work', () => {
+    expect(freeTimes(data, 'room-endo', '2026-12-17', 45, DEMO_NOW)).toEqual([
+      '08:00',
+      '08:45',
+      '09:30',
+      '10:15',
+      '11:00',
+      '11:45',
+      '12:30',
+      '13:15',
+    ]);
+    expect(freeTimes(data, 'room-endo', '2026-12-20', 30, DEMO_NOW)).toEqual([]);
+    expect(freeTimes(data, 'room-us', '2026-12-19', 20, DEMO_NOW)).toEqual([]);
+  });
+
+  it('drops the times already gone', () => {
+    expect(freeTimes(data, 'room-endo', '2026-12-14', 30, DEMO_NOW)).toEqual([]);
+  });
+});
+
+describe('nearest free time', () => {
+  it('finds the first time from now on', () => {
+    expect(nearestFree(data, 'room-endo', 30, TODAY, DEMO_NOW)).toEqual({ day: TODAY, time: '11:00' });
+  });
+
+  it('goes on to the next working day when a day is full', () => {
+    expect(nearestFree(data, 'room-endo', 60, TODAY, '2026-12-15T13:30:00+02:00')).toEqual({
+      day: '2026-12-16',
+      time: '08:30',
+    });
+  });
+
+  it('gives up only for a room with no working hours', () => {
+    expect(nearestFree({ ...data, workingHours: [] }, 'room-endo', 30, TODAY, DEMO_NOW)).toBeNull();
+  });
+});
+
+describe('overlaps of a time picked by hand (4.2)', () => {
+  it('names the visit it would overlap', () => {
+    const hit = overlapsWith(data, 'room-endo', TODAY, { start: '12:10', end: '12:40' });
+    expect(hit.map(({ id }) => id)).toEqual(['apt-5']);
+    expect(overlapsWith(data, 'room-us', TODAY, { start: '12:40', end: '13:00' })).toEqual([]);
+  });
+});
+
+describe('closures (row 11)', () => {
+  const closedDays = {
+    ...data,
+    closures: [{ id: 'cl-1', roomId: 'room-us', kind: 'days', from: '2026-12-22', to: '2026-12-26' } as const],
+  };
+  const closedTime = {
+    ...data,
+    closures: [{ id: 'cl-2', roomId: null, kind: 'time', day: '2026-12-17', start: '09:00', end: '13:00' } as const],
+  };
+
+  it('takes a day closed whole out of the working days of that room only', () => {
+    expect(hoursOf(closedDays, 'room-us', '2026-12-23')).toBeUndefined();
+    expect(hoursOf(closedDays, 'room-us', '2026-12-28')).toBeDefined();
+    expect(hoursOf(closedDays, 'room-endo', '2026-12-23')).toBeDefined();
+  });
+
+  it('keeps visits out of closed time of every room', () => {
+    expect(freeTimes(closedTime, 'room-endo', '2026-12-17', 60, DEMO_NOW)).toEqual(['08:00', '13:00']);
+    expect(freeTimes(closedTime, 'room-us', '2026-12-17', 60, DEMO_NOW)).toEqual(['13:30', '14:30']);
+  });
+});

@@ -1,0 +1,28 @@
+# A settings change that moves visits
+
+The screens under `src/app/clinic/` (9.2–9.7, 10.1–10.8, 11.1–11.7) and the
+Account screen (12.1, 12.2). Rows 1.1 and 1.2 (`login.tsx`, `onboarding.tsx`)
+follow the same layout: a `ScrollView`, then a `BottomBar` with one action.
+
+## Flow
+
+1. The editor keeps its own draft (`RoomDraftProvider`, `CloseDraftProvider`)
+   and builds `after: ClinicState` only on save.
+2. It always asks first in a `BottomSheet`: the visits in the way go in
+   `AffectedVisits`, what the change touches in a `SheetBox`.
+3. `conflictsOf(data.clinic, after, now)` finds the visits that no longer fit;
+   `useChange().start(change, now)` gives each the nearest free time and the
+   editor pushes `/clinic/conflicts` (10.6, 11.4).
+4. «Інший час» opens `/clinic/conflict-time` and its calendar; «Скасувати
+   запис» marks the visit to be cancelled.
+5. Save runs `replaceClinic` once with the change and the moves, offers
+   «Відмінити» (`replaceClinic(before)`) and goes `dismissTo('/settings')`.
+6. A change with nothing in the way saves at once, without a toast.
+
+## Rules
+
+- Ids (`newId`) are made only on save, never during render.
+- Titles never decline a name: «Приховати послугу «X»?», «усі кабінети».
+- A whole day closed for every room is a closed day (`isClosedDay`); a closed
+  hour or one closed room leaves the day open.
+- Sign-out clears the stack (`dismissAll`) before `replace('/login')`.

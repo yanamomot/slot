@@ -1,0 +1,486 @@
+import { isWeekend } from 'date-fns';
+import { Redirect } from 'expo-router';
+import { Calendar, Phone, Search, Settings } from 'lucide-react-native';
+import { useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { UNDO_TOAST_SEC } from '@/config';
+import { useData } from '@/data/store';
+import { FreeTimes } from '@/features/booking/FreeTimes';
+import { ServicePicker } from '@/features/booking/ServicePicker';
+import { MonthCalendar } from '@/features/day/MonthCalendar';
+import { WeekStrip } from '@/features/day/WeekStrip';
+import { dayKeyOf, type DayKey } from '@/format/date';
+import { phoneProblemText } from '@/format/phone';
+import { useTheme, useThemePreference, type ThemePreference } from '@/theme/theme';
+import type { ColorToken, RoomColorKey } from '@/theme/tokens';
+import { Banner } from '@/ui/Banner';
+import { BottomSheet } from '@/ui/BottomSheet';
+import { Button, type ButtonVariant } from '@/ui/Button';
+import { ButtonRow } from '@/ui/ButtonRow';
+import { Card } from '@/ui/Card';
+import { FilterChip } from '@/ui/FilterChip';
+import { IconButton } from '@/ui/IconButton';
+import { NameRow } from '@/ui/NameRow';
+import { ProgressBar } from '@/ui/ProgressBar';
+import { RadioOption } from '@/ui/RadioOption';
+import { RoomChip } from '@/ui/RoomChip';
+import { ScreenHeader } from '@/ui/ScreenHeader';
+import { StepProgress } from '@/ui/StepProgress';
+import { Text } from '@/ui/Text';
+import { SearchField } from '@/ui/SearchField';
+import { TextField } from '@/ui/TextField';
+import { UndoToast } from '@/ui/UndoToast';
+import { Wheel } from '@/ui/Wheel';
+
+// Development-only UI kit: tokens and every shared block in all its variants, in both themes.
+// Opened from Settings in a dev build; a release build redirects to the day screen.
+
+const THEME_OPTIONS: readonly { value: ThemePreference; label: string }[] = [
+  { value: 'light', label: 'Світла' },
+  { value: 'dark', label: 'Темна' },
+  { value: 'system', label: 'Як у телефоні' },
+];
+
+const TEXT_ON_BACKGROUND: readonly { text: ColorToken; background: ColorToken }[] = [
+  { text: 'text', background: 'bg' },
+  { text: 'textMuted', background: 'surface' },
+  { text: 'primaryText', background: 'surface' },
+  { text: 'onPrimary', background: 'primary' },
+  { text: 'primaryText', background: 'primarySoft' },
+  { text: 'onInverse', background: 'inverseSurface' },
+  { text: 'inverseAccent', background: 'inverseSurface' },
+  { text: 'dangerText', background: 'dangerSoft' },
+  { text: 'warningText', background: 'warningSoft' },
+  { text: 'success', background: 'successSoft' },
+];
+
+const ROOM_SAMPLES: readonly { key: RoomColorKey; label: string }[] = [
+  { key: 'blue', label: 'Ендоскопія' },
+  { key: 'purple', label: 'УЗІ' },
+  { key: 'teal', label: 'Бірюзовий' },
+  { key: 'orange', label: 'Помаранчевий' },
+  { key: 'pink', label: 'Рожевий' },
+  { key: 'green', label: 'Зелений' },
+];
+
+const SAMPLE = 'Вівторок, 15 грудня · Їжак ґудзик є «так» – 09:45';
+
+// "inverse" lives on the dark toast only: see the UndoToast section.
+const BUTTON_VARIANTS: readonly ButtonVariant[] = [
+  'primary',
+  'soft',
+  'secondary',
+  'outline',
+  'muted',
+  'danger',
+  'dangerSoft',
+];
+
+// The longest texts a screen may get: check them at the phone's largest font. Nothing may be cut
+// off or break inside a word (design/layout.md, "Long text").
+const LONG_NAME = 'Костянтинопольська-Білоцерківська Олександра-Вікторія';
+const LONG_SERVICE = 'УЗІ черевної порожнини та заочеревинного простору · 45\u00A0хв';
+
+const WHEEL_HOURS = ['08', '09', '10', '11', '12', '13', '14', '15', '16'];
+const KIT_TIMES = ['08:30', '09:15', '10:00', '12:45'] as const;
+
+const Section = ({ title, children }: { title: string; children: ReactNode }) => {
+  const { space } = useTheme();
+  return (
+    <View style={{ gap: space.sm }}>
+      <Text variant="title">{title}</Text>
+      {children}
+    </View>
+  );
+};
+
+const UiKitScreen = () => {
+  const { colors, roomColors, font, space, radius, size } = useTheme();
+  const { preference, setPreference } = useThemePreference();
+  const insets = useSafeAreaInsets();
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [filter, setFilter] = useState('Усі');
+  const [name, setName] = useState('');
+  const [searchText, setSearchText] = useState('Бонд');
+  const [radio, setRadio] = useState('Коваль Ірина');
+  const [hour, setHour] = useState('12');
+  const [kitServiceId, setKitServiceId] = useState('svc-colono');
+  const [kitTime, setKitTime] = useState<string | null>('10:00');
+  const [toastKey, setToastKey] = useState(0);
+  const { activeCall, setDemoCallOn, now } = useData();
+  const today = dayKeyOf(now);
+  const [kitDay, setKitDay] = useState<DayKey>(today);
+  const closedOnWeekend = (day: DayKey) => isWeekend(new Date(`${day}T12:00:00`));
+  const noop = () => undefined;
+
+  return (
+    <ScrollView
+      style={{ backgroundColor: colors.bg }}
+      contentContainerStyle={{
+        padding: space.lg,
+        paddingTop: insets.top + space.lg,
+        paddingBottom: insets.bottom + space.xxl,
+        gap: space.xl,
+      }}
+    >
+      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: space.sm }}>
+        {THEME_OPTIONS.map((option) => {
+          const selected = option.value === preference;
+          return (
+            <Pressable
+              key={option.value}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              android_ripple={{ color: colors.primarySoft }}
+              onPress={() => setPreference(option.value)}
+              style={{
+                flex: 1,
+                minHeight: size.control,
+                borderRadius: radius.md,
+                borderWidth: space.hairline,
+                borderColor: selected ? colors.primary : colors.border,
+                backgroundColor: selected ? colors.primary : colors.surface,
+                alignItems: 'center',
+                justifyContent: 'center',
+                paddingHorizontal: space.sm,
+              }}
+            >
+              <Text
+                variant="caption"
+                weight="semibold"
+                color={selected ? 'onPrimary' : 'text'}
+                style={{ textAlign: 'center' }}
+              >
+                {option.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <Button
+        label={`Демо: дзвінок на лінії · ${activeCall ? 'так' : 'ні'}`}
+        variant={activeCall ? 'primary' : 'outline'}
+        onPress={() => setDemoCallOn(activeCall === null)}
+      />
+
+      <Section title="Text">
+        {(Object.keys(font.size) as (keyof typeof font.size)[]).map((variant) => (
+          <Text key={variant} variant={variant}>
+            {variant} · {SAMPLE}
+          </Text>
+        ))}
+        {(Object.keys(font.weight) as (keyof typeof font.weight)[]).map((weight) => (
+          <Text key={weight} weight={weight}>
+            body {weight} · {SAMPLE}
+          </Text>
+        ))}
+      </Section>
+
+      <Section title="Icons (Lucide)">
+        <View style={{ flexDirection: 'row', gap: space.lg }}>
+          <Calendar size={size.icon} color={colors.text} />
+          <Search size={size.icon} color={colors.text} />
+          <Settings size={size.icon} color={colors.text} />
+          <Phone size={size.icon} color={colors.text} />
+          <Calendar size={size.icon} color={colors.primaryText} />
+          <Calendar size={size.icon} color={colors.textMuted} />
+        </View>
+      </Section>
+
+      <Section title="Text on background">
+        {TEXT_ON_BACKGROUND.map(({ text, background }) => (
+          <View
+            key={`${text}-${background}`}
+            style={{
+              backgroundColor: colors[background],
+              borderRadius: radius.md,
+              borderWidth: space.hairline,
+              borderColor: colors.border,
+              paddingHorizontal: space.lg,
+              paddingVertical: space.md,
+            }}
+          >
+            <Text color={text}>
+              {text} on {background}
+            </Text>
+          </View>
+        ))}
+      </Section>
+
+      <Section title="Room colours">
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          {ROOM_SAMPLES.map(({ key, label }) => (
+            <View
+              key={key}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                backgroundColor: roomColors[key].chipBg,
+                borderRadius: radius.full,
+                paddingHorizontal: space.md,
+                paddingVertical: space.xs,
+                gap: space.sm,
+              }}
+            >
+              <View
+                style={{
+                  width: space.md,
+                  height: space.md,
+                  borderRadius: radius.full,
+                  backgroundColor: roomColors[key].dot,
+                }}
+              />
+              <Text variant="caption" weight="semibold" style={{ color: roomColors[key].chipText }}>
+                {label}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </Section>
+
+      <Section title="Radii and heights">
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          {(Object.keys(radius) as (keyof typeof radius)[]).map((name) => (
+            <View
+              key={name}
+              style={{
+                width: size.controlLarge,
+                height: size.controlLarge,
+                borderRadius: radius[name],
+                backgroundColor: colors.surfaceMuted,
+                borderWidth: space.hairline,
+                borderColor: colors.borderInput,
+              }}
+            />
+          ))}
+        </View>
+        {(Object.keys(size) as (keyof typeof size)[]).map((name) => (
+          <View
+            key={name}
+            style={{
+              height: size[name],
+              borderRadius: radius.md,
+              backgroundColor: colors.surface,
+              borderWidth: space.hairline,
+              borderColor: colors.border,
+              justifyContent: 'center',
+              paddingHorizontal: space.lg,
+            }}
+          >
+            <Text color="textMuted">
+              {name} · {size[name]}
+            </Text>
+          </View>
+        ))}
+      </Section>
+
+      <Section title="Button">
+        {BUTTON_VARIANTS.map((variant) => (
+          <Button key={variant} label={variant} variant={variant} onPress={noop} />
+        ))}
+        <Button label="large · Повернутись до сьогодні" size="large" onPress={noop} />
+        <Button label="icon · Подзвонити" icon={Phone} onPress={noop} />
+        <Button label="disabled · Далі — вибрати послугу" size="large" disabled onPress={noop} />
+      </Section>
+
+      <Section title="ButtonRow">
+        <ButtonRow>
+          <Button label="Прийшов" onPress={noop} />
+          <Button label="Не прийшов" variant="outline" onPress={noop} />
+        </ButtonRow>
+      </Section>
+
+      <Section title="IconButton">
+        <View style={{ flexDirection: 'row', gap: space.lg }}>
+          <IconButton icon={Phone} accessibilityLabel="soft" onPress={noop} />
+          <IconButton icon={Calendar} accessibilityLabel="plain" variant="plain" onPress={noop} />
+          <IconButton icon={Calendar} accessibilityLabel="muted" variant="muted" onPress={noop} />
+        </View>
+      </Section>
+
+      <Section title="Card, RoomChip">
+        <Card style={{ padding: space.lg, gap: space.sm }}>
+          <Text weight="semibold">Card</Text>
+          <RoomChip label="Гастроскопія" color="blue" />
+        </Card>
+        <Card highlighted style={{ padding: space.lg, gap: space.sm }}>
+          <Text weight="semibold">Card highlighted</Text>
+          <RoomChip label="УЗІ нирок" color="purple" />
+        </Card>
+      </Section>
+
+      <Section title="FilterChip">
+        <View style={{ flexDirection: 'row', gap: space.sm }}>
+          {['Усі', 'Ендоскопія', 'УЗІ'].map((label) => (
+            <FilterChip key={label} label={label} selected={label === filter} onPress={() => setFilter(label)} />
+          ))}
+        </View>
+      </Section>
+
+      <Section title="ProgressBar, StepProgress">
+        <ProgressBar done={2} total={7} accessibilityLabel="Підтвердили" />
+        <StepProgress step={2} total={3} />
+      </Section>
+
+      <Section title="Banner">
+        <Banner tone="call">
+          <Text weight="bold" color="primaryText">
+            Зараз на лінії · 01:24
+          </Text>
+          <Text variant="caption" color="primaryText">
+            Номер узято з поточного дзвінка
+          </Text>
+        </Banner>
+        <Banner tone="warning">
+          <Text variant="caption" color="warningText">
+            <Text variant="caption" weight="bold" color="warningText">
+              Уже є запис на сьогодні
+            </Text>
+            : Гастроскопія о 08:00. Перевірте, чи це не повтор.
+          </Text>
+        </Banner>
+        <Banner tone="repeat">
+          <Text weight="bold" color="primaryText">
+            Повторний запис
+          </Text>
+          <Text variant="caption" color="primaryText">
+            Дані взято з пошуку
+          </Text>
+        </Banner>
+        <Banner tone="info">
+          <Text variant="caption" color="primaryText">
+            Зміни з’являться в усіх записах цієї людини.
+          </Text>
+        </Banner>
+      </Section>
+
+      <Section title="TextField">
+        <Card style={{ padding: space.lg, gap: space.lg }}>
+          <TextField label="Пацієнт" value={name} onChangeText={setName} placeholder="Введіть, як звати пацієнта" />
+          <TextField label="Пацієнт" value="Коваль Ірина" onChangeText={noop} note="✓ Уже є в записах" />
+          <TextField label="Номер телефону" value="099 911 00 06" onChangeText={noop} phone prefilled />
+          <TextField
+            label="Номер телефону"
+            value="067 214"
+            onChangeText={noop}
+            phone
+            error={phoneProblemText({ ok: false, problem: 'ukrainian_length' })}
+          />
+        </Card>
+      </Section>
+
+      <Section title="SearchField">
+        <SearchField
+          value={searchText}
+          onChangeText={setSearchText}
+          placeholder="Прізвище або номер"
+          accessibilityLabel="Прізвище або телефон"
+        />
+      </Section>
+
+      <Section title="RadioOption">
+        <View accessibilityRole="radiogroup" style={{ gap: space.sm }}>
+          {['Коваль Ірина', 'Коваль Петро'].map((label) => (
+            <RadioOption key={label} label={label} selected={label === radio} onPress={() => setRadio(label)} />
+          ))}
+          <RadioOption
+            label="Інша людина"
+            hint="Ввести нове ім’я"
+            selected={radio === ''}
+            onPress={() => setRadio('')}
+          />
+        </View>
+      </Section>
+
+      <Section title="Wheel">
+        <Card style={{ paddingHorizontal: space.xl }}>
+          <Wheel values={WHEEL_HOURS} value={hour} onChange={setHour} accessibilityLabel="Година" />
+        </Card>
+      </Section>
+
+      <Section title="WeekStrip, MonthCalendar">
+        <WeekStrip
+          day={kitDay}
+          today={today}
+          isClosed={closedOnWeekend}
+          pastDisabled
+          onSelect={setKitDay}
+          onOpenCalendar={noop}
+        />
+        <MonthCalendar selected={kitDay} today={today} isClosed={closedOnWeekend} pastDisabled onPick={setKitDay} />
+      </Section>
+
+      <Section title="ScreenHeader, BottomSheet">
+        <ScreenHeader title="Обдзвонити на завтра" subtitle="Ср, 16 грудня · 7 записів" onBack={noop} />
+        <Button label="Open BottomSheet" variant="secondary" onPress={() => setSheetOpen(true)} />
+        <BottomSheet
+          visible={sheetOpen}
+          onClose={() => setSheetOpen(false)}
+          title="Пацієнт прийшов?"
+          subtitle={'Коваль Ірина\nВт, 15 грудня · 08:00 · Гастроскопія'}
+        >
+          <Button label="Прийшов" size="large" onPress={() => setSheetOpen(false)} />
+          <Button label="Залишити як є" variant="muted" onPress={() => setSheetOpen(false)} />
+        </BottomSheet>
+      </Section>
+
+      <Section title="NameRow">
+        <Card style={{ padding: space.lg }}>
+          <NameRow name="Коваль Ірина" action={<Button label="Перенести ›" variant="soft" onPress={noop} />} />
+        </Card>
+        <Card style={{ padding: space.lg }}>
+          <NameRow
+            name="Коваль Ірина"
+            onOpen={noop}
+            action={<IconButton icon={Phone} accessibilityLabel="Подзвонити" onPress={noop} />}
+          />
+        </Card>
+        <Card style={{ padding: space.lg }}>
+          <NameRow
+            name="Бондар Оксана Іванівна"
+            size="large"
+            action={<Button label="Змінити" variant="soft" onPress={noop} />}
+          />
+        </Card>
+      </Section>
+
+      <Section title="ServicePicker (Grid)">
+        <ServicePicker mode="one" selectedIds={[kitServiceId]} currentId="svc-colono" onPress={setKitServiceId} />
+      </Section>
+
+      <Section title="FreeTimes (Grid)">
+        <FreeTimes day={today} times={KIT_TIMES} selected={kitTime} onPick={setKitTime} />
+      </Section>
+
+      <Section title="UndoToast">
+        <UndoToast
+          key={toastKey}
+          text="Бондар перенесено на"
+          detail="Чт, 17 грудня, 10:20"
+          seconds={UNDO_TOAST_SEC}
+          onUndo={() => setToastKey(toastKey + 1)}
+          onEnd={noop}
+        />
+        <UndoToast text="Запис Бондар скасовано" detail={null} seconds={UNDO_TOAST_SEC} onUndo={noop} onEnd={noop} />
+      </Section>
+
+      <Section title="Long text (check at the largest font)">
+        <Card style={{ padding: space.lg, gap: space.sm }}>
+          <NameRow name={LONG_NAME} action={<Button label="Перенести ›" variant="soft" onPress={noop} />} />
+          <RoomChip label={LONG_SERVICE} color="purple" />
+          <ButtonRow>
+            <Button label="Передзвонити" icon={Phone} onPress={noop} />
+            <Button label="Так, підтвердив" variant="outline" onPress={noop} />
+          </ButtonRow>
+        </Card>
+      </Section>
+    </ScrollView>
+  );
+};
+
+const UiKitRoute = () => (__DEV__ ? <UiKitScreen /> : <Redirect href="/" />);
+
+export default UiKitRoute;

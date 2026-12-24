@@ -1,0 +1,93 @@
+import { router } from 'expo-router';
+import { Check, Phone } from 'lucide-react-native';
+import { Pressable, View } from 'react-native';
+
+import { dial } from '@/features/calls/dial';
+import { formatTime } from '@/format/date';
+import { useTheme } from '@/theme/theme';
+import { Button } from '@/ui/Button';
+import { ButtonRow } from '@/ui/ButtonRow';
+import { Card } from '@/ui/Card';
+import { NameRow } from '@/ui/NameRow';
+import { RoomChip } from '@/ui/RoomChip';
+import { Text } from '@/ui/Text';
+
+import type { DayRow } from './dayView';
+
+export type PastVisitCardProps = {
+  row: DayRow;
+  /** Opens the question "… прийшов?" for a visit that is already marked. */
+  onChangeMark: (row: DayRow) => void;
+  onSetAttended: (row: DayRow, attended: boolean) => void;
+};
+
+/** A visit that is over: came, did not come, or not marked yet (7.1, 7.6). */
+export const PastVisitCard = ({ row, onChangeMark, onSetAttended }: PastVisitCardProps) => {
+  const { colors, size, radius, space } = useTheme();
+  const { appointment, patient, service, room } = row;
+  const attended = appointment.attended;
+
+  return (
+    <Card
+      style={{
+        paddingVertical: space.md,
+        paddingHorizontal: space.lg,
+        gap: space.sm,
+      }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+        <Text variant="emphasis" weight="bold" color="textMuted" style={{ fontVariant: ['tabular-nums'] }}>
+          {formatTime(appointment.startsAt)}
+        </Text>
+        {/* The action sits beside the name, so the chip below gets the full width. */}
+        <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
+          <NameRow
+            name={patient.name}
+            onOpen={() => router.push({ pathname: '/visit/[id]', params: { id: appointment.id } })}
+            action={
+              attended !== null && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Змінити позначку: ${attended ? 'прийшов' : 'не прийшов'}`}
+                  onPress={() => onChangeMark(row)}
+                  android_ripple={{ color: colors.primarySoft }}
+                  style={{
+                    minHeight: size.control,
+                    paddingHorizontal: space.md,
+                    borderRadius: radius.md,
+                    overflow: 'hidden',
+                    backgroundColor: attended ? colors.primarySoft : colors.dangerSoft,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: space.xs,
+                  }}
+                >
+                  {attended && <Check size={size.iconSmall} color={colors.primaryText} />}
+                  <Text variant="caption" weight="bold" color={attended ? 'primaryText' : 'dangerText'}>
+                    {attended ? 'Прийшов ▾' : 'Не прийшов ▾'}
+                  </Text>
+                </Pressable>
+              )
+            }
+          />
+          <RoomChip label={service.name} color={room.color} />
+        </View>
+      </View>
+
+      {attended === false && (
+        <ButtonRow>
+          <Button label="Подзвонити" icon={Phone} variant="soft" onPress={() => dial(patient.phoneE164)} />
+          {/* Opens step 1 with this patient; the booking steps come in the next part of stage 3. */}
+          <Button label="Записати знову" onPress={() => undefined} />
+        </ButtonRow>
+      )}
+
+      {attended === null && (
+        <ButtonRow>
+          <Button label="Прийшов" onPress={() => onSetAttended(row, true)} />
+          <Button label="Не прийшов" variant="outline" onPress={() => onSetAttended(row, false)} />
+        </ButtonRow>
+      )}
+    </Card>
+  );
+};
