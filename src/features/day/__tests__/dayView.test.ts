@@ -5,6 +5,7 @@ import type { Closure } from '@/data/types';
 import { formatTime } from '@/format/date';
 
 import { buildDayView, isClosedDay, nextWorkingDay, type DayView } from '../dayView';
+import { demoId } from '@/data/demoIds';
 
 const data = { ...demo, now: demo.DEMO_NOW };
 
@@ -32,7 +33,7 @@ describe('buildDayView on the demo day at 10:15 (2.1)', () => {
   });
 
   it('keeps the visits of one room only when filtered, the total stays', () => {
-    const endoscopy = buildDayView(data, '2026-12-15', 'room-endo');
+    const endoscopy = buildDayView(data, '2026-12-15', demoId('room-endo'));
     expect(endoscopy.total).toBe(9);
     expect(upcomingTimes(endoscopy)).toEqual(['11:30', '12:00']);
   });
@@ -61,7 +62,7 @@ describe('other days', () => {
   });
 
   it('shows no break on an empty day when the room with the break is chosen', () => {
-    expect(buildDayView(data, '2026-12-18', 'room-us').upcoming).toEqual([]);
+    expect(buildDayView(data, '2026-12-18', demoId('room-us')).upcoming).toEqual([]);
   });
 
   it('closes Sunday only', () => {
@@ -75,7 +76,9 @@ describe('other days', () => {
     expect(closed({ id: 'c', roomId: null, kind: 'time', day: '2026-12-18', start: '08:00', end: '12:00' })).toBe(
       false,
     );
-    expect(closed({ id: 'c', roomId: 'room-us', kind: 'days', from: '2026-12-18', to: '2026-12-18' })).toBe(false);
+    expect(closed({ id: 'c', roomId: demoId('room-us'), kind: 'days', from: '2026-12-18', to: '2026-12-18' })).toBe(
+      false,
+    );
   });
 
   it('finds the next working day after a holiday longer than a week', () => {
@@ -84,7 +87,7 @@ describe('other days', () => {
   });
 
   it('shows no break of a hidden room', () => {
-    const rooms = data.rooms.map((room) => (room.id === 'room-us' ? { ...room, hidden: true } : room));
+    const rooms = data.rooms.map((room) => (room.id === demoId('room-us') ? { ...room, hidden: true } : room));
     expect(upcomingTimes(buildDayView({ ...data, rooms }, '2026-12-15', null))).not.toContain('break 12:30');
   });
 });

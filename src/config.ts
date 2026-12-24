@@ -56,3 +56,6 @@ export const DATABASE_KEY_BYTES = 32;
 
 /** "Уже N рази не прийшов" on step 1 (7.2) shows from this many visits the person missed. */
 export const NO_SHOW_WARNING_FROM = 2;
+
+/** Rows sent to the cloud in one request; a bigger queue goes in several. */
+export const SYNC_BATCH_ROWS = 500;

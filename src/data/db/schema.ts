@@ -99,4 +99,10 @@ CREATE TABLE sync_state (
 );
 `;
 
-export const MIGRATIONS: readonly string[] = [FIRST, SECOND];
+// Why the cloud refused a queued row: it stays in the queue, apart from the rest, until it changes
+// again or the developer sorts it out (docs: reliability, K2).
+const THIRD = `
+ALTER TABLE outbox ADD COLUMN rejected TEXT;
+`;
+
+export const MIGRATIONS: readonly string[] = [FIRST, SECOND, THIRD];

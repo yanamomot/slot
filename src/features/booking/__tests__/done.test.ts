@@ -4,12 +4,13 @@ import { patients, rooms, services } from '@/data/demo';
 import type { Appointment } from '@/data/types';
 
 import { doneView, sayOnPhone } from '../done';
+import { demoId } from '@/data/demoIds';
 
 const visit = (startsAt: string): Appointment => ({
   id: startsAt,
-  patientId: 'pt-koval',
-  serviceId: 'svc-gastro',
-  roomId: 'room-endo',
+  patientId: demoId('pt-koval'),
+  serviceId: demoId('svc-gastro'),
+  roomId: demoId('room-endo'),
   startsAt,
   durationMin: 30,
   priceKop: 180_000,
@@ -41,9 +42,9 @@ describe('doneView (2.6)', () => {
     const other = { ...visit('2026-12-15T12:00:00+02:00'), id: 'other' };
     const view = doneView(
       { patients, rooms, services, appointments: [later, second, other, first] },
-      { patientId: 'pt-koval', appointmentIds: ['first', 'second', 'later'], newPatient: false },
+      { patientId: demoId('pt-koval'), appointmentIds: ['first', 'second', 'later'], newPatient: false },
     );
-    expect(view.patient.id).toBe('pt-koval');
+    expect(view.patient.id).toBe(demoId('pt-koval'));
     expect(view.days.map(({ day, visits }) => [day, visits.map(({ appointment }) => appointment.id)])).toEqual([
       ['2026-12-15', ['first', 'second']],
       ['2026-12-16', ['later']],

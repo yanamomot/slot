@@ -4,9 +4,10 @@ import { rooms } from '@/data/demo';
 import { NBSP } from '@/format/text';
 
 import { closureLine, closureOf, comingClosures, daysBetween, rangeText } from '../closures';
+import { demoId } from '@/data/demoIds';
 
 const draft = {
-  room: 'room-us',
+  room: demoId('room-us'),
   mode: 'days' as const,
   day: '2026-12-16',
   start: '12:00',
@@ -26,7 +27,7 @@ describe('closures (row 11)', () => {
   it('saves a draft as a closure of days or of a part of a day', () => {
     expect(closureOf(draft, 'c1')).toEqual({
       id: 'c1',
-      roomId: 'room-us',
+      roomId: demoId('room-us'),
       kind: 'days',
       from: '2026-12-22',
       to: '2026-12-26',

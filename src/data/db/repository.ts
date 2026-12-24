@@ -45,8 +45,20 @@ type RowOf = {
 /** A row as SQLite binds it: every value is text, a number or null. */
 type BindRow = Record<string, SQLiteBindValue>;
 
+/** Every table of the records, parents before children, so the cloud's foreign keys find what a row
+ * points to. */
+export const TABLES: readonly Table[] = [
+  'rooms',
+  'working_hours',
+  'daily_breaks',
+  'services',
+  'patients',
+  'appointments',
+  'closures',
+];
+
 // The columns the app writes, per table; the sync fields are left to their defaults and the server.
-const COLUMNS = {
+export const COLUMNS = {
   rooms: ['id', 'name', 'color', 'hidden'],
   working_hours: ['id', 'room_id', 'weekday', 'start', 'end'],
   daily_breaks: ['id', 'room_id', 'start', 'end'],
@@ -126,10 +138,11 @@ const writeTable = async (
     );
   }
   for (const id of [...removedIds, ...upserts.map((upserted) => upserted.id)]) {
-    await db.runAsync('INSERT INTO outbox (table_name, row_id) VALUES (?, ?) ON CONFLICT DO UPDATE SET seq = seq + 1', [
-      table,
-      id,
-    ]);
+    await db.runAsync(
+      // A row changed again may now be fine for the cloud: its refusal is forgotten.
+      'INSERT INTO outbox (table_name, row_id) VALUES (?, ?) ON CONFLICT DO UPDATE SET seq = seq + 1, rejected = NULL',
+      [table, id],
+    );
   }
 };
 
@@ -181,4 +194,18 @@ export const saveChanges = (db: LocalDb, before: StoredData, after: StoredData) 
     await write('patients', (data) => data.patients, patientRow);
     await write('appointments', (data) => data.appointments, appointmentRow);
     await write('closures', (data) => data.closures, closureRow);
+  });
+
+/** Dev only: queues every row of every table, so an emptied test cloud gets the whole demo day again
+ * (supabase/scripts/reset-test-to-demo.sql). */
+export const queueEverything = (db: LocalDb) =>
+  db.withTransactionAsync(async () => {
+    for (const table of TABLES) {
+      await db.runAsync(
+        // `WHERE true` tells SQLite the ON CONFLICT belongs to the INSERT, not to the SELECT.
+        `INSERT INTO outbox (table_name, row_id) SELECT ?, id FROM ${table} WHERE true
+         ON CONFLICT DO UPDATE SET seq = seq + 1, rejected = NULL`,
+        [table],
+      );
+    }
   });

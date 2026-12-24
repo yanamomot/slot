@@ -1,0 +1,16 @@
+-- Empties the records of the TEST project (slot-test), so the emulator can send the demo day again.
+-- The accounts (app_users) and settings stay. It refuses to run anywhere without the test marker,
+-- `settings.project = 'test'`, which only slot-test has (set by hand, never by a migration).
+--
+-- Use: run this file on slot-test (SQL editor or MCP), then on the emulator open slot://dev/reset (the
+-- demo day, every row queued) and slot://dev/sync (the queue sent).
+do $$
+begin
+  if (select value from public.settings where key = 'project') is distinct from 'test' then
+    raise exception 'Not the test project: settings.project is not ''test''';
+  end if;
+end
+$$;
+
+truncate public.appointments, public.closures, public.daily_breaks, public.working_hours, public.services,
+  public.patients, public.rooms;

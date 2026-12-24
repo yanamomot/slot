@@ -39,6 +39,7 @@ import { SearchField } from '@/ui/SearchField';
 import { TextField } from '@/ui/TextField';
 import { UndoToast } from '@/ui/UndoToast';
 import { Wheel } from '@/ui/Wheel';
+import { demoId } from '@/data/demoIds';
 
 // Development-only UI kit: tokens and every shared block in all its variants, in both themes.
 // Opened from Settings in a dev build; a release build redirects to the day screen.
@@ -117,7 +118,7 @@ const UiKitScreen = () => {
   const [radio, setRadio] = useState('Коваль Ірина');
   const [hour, setHour] = useState('12');
   const [clock, setClock] = useState('12:30');
-  const [kitServiceId, setKitServiceId] = useState('svc-colono');
+  const [kitServiceId, setKitServiceId] = useState(demoId('svc-colono'));
   const [kitTime, setKitTime] = useState<string | null>('10:00');
   const [toastKey, setToastKey] = useState(0);
   const { activeCall, setDemoCallOn, now } = useData();

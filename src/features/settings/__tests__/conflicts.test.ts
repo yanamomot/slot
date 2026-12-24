@@ -4,6 +4,7 @@ import { rooms, services, workingHours } from '@/data/demo';
 import type { Appointment, ClinicState, WorkingHours } from '@/data/types';
 
 import { conflictsOf, proposeResolutions, withResolutions } from '../conflicts';
+import { demoId } from '@/data/demoIds';
 
 const NOW = '2026-12-15T10:00:00+02:00';
 const WEDNESDAY = '2026-12-16';
@@ -12,8 +13,8 @@ const THURSDAY = '2026-12-17';
 const visit = (id: string, startsAt: string, extra: Partial<Appointment> = {}): Appointment => ({
   id,
   patientId: `pt-${id}`,
-  serviceId: 'svc-gastro',
-  roomId: 'room-endo',
+  serviceId: demoId('svc-gastro'),
+  roomId: demoId('room-endo'),
   startsAt,
   durationMin: 30,
   priceKop: 180_000,
@@ -38,7 +39,7 @@ const ids = (list: readonly Appointment[]) => list.map(({ id }) => id);
 describe('conflictsOf (rows 9–11)', () => {
   it('finds the visits that shorter hours leave outside, and only those', () => {
     const visits = [visit('early', `${WEDNESDAY}T09:00:00+02:00`), visit('late', `${WEDNESDAY}T12:30:00+02:00`)];
-    const shorter = workingHours.map((item) => (item.id === 'wh-endo-3' ? { ...item, end: '12:00' } : item));
+    const shorter = workingHours.map((item) => (item.id === demoId('wh-endo-3') ? { ...item, end: '12:00' } : item));
     expect(ids(conflictsOf(state(visits), state(visits, shorter), NOW))).toEqual(['late']);
   });
 
@@ -70,12 +71,12 @@ describe('conflictsOf (rows 9–11)', () => {
 
 describe('proposeResolutions and withResolutions', () => {
   it('gives each conflict the nearest free time in turn, clear of the person’s other visits', () => {
-    const own = visit('own', `${THURSDAY}T08:00:00+02:00`, { patientId: 'pt-a', roomId: 'room-us' });
+    const own = visit('own', `${THURSDAY}T08:00:00+02:00`, { patientId: 'pt-a', roomId: demoId('room-us') });
     const a = visit('a', `${WEDNESDAY}T09:00:00+02:00`, { patientId: 'pt-a' });
     const b = visit('b', `${WEDNESDAY}T10:00:00+02:00`);
     const closed: ClinicState = {
       ...state([own, a, b]),
-      closures: [{ id: 'c1', roomId: 'room-endo', kind: 'days', from: WEDNESDAY, to: WEDNESDAY }],
+      closures: [{ id: 'c1', roomId: demoId('room-endo'), kind: 'days', from: WEDNESDAY, to: WEDNESDAY }],
     };
     expect(proposeResolutions(closed, [a, b], NOW)).toEqual([
       { appointmentId: 'a', action: { kind: 'move', slot: { day: THURSDAY, time: '08:30' } } },
@@ -87,7 +88,7 @@ describe('proposeResolutions and withResolutions', () => {
     const a = visit('a', `${WEDNESDAY}T09:00:00+02:00`);
     const noHours = state(
       [a],
-      workingHours.filter(({ roomId }) => roomId !== 'room-endo'),
+      workingHours.filter(({ roomId }) => roomId !== demoId('room-endo')),
     );
     expect(proposeResolutions(noHours, [a], NOW)).toEqual([{ appointmentId: 'a', action: { kind: 'cancel' } }]);
   });

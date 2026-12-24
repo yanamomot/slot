@@ -5,6 +5,7 @@ import type { Service } from '@/data/types';
 import { NBSP } from '@/format/text';
 
 import { finishLabel, repeatsOf, repeatWarning, shownTimes, suggestionText, timeStepView } from '../timeStep';
+import { demoId } from '@/data/demoIds';
 
 const data = { appointments, dailyBreaks, workingHours, closures };
 const TODAY = '2026-12-15';
@@ -14,8 +15,8 @@ const service = (id: string): Service => {
   if (!found) throw new Error(`No service ${id}`);
   return found;
 };
-const gastro = service('svc-gastro');
-const abdomen = service('svc-us-abdomen');
+const gastro = service(demoId('svc-gastro'));
+const abdomen = service(demoId('svc-us-abdomen'));
 
 describe('step 3', () => {
   it('suggests the first free time from now (2.4)', () => {
@@ -44,18 +45,20 @@ describe('step 3', () => {
   });
 
   it('says when the room has no working hours at all', () => {
-    const closed = { ...data, workingHours: workingHours.filter(({ roomId }) => roomId !== 'room-us') };
+    const closed = { ...data, workingHours: workingHours.filter(({ roomId }) => roomId !== demoId('room-us')) };
     expect(timeStepView(closed, abdomen, TODAY, DEMO_NOW, [], undefined)).toEqual({ kind: 'no_hours' });
   });
 
   it('finds the visits to the same procedure that day as a possible repeat', () => {
-    expect(repeatsOf(appointments, 'pt-koval', 'svc-gastro', TODAY).map(({ id }) => id)).toEqual(['apt-1']);
-    expect(repeatsOf(appointments, 'pt-koval', 'svc-colono', TODAY)).toEqual([]);
-    expect(repeatsOf(appointments, 'pt-koval', 'svc-gastro', '2026-12-16')).toEqual([]);
+    expect(repeatsOf(appointments, demoId('pt-koval'), demoId('svc-gastro'), TODAY).map(({ id }) => id)).toEqual([
+      demoId('apt-1'),
+    ]);
+    expect(repeatsOf(appointments, demoId('pt-koval'), demoId('svc-colono'), TODAY)).toEqual([]);
+    expect(repeatsOf(appointments, demoId('pt-koval'), demoId('svc-gastro'), '2026-12-16')).toEqual([]);
   });
 
   it('names every repeat, with no gender and no case of the service name', () => {
-    const [first] = repeatsOf(appointments, 'pt-koval', 'svc-gastro', TODAY);
+    const [first] = repeatsOf(appointments, demoId('pt-koval'), demoId('svc-gastro'), TODAY);
     if (!first) throw new Error('No repeat in the demo data');
     const later = { ...first, id: 'apt-later', startsAt: first.startsAt.replace('08:00', '11:00') };
     expect(repeatWarning('Коваль Ірина', gastro, TODAY, TODAY, [first, later])).toEqual({

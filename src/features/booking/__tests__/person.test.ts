@@ -4,6 +4,7 @@ import { DEMO_NOW, appointments, demoActiveCall, patients, recentCalls, rooms, s
 
 import { formatCallDuration, formatCallLine, lineBanner, logBanner, noShowBanner } from '../calls';
 import { noShowCount, patientsOnPhone, personRecords } from '../person';
+import { demoId } from '@/data/demoIds';
 
 const data = { appointments, services, rooms };
 const call = (id: string) => {
@@ -14,7 +15,7 @@ const call = (id: string) => {
 
 describe('records of a person', () => {
   it('lists visits to come first, then past ones with their mark', () => {
-    const records = personRecords(data, 'pt-melnyk-taras', DEMO_NOW);
+    const records = personRecords(data, demoId('pt-melnyk-taras'), DEMO_NOW);
     expect(records.map(({ day, label, past }) => [day, label, past])).toEqual([
       ['2026-12-24', 'Наступний', false],
       ['2026-12-08', 'Прийшов', true],
@@ -22,7 +23,7 @@ describe('records of a person', () => {
   });
 
   it('marks a past visit of today by attendance, not as today', () => {
-    const records = personRecords(data, 'pt-koval', DEMO_NOW);
+    const records = personRecords(data, demoId('pt-koval'), DEMO_NOW);
     expect(records.map(({ day, label }) => [day, label])).toEqual([
       ['2026-12-15', 'Прийшов'],
       ['2026-12-01', 'Прийшов'],
@@ -30,7 +31,7 @@ describe('records of a person', () => {
   });
 
   it('keeps "Сьогодні" on a visit of today that is over but not marked yet (8.2)', () => {
-    const records = personRecords(data, 'pt-bondar', DEMO_NOW);
+    const records = personRecords(data, demoId('pt-bondar'), DEMO_NOW);
     expect(records.map(({ day, label, past }) => [day, label, past])).toEqual([
       ['2027-01-08', 'Наступний', false],
       ['2026-12-15', 'Сьогодні', true],
@@ -38,12 +39,12 @@ describe('records of a person', () => {
   });
 
   it('calls a later visit of today "Сьогодні" and leaves cancelled visits out', () => {
-    const later = personRecords(data, 'pt-honchar', DEMO_NOW);
+    const later = personRecords(data, demoId('pt-honchar'), DEMO_NOW);
     expect(later.map(({ label }) => label)).toEqual(['Сьогодні']);
     const cancelled = appointments.map((item) =>
-      item.patientId === 'pt-honchar' ? { ...item, status: 'cancelled' as const } : item,
+      item.patientId === demoId('pt-honchar') ? { ...item, status: 'cancelled' as const } : item,
     );
-    expect(personRecords({ ...data, appointments: cancelled }, 'pt-honchar', DEMO_NOW)).toEqual([]);
+    expect(personRecords({ ...data, appointments: cancelled }, demoId('pt-honchar'), DEMO_NOW)).toEqual([]);
   });
 
   it('finds everyone on one number', () => {
@@ -57,15 +58,15 @@ describe('records of a person', () => {
 
 describe('noShowCount (7.2)', () => {
   it('counts only the visits marked as missed', () => {
-    expect(noShowCount(appointments, 'pt-melnyk')).toBe(2);
-    expect(noShowCount(appointments, 'pt-melnyk-taras')).toBe(0);
+    expect(noShowCount(appointments, demoId('pt-melnyk'))).toBe(2);
+    expect(noShowCount(appointments, demoId('pt-melnyk-taras'))).toBe(0);
   });
 
   it('does not count a visit not marked yet', () => {
     const unmarked = appointments.map((appointment) =>
-      appointment.patientId === 'pt-melnyk' ? { ...appointment, attended: null } : appointment,
+      appointment.patientId === demoId('pt-melnyk') ? { ...appointment, attended: null } : appointment,
     );
-    expect(noShowCount(unmarked, 'pt-melnyk')).toBe(0);
+    expect(noShowCount(unmarked, demoId('pt-melnyk'))).toBe(0);
   });
 });
 

@@ -3,6 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import { DEMO_NOW, appointments, services } from '../demo';
 import type { Appointment } from '../types';
 import { appointmentsOfDay, canChange, movedVisit, withReplaced } from '../visit';
+import { demoId } from '@/data/demoIds';
 
 const visit = (id: string): Appointment => {
   const found = appointments.find((item) => item.id === id);
@@ -12,27 +13,27 @@ const visit = (id: string): Appointment => {
 
 describe('canChange (5.1)', () => {
   it('allows an active visit of today or later', () => {
-    expect(canChange(visit('apt-4'), DEMO_NOW)).toBe(true);
-    expect(canChange(visit('apt-wed-1'), DEMO_NOW)).toBe(true);
+    expect(canChange(visit(demoId('apt-4')), DEMO_NOW)).toBe(true);
+    expect(canChange(visit(demoId('apt-wed-1')), DEMO_NOW)).toBe(true);
   });
 
   it('allows a visit of today that has already started but is not marked', () => {
-    expect(canChange(visit('apt-6'), DEMO_NOW)).toBe(true);
+    expect(canChange(visit(demoId('apt-6')), DEMO_NOW)).toBe(true);
   });
 
   it('refuses a visit the patient came to, one of a day gone by and a cancelled one', () => {
-    expect(canChange(visit('apt-1'), DEMO_NOW)).toBe(false);
-    expect(canChange(visit('apt-mon-3'), DEMO_NOW)).toBe(false);
-    expect(canChange({ ...visit('apt-4'), status: 'cancelled' }, DEMO_NOW)).toBe(false);
+    expect(canChange(visit(demoId('apt-1')), DEMO_NOW)).toBe(false);
+    expect(canChange(visit(demoId('apt-mon-3')), DEMO_NOW)).toBe(false);
+    expect(canChange({ ...visit(demoId('apt-4')), status: 'cancelled' }, DEMO_NOW)).toBe(false);
   });
 
   it('allows moving a no-show of today', () => {
-    expect(canChange(visit('apt-2'), DEMO_NOW)).toBe(true);
+    expect(canChange(visit(demoId('apt-2')), DEMO_NOW)).toBe(true);
   });
 });
 
 describe('appointmentsOfDay', () => {
-  const at = (id: string, startsAt: string): Appointment => ({ ...visit('apt-4'), id, startsAt });
+  const at = (id: string, startsAt: string): Appointment => ({ ...visit(demoId('apt-4')), id, startsAt });
 
   it('keeps the visits that start on the day in the clinic time zone, midnight included', () => {
     const list = [
@@ -52,11 +53,11 @@ describe('appointmentsOfDay', () => {
 });
 
 describe('move and "Відмінити" (5.5, 6.2)', () => {
-  const colono = services.find(({ id }) => id === 'svc-colono');
+  const colono = services.find(({ id }) => id === demoId('svc-colono'));
   if (!colono) throw new Error('No demo service svc-colono');
 
   it('takes room, length and price from the new procedure and drops the old marks', () => {
-    const before = { ...visit('apt-4'), reminder: 'confirmed' as const, reminderAt: DEMO_NOW };
+    const before = { ...visit(demoId('apt-4')), reminder: 'confirmed' as const, reminderAt: DEMO_NOW };
     const moved = movedVisit(before, colono, '2026-12-16T09:00:00+02:00');
     expect(moved).toEqual({
       ...before,
@@ -72,7 +73,7 @@ describe('move and "Відмінити" (5.5, 6.2)', () => {
   });
 
   it('puts a moved or cancelled visit back exactly as it was', () => {
-    const before = visit('apt-4');
+    const before = visit(demoId('apt-4'));
     const moved = withReplaced(appointments, movedVisit(before, colono, '2026-12-16T09:00:00+02:00'));
     expect(withReplaced(moved, before)).toEqual(appointments);
     const cancelled = withReplaced(appointments, { ...before, status: 'cancelled' });
@@ -80,6 +81,6 @@ describe('move and "Відмінити" (5.5, 6.2)', () => {
   });
 
   it('refuses a visit that is not there', () => {
-    expect(() => withReplaced([], visit('apt-4'))).toThrow('No appointment apt-4');
+    expect(() => withReplaced([], visit(demoId('apt-4')))).toThrow(`No appointment ${demoId('apt-4')}`);
   });
 });

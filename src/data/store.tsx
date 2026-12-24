@@ -3,7 +3,9 @@ import type { LocalDb } from './db/local';
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 
 import { commitChange, type Change } from './commit';
-import { queueWrite, saveChanges, type StoredData } from './db/repository';
+import { queueEverything, queueWrite, saveChanges, type StoredData } from './db/repository';
+import { pushOutbox, type PushResult } from './cloud/push';
+import { sendToCloud } from './cloud/writer';
 import { DEMO_NOW, demoActiveCall, demoData, recentCalls } from './demo';
 import type {
   ActiveCall,
@@ -95,6 +97,8 @@ type DataContextValue = {
   dismissUndo: () => void;
   /** Dev only (Maestro flows): puts the demo data back, so every flow starts from the same day. */
   resetDemo: () => Promise<boolean>;
+  /** Sends the queue of changes to the cloud. Rejects only on a bug, not on a failed send. */
+  pushToCloud: () => Promise<PushResult>;
 };
 
 const DataContext = createContext<DataContextValue | null>(null);
@@ -272,10 +276,13 @@ export const DataProvider = ({ db, initial, children }: DataProviderProps) => {
       if (!__DEV__) throw new Error('The demo data is put back only in a dev build');
       const saved = await commit(() => demoData);
       if (!saved) return false;
+      // An emptied test cloud gets the whole day, not only the rows that differ.
+      await queueWrite(() => queueEverything(db));
       setJustAdded(new Set());
       setDemoCallOn(true);
       return true;
     },
+    pushToCloud: () => pushOutbox(db, sendToCloud),
   };
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
