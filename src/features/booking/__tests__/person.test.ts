@@ -3,7 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import { DEMO_NOW, appointments, demoActiveCall, patients, recentCalls, rooms, services } from '@/data/demo';
 
 import { formatCallDuration, formatCallLine, lineBanner, logBanner, noShowBanner } from '../calls';
-import { patientsOnPhone, personRecords } from '../person';
+import { noShowCount, patientsOnPhone, personRecords } from '../person';
 
 const data = { appointments, services, rooms };
 const call = (id: string) => {
@@ -52,6 +52,20 @@ describe('records of a person', () => {
       'Лисенко Марко',
     ]);
     expect(patientsOnPhone(patients, '+380999110009')).toEqual([]);
+  });
+});
+
+describe('noShowCount (7.2)', () => {
+  it('counts only the visits marked as missed', () => {
+    expect(noShowCount(appointments, 'pt-melnyk')).toBe(2);
+    expect(noShowCount(appointments, 'pt-melnyk-taras')).toBe(0);
+  });
+
+  it('does not count a visit not marked yet', () => {
+    const unmarked = appointments.map((appointment) =>
+      appointment.patientId === 'pt-melnyk' ? { ...appointment, attended: null } : appointment,
+    );
+    expect(noShowCount(unmarked, 'pt-melnyk')).toBe(0);
   });
 });
 

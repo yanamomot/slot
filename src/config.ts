@@ -53,3 +53,6 @@ export const NAVIGATION_LOCK_MS = 800;
 
 /** The local database key: 32 random bytes, the 256-bit key SQLCipher uses as is. */
 export const DATABASE_KEY_BYTES = 32;
+
+/** "Уже N рази не прийшов" on step 1 (7.2) shows from this many visits the person missed. */
+export const NO_SHOW_WARNING_FROM = 2;

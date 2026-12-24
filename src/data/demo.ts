@@ -181,6 +181,15 @@ const demoAppointments: readonly DemoAppointment[] = [
     time: '09:30',
     attended: true,
   },
+  // A second visit Мельник Петро missed, so step 1 warns "Уже 2 рази не прийшов" (7.2).
+  {
+    id: 'apt-dec1-2',
+    patientId: 'pt-melnyk',
+    serviceId: 'svc-colono',
+    day: DECEMBER_1,
+    time: '09:00',
+    attended: false,
+  },
   { id: 'apt-dec24-1', patientId: 'pt-melnyk-taras', serviceId: 'svc-gastro', day: DECEMBER_24, time: '10:00' },
   {
     id: 'apt-dec4-1',

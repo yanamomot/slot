@@ -23,6 +23,10 @@ type PersonData = {
   rooms: readonly Room[];
 };
 
+/** How many visits the person did not come to (the warning on step 1, 7.2). */
+export const noShowCount = (appointments: readonly Appointment[], patientId: string): number =>
+  appointments.filter((appointment) => appointment.patientId === patientId && appointment.attended === false).length;
+
 export const patientsOnPhone = (patients: readonly Patient[], phoneE164: string): Patient[] =>
   patients.filter((patient) => patient.phoneE164 === phoneE164);
 

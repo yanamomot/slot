@@ -42,6 +42,27 @@ describe('free time', () => {
     expect(freeTimes(data, 'room-us', '2026-12-19', 20, DEMO_NOW)).toEqual([]);
   });
 
+  it('counts a visit in the room it was booked in, not the room its procedure is in now', () => {
+    const [sample] = appointments;
+    if (!sample) throw new Error('No demo visit');
+    // A gastroscopy booked before the procedure moved: it still takes the ultrasound room.
+    const visit = {
+      ...sample,
+      id: 'apt-moved-service',
+      serviceId: 'svc-gastro',
+      roomId: 'room-us',
+      startsAt: '2026-12-17T09:00:00+02:00',
+      durationMin: 30,
+      status: 'active' as const,
+    };
+    const withVisit = { ...data, appointments: [...appointments, visit] };
+    expect(freeTimes(withVisit, 'room-endo', '2026-12-17', 45, DEMO_NOW)).toEqual(
+      freeTimes(data, 'room-endo', '2026-12-17', 45, DEMO_NOW),
+    );
+    expect(freeTimes(withVisit, 'room-us', '2026-12-17', 30, DEMO_NOW)).not.toContain('09:00');
+    expect(freeTimes(data, 'room-us', '2026-12-17', 30, DEMO_NOW)).toContain('09:00');
+  });
+
   it('drops the times already gone', () => {
     expect(freeTimes(data, 'room-endo', '2026-12-14', 30, DEMO_NOW)).toEqual([]);
   });

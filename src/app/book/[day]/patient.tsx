@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
-import { BOOKING_STEPS } from '@/config';
+import { BOOKING_STEPS, NO_SHOW_WARNING_FROM } from '@/config';
 import { useData } from '@/data/store';
 import { lineBanner, logBanner, noShowBanner, type NumberBanner } from '@/features/booking/calls';
 import { knownPatient, useBookingDraft, type NumberSource } from '@/features/booking/draft';
-import { patientsOnPhone, personRecords, type PersonRecord } from '@/features/booking/person';
+import { noShowCount, patientsOnPhone, personRecords, type PersonRecord } from '@/features/booking/person';
 import { PersonRecordRow } from '@/features/booking/PersonRecordRow';
 import { checkPhone, phoneProblemText, typePhone } from '@/format/phone';
+import { pluralUk } from '@/format/plural';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
@@ -38,6 +39,7 @@ const PatientStep = () => {
   // Several people on the number, or another person on it after "Записати ще когось" (3.3).
   const askWho = several || (draft.anotherPerson && onPhone.length > 0);
   const records = known ? personRecords(data, known.id, data.now) : [];
+  const noShows = known ? noShowCount(data.appointments, known.id) : 0;
   const banner = bannerOf(draft.source, data);
 
   const nameMissing = draft.name.trim() === '';
@@ -80,14 +82,23 @@ const PatientStep = () => {
           </Banner>
         )}
         <Card style={{ padding: space.lg, gap: space.lg }}>
-          <TextField
-            label="Пацієнт"
-            value={draft.name}
-            onChangeText={setName}
-            placeholder="Введіть, як звати пацієнта"
-            note={known && !askWho ? '✓ Уже є в записах' : undefined}
-            autoFocus={draft.phoneText !== '' && nameMissing && !askWho}
-          />
+          <View style={{ gap: space.sm }}>
+            <TextField
+              label="Пацієнт"
+              value={draft.name}
+              onChangeText={setName}
+              placeholder="Введіть, як звати пацієнта"
+              note={known && !askWho ? '✓ Уже є в записах' : undefined}
+              autoFocus={draft.phoneText !== '' && nameMissing && !askWho}
+            />
+            {!askWho && noShows >= NO_SHOW_WARNING_FROM && (
+              <Banner tone="warning">
+                <Text variant="caption" weight="semibold" color="warningText">
+                  {`Уже ${noShows} ${pluralUk(noShows, ['раз', 'рази', 'разів'])} не прийшов. Попросіть підтвердити запис напередодні.`}
+                </Text>
+              </Banner>
+            )}
+          </View>
           <TextField
             label="Номер телефону"
             value={draft.phoneText}

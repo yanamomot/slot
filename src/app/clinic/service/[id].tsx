@@ -9,6 +9,7 @@ import { useData } from '@/data/store';
 import type { ClinicState, Service } from '@/data/types';
 import { useChange } from '@/features/settings/change';
 import { comingVisits, conflictsOf } from '@/features/settings/conflicts';
+import { withLengthForBooked, withService } from '@/features/settings/service';
 import { formatDuration, MINUTES_PER_HOUR } from '@/format/date';
 import { KOPECKS_PER_HRYVNIA } from '@/format/money';
 import { countAppointments, pluralUk } from '@/format/plural';
@@ -62,21 +63,9 @@ const ServiceEdit = () => {
       hidden: existing?.hidden ?? false,
     };
   };
-  const withService = (service: Service): ClinicState => ({
-    ...data.clinic,
-    services: existing
-      ? data.clinic.services.map((item) => (item.id === service.id ? service : item))
-      : [...data.clinic.services, service],
-  });
   /** The change for the booked visits too: each of them takes the new length. */
-  const forBooked = (): ClinicState => {
-    const ids = new Set(coming.map(({ id: visitId }) => visitId));
-    const next = withService(edited());
-    return {
-      ...next,
-      appointments: next.appointments.map((item) => (ids.has(item.id) ? { ...item, durationMin: minutes } : item)),
-    };
-  };
+  const forBooked = (): ClinicState =>
+    withLengthForBooked(data.clinic, edited(), new Set(coming.map(({ id: visitId }) => visitId)));
   const overlapping = sheet === 'duration' ? conflictsOf(data.clinic, forBooked(), data.now) : [];
 
   /** Leaves the screen only once the change is saved; otherwise «Не вдалося зберегти» shows over it. */
@@ -88,7 +77,7 @@ const ServiceEdit = () => {
       setSheet('duration');
       return;
     }
-    await saveAndClose(withService(edited()));
+    await saveAndClose(withService(data.clinic, edited()));
   };
   const saveForBooked = async () => {
     setSheet(null);
@@ -118,7 +107,7 @@ const ServiceEdit = () => {
   const setHidden = async (hidden: boolean) => {
     if (!existing) throw new Error('Only a saved procedure can be hidden');
     setSheet(null);
-    await saveAndClose(withService({ ...existing, hidden }));
+    await saveAndClose(withService(data.clinic, { ...existing, hidden }));
   };
   const people = new Set(coming.map(({ patientId }) => patientId)).size;
 
@@ -222,7 +211,7 @@ const ServiceEdit = () => {
             size="large"
             onPress={async () => {
               setSheet(null);
-              await saveAndClose(withService(edited()));
+              await saveAndClose(withService(data.clinic, edited()));
             }}
           />
           <Button
