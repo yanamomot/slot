@@ -1,6 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MOVE_STEPS } from '@/config';
 import { useData } from '@/data/store';
@@ -9,6 +8,7 @@ import { visitRow } from '@/features/day/dayView';
 import { useMoveDraft } from '@/features/move/draft';
 import { joinWithDots, shortNameOf } from '@/format/text';
 import { useTheme } from '@/theme/theme';
+import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { StepProgress } from '@/ui/StepProgress';
@@ -20,7 +20,6 @@ const MoveService = () => {
   const data = useData();
   const { draft, chooseService } = useMoveDraft();
   const { space } = useTheme();
-  const insets = useSafeAreaInsets();
   const { appointment, patient } = visitRow(data, id);
 
   return (
@@ -42,13 +41,13 @@ const MoveService = () => {
           currentId={appointment.serviceId}
         />
       </ScrollView>
-      <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: insets.bottom + space.xl }}>
+      <BottomBar>
         <Button
           label="Далі — вибрати дату"
           size="large"
           onPress={() => router.push({ pathname: '/visit/[id]/time', params: { id } })}
         />
-      </View>
+      </BottomBar>
     </View>
   );
 };

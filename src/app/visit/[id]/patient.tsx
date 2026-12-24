@@ -1,14 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Check } from 'lucide-react-native';
 import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { KeyboardAvoidingView, ScrollView } from 'react-native';
 
 import { useData } from '@/data/store';
 import { visitRow } from '@/features/day/dayView';
 import { checkPhone, formatPhone, phoneProblemText, typePhone } from '@/format/phone';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
+import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
@@ -19,7 +19,6 @@ const PatientEdit = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
   const { space } = useTheme();
-  const insets = useSafeAreaInsets();
   const { patient } = visitRow(data, id);
   const [name, setName] = useState(patient.name);
   const [phoneText, setPhoneText] = useState(formatPhone(patient.phoneE164));
@@ -58,9 +57,9 @@ const PatientEdit = () => {
           </Text>
         </Banner>
       </ScrollView>
-      <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: insets.bottom + space.xl }}>
+      <BottomBar>
         <Button label="Зберегти" icon={Check} size="large" disabled={!ready} onPress={save} />
-      </View>
+      </BottomBar>
     </KeyboardAvoidingView>
   );
 };

@@ -1,6 +1,6 @@
 import { parsePhoneNumberFromString } from 'libphonenumber-js';
 
-import { NBSP } from './text';
+import { NBSP, onlyDigits } from './text';
 
 // Phones are stored in E.164 ("+380999110006") and shown the familiar way ("099 911 00 06").
 // A Ukrainian number is typed with its leading 0 (10 digits); one that starts with "+" may be any
@@ -14,8 +14,6 @@ const UA_GROUPS = [3, 3, 2, 2] as const;
 export type PhoneCheck =
   | { ok: true; e164: string }
   | { ok: false; problem: 'empty' | 'ukrainian_length' | 'ukrainian_start' | 'international' };
-
-const onlyDigits = (text: string): string => text.replace(/\D/g, '');
 
 const group = (digits: string, separator: string): string => {
   const parts: string[] = [];

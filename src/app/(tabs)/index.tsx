@@ -1,25 +1,18 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Calendar, Check, ChevronDown, ChevronUp, Plus } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScrollView, View } from 'react-native';
 
 import { useData } from '@/data/store';
 import { BreakRow } from '@/features/day/BreakRow';
+import { DayHeader } from '@/features/day/DayHeader';
+import { EmptyDay } from '@/features/day/EmptyDay';
 import { MarkSheet } from '@/features/day/MarkSheet';
+import { PastToggle } from '@/features/day/PastToggle';
 import { PastVisitCard } from '@/features/day/PastVisitCard';
 import { TimeGroupCard } from '@/features/day/TimeGroupCard';
-import { WeekStrip } from '@/features/day/WeekStrip';
 import { buildDayView, isClosedDay, type DayRow, type DayView } from '@/features/day/dayView';
 import { buildRemindersView } from '@/features/reminders/remindersView';
-import {
-  dayKeyOf,
-  formatDayAccusative,
-  formatDayTitle,
-  formatDuration,
-  isDayKey,
-  type DayKey,
-} from '@/format/date';
+import { dayKeyOf, formatDuration, isDayKey, type DayKey } from '@/format/date';
 import { countAppointments } from '@/format/plural';
 import { joinWithDots } from '@/format/text';
 import { useTheme } from '@/theme/theme';
@@ -37,8 +30,7 @@ const subtitleOf = (view: DayView): string => {
 // The day (2.1, 7.1, 7.5, 7.6): the week strip, the visits of one day and what to do with them.
 const DayScreen = () => {
   const data = useData();
-  const { colors, size, radius, space } = useTheme();
-  const insets = useSafeAreaInsets();
+  const { space } = useTheme();
   const params = useLocalSearchParams<{ date?: string }>();
   const today = dayKeyOf(data.now);
   const day: DayKey = params.date !== undefined && isDayKey(params.date) ? params.date : today;
@@ -55,62 +47,23 @@ const DayScreen = () => {
 
   return (
     <View style={{ flex: 1 }}>
+      <DayHeader
+        day={day}
+        today={today}
+        subtitle={subtitleOf(view)}
+        past={view.kind === 'past'}
+        isClosed={(item) => isClosedDay(data, item)}
+        onSelect={(next) => router.setParams({ date: next })}
+      />
       <View
         style={{
-          backgroundColor: colors.surface,
-          paddingTop: insets.top + space.md,
-          paddingHorizontal: space.md,
-          paddingBottom: space.md,
+          flexDirection: 'row',
+          alignItems: 'center',
           gap: space.md,
-          borderBottomWidth: space.xxs,
-          borderBottomColor: colors.border,
+          paddingTop: space.lg,
+          paddingLeft: space.lg,
         }}
       >
-        <WeekStrip
-          day={day}
-          today={today}
-          isClosed={(item) => isClosedDay(data, item)}
-          pastDisabled={false}
-          onSelect={(next) => router.setParams({ date: next })}
-          onOpenCalendar={() => router.push({ pathname: '/pick-day', params: { date: day } })}
-        />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingTop: space.xs }}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text variant="emphasis" weight="bold" accessibilityRole="header">
-              {formatDayTitle(day)}
-            </Text>
-            <Text variant="caption" color="textMuted">
-              {subtitleOf(view)}
-            </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-              <Check size={size.iconSmall} color={colors.primaryText} />
-              <Text variant="caption" weight="semibold" color="primaryText">
-                Усе збережено
-              </Text>
-            </View>
-          </View>
-          {view.kind === 'past' ? (
-            <View
-              style={{
-                minHeight: size.control,
-                paddingHorizontal: space.md,
-                borderRadius: radius.md,
-                backgroundColor: colors.surfaceMuted,
-                justifyContent: 'center',
-              }}
-            >
-              <Text variant="caption" weight="semibold" color="textMuted">
-                Перегляд
-              </Text>
-            </View>
-          ) : (
-            // Opens step 1 of a new visit on this day; the booking steps come in the next part of stage 3.
-            <Button label="Записати" icon={Plus} onPress={() => router.push({ pathname: '/book/[day]/patient', params: { day } })} style={{ minHeight: size.controlLarge }} />
-          )}
-        </View>
-      </View>
-
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingTop: space.lg, paddingLeft: space.lg }}>
         <Text variant="caption" weight="semibold" color="textMuted">
           Показати:
         </Text>
@@ -129,40 +82,9 @@ const DayScreen = () => {
       </View>
 
       {hasVisits ? (
-        <ScrollView
-          contentContainerStyle={{ paddingVertical: space.md, paddingHorizontal: space.lg, gap: space.sm }}
-        >
+        <ScrollView contentContainerStyle={{ paddingVertical: space.md, paddingHorizontal: space.lg, gap: space.sm }}>
           {view.kind === 'today' && view.past.length > 0 && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded: pastOpen }}
-              onPress={() => setPastOpen((open) => !open)}
-              android_ripple={{ color: colors.primarySoft }}
-              style={{
-                minHeight: size.control,
-                borderRadius: radius.md,
-                overflow: 'hidden',
-                backgroundColor: colors.surfaceMuted,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: space.sm,
-                paddingHorizontal: space.md,
-              }}
-            >
-              <Text weight="semibold" color="textMuted" style={{ flex: 1 }}>
-                {joinWithDots('Уже минули сьогодні', view.past.length)}
-              </Text>
-              {pastOpen && (
-                <Text variant="caption" color="textMuted">
-                  сховати
-                </Text>
-              )}
-              {pastOpen ? (
-                <ChevronUp size={size.iconSmall} color={colors.textMuted} />
-              ) : (
-                <ChevronDown size={size.iconSmall} color={colors.textMuted} />
-              )}
-            </Pressable>
+            <PastToggle count={view.past.length} open={pastOpen} onToggle={() => setPastOpen((open) => !open)} />
           )}
 
           {(view.kind === 'past' || pastOpen) &&
@@ -201,28 +123,7 @@ const DayScreen = () => {
           )}
         </ScrollView>
       ) : (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg, padding: space.xl }}>
-          <View
-            style={{
-              width: size.controlLarge,
-              height: size.controlLarge,
-              borderRadius: radius.full,
-              backgroundColor: colors.primarySoft,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Calendar size={size.icon} color={colors.primaryText} />
-          </View>
-          <Text variant="emphasis" weight="bold" style={{ textAlign: 'center' }}>
-            На цей день записів немає
-          </Text>
-          {view.kind !== 'past' && (
-            <Text variant="caption" color="textMuted" style={{ textAlign: 'center' }}>
-              Можна записати когось на {formatDayAccusative(day)}
-            </Text>
-          )}
-        </View>
+        <EmptyDay day={day} past={view.kind === 'past'} />
       )}
 
       <MarkSheet row={markRow} onSetAttended={setAttended} onClose={() => setMarkRow(null)} />

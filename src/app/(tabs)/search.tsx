@@ -1,7 +1,8 @@
+import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { Plus } from 'lucide-react-native';
 import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useData } from '@/data/store';
@@ -13,6 +14,12 @@ import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
 import { SearchField } from '@/ui/SearchField';
 import { Text } from '@/ui/Text';
+
+// FlashList's container takes padding only, so the space between cards is a separator.
+const Gap = () => {
+  const { space } = useTheme();
+  return <View style={{ height: space.md }} />;
+};
 
 // Search (8.1, 8.3): find a person by surname or number, call them or book them again.
 const SearchScreen = () => {
@@ -60,14 +67,20 @@ const SearchScreen = () => {
       </View>
 
       {query.kind === 'none' ? null : results.length > 0 ? (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, gap: space.md }}>
-          <Text variant="caption" weight="semibold" color="textMuted">
-            Знайдено {countPatients(results.length)}
-          </Text>
-          {results.map((result) => (
-            <SearchResultCard key={result.patient.id} result={result} onBook={() => book(result.patient.id)} />
-          ))}
-        </ScrollView>
+        // A short query can match a large part of the base, so only the cards on screen are drawn.
+        <FlashList
+          data={results}
+          keyExtractor={(result) => result.patient.id}
+          renderItem={({ item }) => <SearchResultCard result={item} onBook={() => book(item.patient.id)} />}
+          ListHeaderComponent={
+            <Text variant="caption" weight="semibold" color="textMuted" style={{ paddingBottom: space.md }}>
+              Знайдено {countPatients(results.length)}
+            </Text>
+          }
+          ItemSeparatorComponent={Gap}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ padding: space.lg }}
+        />
       ) : (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md, padding: space.xl }}>
           <Text variant="emphasis" weight="bold" style={{ textAlign: 'center' }}>

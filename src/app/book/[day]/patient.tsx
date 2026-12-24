@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BOOKING_STEPS } from '@/config';
 import { useData } from '@/data/store';
@@ -12,6 +11,7 @@ import { PersonRecordRow } from '@/features/booking/PersonRecordRow';
 import { checkPhone, phoneProblemText, typePhone } from '@/format/phone';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
+import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
 import { ButtonRow } from '@/ui/ButtonRow';
 import { Card } from '@/ui/Card';
@@ -28,7 +28,6 @@ const PatientStep = () => {
   const data = useData();
   const { draft, setName, typePhone: setPhoneText } = useBookingDraft();
   const { space } = useTheme();
-  const insets = useSafeAreaInsets();
   const [phoneTouched, setPhoneTouched] = useState(false);
 
   const phone = checkPhone(draft.phoneText);
@@ -148,14 +147,7 @@ const PatientStep = () => {
         )}
       </ScrollView>
 
-      <View
-        style={{
-          paddingHorizontal: space.lg,
-          paddingTop: space.md,
-          paddingBottom: insets.bottom + space.xl,
-          gap: space.sm,
-        }}
-      >
+      <BottomBar>
         {hint !== null && (
           <Text variant="caption" color="textMuted" style={{ textAlign: 'center' }}>
             {hint}
@@ -167,7 +159,7 @@ const PatientStep = () => {
           disabled={!ready}
           onPress={() => router.push({ pathname: '/book/[day]/services', params: { day: draft.day } })}
         />
-      </View>
+      </BottomBar>
     </KeyboardAvoidingView>
   );
 };

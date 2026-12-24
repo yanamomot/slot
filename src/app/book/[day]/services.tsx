@@ -1,6 +1,5 @@
 import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BOOKING_STEPS } from '@/config';
 import { useBookingDraft } from '@/features/booking/draft';
@@ -8,6 +7,7 @@ import { ServicePicker } from '@/features/booking/ServicePicker';
 import { countProcedures } from '@/format/plural';
 import { joinWithDots } from '@/format/text';
 import { useTheme } from '@/theme/theme';
+import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { StepProgress } from '@/ui/StepProgress';
@@ -17,7 +17,6 @@ import { Text } from '@/ui/Text';
 const ServicesStep = () => {
   const { draft, toggleService } = useBookingDraft();
   const { space } = useTheme();
-  const insets = useSafeAreaInsets();
   const count = draft.serviceIds.length;
 
   return (
@@ -34,14 +33,14 @@ const ServicesStep = () => {
         </Text>
         <ServicePicker selectedIds={draft.serviceIds} onPress={toggleService} mode="several" />
       </ScrollView>
-      <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: insets.bottom + space.xl }}>
+      <BottomBar>
         <Button
           label={count > 0 ? joinWithDots('Далі — час', countProcedures(count)) : 'Далі — час'}
           size="large"
           disabled={count === 0}
           onPress={() => router.push({ pathname: '/book/[day]/time', params: { day: draft.day } })}
         />
-      </View>
+      </BottomBar>
     </View>
   );
 };

@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { UNDO_TOAST_SEC } from '@/config';
 import { useData } from '@/data/store';
 import { FreeTimes } from '@/features/booking/FreeTimes';
+import { NoFreeTimeCard } from '@/features/booking/NoFreeTimeCard';
 import { ServicePicker } from '@/features/booking/ServicePicker';
 import { MonthCalendar } from '@/features/day/MonthCalendar';
 import { WeekStrip } from '@/features/day/WeekStrip';
@@ -16,6 +17,7 @@ import { phoneProblemText } from '@/format/phone';
 import { useTheme, useThemePreference, type ThemePreference } from '@/theme/theme';
 import type { ColorToken, RoomColorKey } from '@/theme/tokens';
 import { Banner } from '@/ui/Banner';
+import { BottomBar } from '@/ui/BottomBar';
 import { BottomSheet } from '@/ui/BottomSheet';
 import { Button, type ButtonVariant } from '@/ui/Button';
 import { ButtonRow } from '@/ui/ButtonRow';
@@ -293,6 +295,15 @@ const UiKitScreen = () => {
         </ButtonRow>
       </Section>
 
+      <Section title="BottomBar">
+        <View style={{ backgroundColor: colors.bg }}>
+          <BottomBar gap="md">
+            <Button label="Готово" size="large" onPress={noop} />
+            <Button label="Записати ще когось" variant="secondary" size="large" onPress={noop} />
+          </BottomBar>
+        </View>
+      </Section>
+
       <Section title="IconButton">
         <View style={{ flexDirection: 'row', gap: space.lg }}>
           <IconButton icon={Phone} accessibilityLabel="soft" onPress={noop} />
@@ -453,6 +464,11 @@ const UiKitScreen = () => {
 
       <Section title="FreeTimes (Grid)">
         <FreeTimes day={today} times={KIT_TIMES} selected={kitTime} onPick={setKitTime} />
+      </Section>
+
+      <Section title="NoFreeTimeCard">
+        <NoFreeTimeCard day={today} roomName="Ендоскопія" closed={false} />
+        <NoFreeTimeCard day={today} roomName="Ендоскопія" closed />
       </Section>
 
       <Section title="UndoToast">

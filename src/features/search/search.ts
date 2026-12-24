@@ -1,7 +1,9 @@
 import { SEARCH_MIN_DIGITS, SEARCH_PAST_VISITS } from '@/config';
 import type { Appointment, Patient, Room, Service } from '@/data/types';
-import { endOf } from '@/features/booking/person';
+import { lookup } from '@/data/lookup';
+import { endOf, startOf } from '@/data/visit';
 import { dayKeyOf, type DayKey } from '@/format/date';
+import { onlyDigits } from '@/format/text';
 
 // Search (8.1, 8.3): people by a part of the name or of the number, each with their visits.
 
@@ -34,7 +36,6 @@ type SearchData = {
 
 const APOSTROPHES = /[’ʼ'`]/g;
 const normalize = (text: string): string => text.toLocaleLowerCase('uk').replace(APOSTROPHES, '’');
-const onlyDigits = (text: string): string => text.replace(/\D/g, '');
 
 /** Reads what she typed: a name if it has a letter, otherwise a number once it has enough digits. */
 export const parseQuery = (text: string): SearchQuery => {
@@ -58,20 +59,10 @@ const matches = (patient: Patient, query: Exclude<SearchQuery, { kind: 'none' }>
   return query.words.every((word) => nameWords.some((nameWord) => nameWord.startsWith(word)));
 };
 
-const lookup = <T extends { id: string }>(items: readonly T[], id: string, what: string): T => {
-  const item = items.find((candidate) => candidate.id === id);
-  if (!item) {
-    throw new Error(`No ${what} ${id}`);
-  }
-  return item;
-};
-
 /** Every visit to come and the latest past ones, the latest first (8.1). */
-const visitsOf = (data: SearchData, patientId: string): SearchVisit[] => {
+const visitsOf = (data: SearchData, appointments: readonly Appointment[]): SearchVisit[] => {
   const nowMs = new Date(data.now).getTime();
-  const own = data.appointments
-    .filter((item) => item.patientId === patientId)
-    .sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime());
+  const own = [...appointments].sort((a, b) => startOf(b) - startOf(a));
   const coming = own.filter((item) => endOf(item) > nowMs);
   const past = own.filter((item) => endOf(item) <= nowMs).slice(0, SEARCH_PAST_VISITS);
   return [...coming, ...past].map((appointment) => ({
@@ -89,8 +80,13 @@ export const searchPatients = (data: SearchData, query: SearchQuery): SearchResu
   if (query.kind === 'none') return [];
   const bySurname = (patient: Patient): number =>
     query.kind === 'name' && normalize(patient.name).startsWith(query.words[0] ?? '') ? 0 : 1;
-  return data.patients
-    .filter((patient) => matches(patient, query))
+  const found = data.patients.filter((patient) => matches(patient, query));
+  // The visits of the people found, gathered in one pass over the appointments.
+  const visitsByPatient = new Map<string, Appointment[]>(found.map((patient) => [patient.id, []]));
+  for (const appointment of data.appointments) {
+    visitsByPatient.get(appointment.patientId)?.push(appointment);
+  }
+  return found
     .sort((a, b) => bySurname(a) - bySurname(b) || a.name.localeCompare(b.name, 'uk'))
-    .map((patient) => ({ patient, visits: visitsOf(data, patient.id) }));
+    .map((patient) => ({ patient, visits: visitsOf(data, visitsByPatient.get(patient.id) ?? []) }));
 };

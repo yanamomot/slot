@@ -2,21 +2,22 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeftRight } from 'lucide-react-native';
 import { useRef } from 'react';
 import { ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MOVE_STEPS } from '@/config';
 import { useData } from '@/data/store';
 import { FreeTimes } from '@/features/booking/FreeTimes';
+import { NoFreeTimeCard } from '@/features/booking/NoFreeTimeCard';
 import { hoursOf } from '@/features/booking/slots';
 import { SuggestionCard } from '@/features/booking/SuggestionCard';
 import { timeStepView } from '@/features/booking/timeStep';
 import { visitRow } from '@/features/day/dayView';
 import { WeekStrip } from '@/features/day/WeekStrip';
 import { useMoveDraft } from '@/features/move/draft';
-import { dayKeyOf, formatAt, formatDayAccusative, formatShortDate, formatTime, isoAt } from '@/format/date';
+import { dayKeyOf, formatAt, formatShortDate, formatTime, isoAt } from '@/format/date';
 import { formatPrice } from '@/format/money';
 import { joinWithDots, NBSP, shortNameOf, surnameOf } from '@/format/text';
 import { useTheme } from '@/theme/theme';
+import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { ScreenHeader } from '@/ui/ScreenHeader';
@@ -29,7 +30,6 @@ const MoveTime = () => {
   const data = useData();
   const { draft, browse, pick } = useMoveDraft();
   const { space } = useTheme();
-  const insets = useSafeAreaInsets();
   // A second tap on "Перенести" before the day opens must not move the visit twice (specification).
   const moving = useRef(false);
 
@@ -89,16 +89,7 @@ const MoveTime = () => {
         />
         {full ? (
           <>
-            <Card style={{ padding: space.lg, gap: space.sm, alignItems: 'center' }}>
-              <Text variant="emphasis" weight="bold" style={{ textAlign: 'center' }}>
-                У {formatDayAccusative(day)}, вільного часу немає
-              </Text>
-              <Text variant="caption" color="textMuted" style={{ textAlign: 'center' }}>
-                {hoursOf(data, service.roomId, day)
-                  ? `${room.name}: цього дня все зайнято`
-                  : 'Цього дня кабінет не працює'}
-              </Text>
-            </Card>
+            <NoFreeTimeCard day={day} roomName={room.name} closed={!hoursOf(data, service.roomId, day)} />
             {view.kind === 'times' && view.suggestion && (
               <SuggestionCard
                 label="Найближче вільне"
@@ -124,14 +115,7 @@ const MoveTime = () => {
         )}
       </ScrollView>
       {!full && (
-        <View
-          style={{
-            gap: space.sm,
-            paddingHorizontal: space.lg,
-            paddingTop: space.md,
-            paddingBottom: insets.bottom + space.xl,
-          }}
-        >
+        <BottomBar>
           {chosen && (
             <Text style={{ textAlign: 'center' }}>
               Стане: <Text weight="bold">{joinWithDots(formatShortDate(chosen.day), chosen.time)}</Text>
@@ -139,7 +123,7 @@ const MoveTime = () => {
             </Text>
           )}
           <Button label="Перенести" icon={ArrowLeftRight} size="large" disabled={!chosen || unchanged} onPress={move} />
-        </View>
+        </BottomBar>
       )}
     </View>
   );

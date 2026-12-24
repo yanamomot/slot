@@ -2,7 +2,6 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { WHEEL_STEP_MIN } from '@/config';
 import { useData } from '@/data/store';
@@ -14,6 +13,7 @@ import { formatMinutes, formatShortDate, formatTime, MINUTES_PER_HOUR, momentOf 
 import { joinWithDots, lowerFirst, surnameOf } from '@/format/text';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
+import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { ScreenHeader } from '@/ui/ScreenHeader';
@@ -34,7 +34,6 @@ const ManualTime = () => {
   const { draft } = useBookingDraft();
   const takeTime = useTakeTime();
   const { colors, size, radius, space } = useTheme();
-  const insets = useSafeAreaInsets();
   // at: the time chosen on the step-3 screen for this day, if any.
   const { index: indexParam, at } = useLocalSearchParams<{ index?: string; at?: string }>();
   const index = Number(indexParam ?? '0');
@@ -145,14 +144,7 @@ const ManualTime = () => {
           </Banner>
         )}
       </ScrollView>
-      <View
-        style={{
-          gap: space.md,
-          paddingHorizontal: space.lg,
-          paddingTop: space.sm,
-          paddingBottom: insets.bottom + space.xl,
-        }}
-      >
+      <BottomBar gap="md">
         <Button
           label={`Записати на ${start}`}
           icon={Check}
@@ -161,7 +153,7 @@ const ManualTime = () => {
           onPress={() => takeTime(index, { day, time: start }, 'replace')}
         />
         <Button label="Вибрати інший час" variant="outline" onPress={() => router.back()} />
-      </View>
+      </BottomBar>
     </View>
   );
 };

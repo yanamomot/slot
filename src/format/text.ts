@@ -16,6 +16,9 @@ export const lowerFirst = (text: string): string => {
     : text;
 };
 
+/** The digits of a text, whatever stands between them. */
+export const onlyDigits = (text: string): string => text.replace(/\D/g, '');
+
 /** "Бондар" of "Бондар Оксана Іванівна": how a short message names a person (5.5, 6.2, 4.2). */
 export const surnameOf = (name: string): string => name.trim().split(' ')[0] ?? '';
 

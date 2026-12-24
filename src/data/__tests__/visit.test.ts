@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { DEMO_NOW, appointments } from '../demo';
 import type { Appointment } from '../types';
-import { canChange } from '../visit';
+import { appointmentsOfDay, canChange } from '../visit';
 
 const visit = (id: string): Appointment => {
   const found = appointments.find((item) => item.id === id);
@@ -28,5 +28,25 @@ describe('canChange (5.1)', () => {
 
   it('allows moving a no-show of today', () => {
     expect(canChange(visit('apt-2'), DEMO_NOW)).toBe(true);
+  });
+});
+
+describe('appointmentsOfDay', () => {
+  const at = (id: string, startsAt: string): Appointment => ({ ...visit('apt-4'), id, startsAt });
+
+  it('keeps the visits that start on the day in the clinic time zone, midnight included', () => {
+    const list = [
+      at('before', '2026-12-14T23:59:00+02:00'),
+      at('midnight', '2026-12-15T00:00:00+02:00'),
+      at('utc-evening', '2026-12-15T22:30:00Z'),
+      at('next', '2026-12-16T00:00:00+02:00'),
+    ];
+    expect(appointmentsOfDay(list, '2026-12-15').map(({ id }) => id)).toEqual(['midnight']);
+    expect(appointmentsOfDay(list, '2026-12-16').map(({ id }) => id)).toEqual(['utc-evening', 'next']);
+  });
+
+  it('counts a day with a clock change by its real length', () => {
+    const list = [at('late', '2027-03-28T23:30:00+03:00'), at('after', '2027-03-29T00:00:00+03:00')];
+    expect(appointmentsOfDay(list, '2027-03-28').map(({ id }) => id)).toEqual(['late']);
   });
 });

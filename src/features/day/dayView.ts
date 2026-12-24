@@ -1,4 +1,6 @@
+import { lookup } from '@/data/lookup';
 import type { Appointment, ClockTime, DailyBreak, Patient, Room, Service, WorkingHours } from '@/data/types';
+import { appointmentsOfDay, endOf, startOf } from '@/data/visit';
 import {
   addDaysToKey,
   DAYS_PER_WEEK,
@@ -59,19 +61,6 @@ export type DayData = {
   workingHours: readonly WorkingHours[];
 };
 
-const endOf = ({ startsAt, durationMin }: Appointment): number =>
-  new Date(startsAt).getTime() + durationMin * MS_PER_MINUTE;
-
-const startOf = ({ startsAt }: Appointment): number => new Date(startsAt).getTime();
-
-const lookup = <T extends { id: string }>(items: readonly T[], id: string, what: string): T => {
-  const item = items.find((candidate) => candidate.id === id);
-  if (!item) {
-    throw new Error(`Unknown ${what} ${id}`);
-  }
-  return item;
-};
-
 type RowData = Pick<DayData, 'patients' | 'services' | 'rooms'>;
 
 const rowOf = (data: RowData, appointment: Appointment): DayRow => ({
@@ -88,8 +77,8 @@ export const visitRow = (data: RowData & Pick<DayData, 'appointments'>, appointm
 /** The active visits of a day in time order, rooms in their settings order within a minute. */
 export const rowsOfDay = (data: DayData, day: DayKey): DayRow[] => {
   const roomOrder = new Map(data.rooms.map((room, index) => [room.id, index]));
-  return data.appointments
-    .filter((appointment) => appointment.status === 'active' && dayKeyOf(appointment.startsAt) === day)
+  return appointmentsOfDay(data.appointments, day)
+    .filter((appointment) => appointment.status === 'active')
     .map((appointment) => rowOf(data, appointment))
     .sort(
       (a, b) =>

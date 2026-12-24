@@ -1,11 +1,8 @@
 import type { ActiveCall, CallKind, CallLogEntry } from '@/data/types';
-import { addDaysToKey, dayKeyOf, formatAt, formatShortDate, formatTime, MS_PER_MINUTE } from '@/format/date';
+import { addDaysToKey, dayKeyOf, formatAt, formatShortDate, formatTime, MS_PER_SECOND, SECONDS_PER_MINUTE } from '@/format/date';
 import { joinWithDots } from '@/format/text';
 
 // Texts of the call log (3.1) and of the banner over step 1 that says where the number came from.
-
-const SECONDS_PER_MINUTE = 60;
-const MS_PER_SECOND = MS_PER_MINUTE / SECONDS_PER_MINUTE;
 
 const KIND_LABEL: Record<CallKind, string> = {
   incoming: 'Вхідний',

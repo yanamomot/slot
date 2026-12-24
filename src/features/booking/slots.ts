@@ -1,8 +1,8 @@
 import { NEAREST_FREE_SEARCH_DAYS } from '@/config';
 import type { Appointment, ClockTime, Closure, DailyBreak, WorkingHours } from '@/data/types';
+import { appointmentsOfDay } from '@/data/visit';
 import {
   addDaysToKey,
-  dayKeyOf,
   formatTime,
   isoWeekdayOf,
   MINUTES_PER_HOUR,
@@ -28,7 +28,7 @@ type Span = { start: number; end: number };
 
 export type Slot = { day: DayKey; time: ClockTime };
 
-const minutesOf = (time: ClockTime): number => {
+export const minutesOf = (time: ClockTime): number => {
   const [hours = 0, minutes = 0] = time.split(':').map(Number);
   return hours * MINUTES_PER_HOUR + minutes;
 };
@@ -62,8 +62,8 @@ export const busyOf = (
   ...closuresOf(data, roomId, day).flatMap((closure) =>
     closure.kind === 'time' ? [{ start: closure.start, end: closure.end }] : [],
   ),
-  ...data.appointments
-    .filter((item) => item.roomId === roomId && item.status === 'active' && dayKeyOf(item.startsAt) === day)
+  ...appointmentsOfDay(data.appointments, day)
+    .filter((item) => item.roomId === roomId && item.status === 'active')
     .map((appointment) => {
       const start = formatTime(appointment.startsAt);
       return { start, end: addMinutesToClock(start, appointment.durationMin), appointment };

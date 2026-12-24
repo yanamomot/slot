@@ -1,5 +1,14 @@
 import type { Appointment, ClockTime, Service } from '@/data/types';
-import { addDaysToKey, dayKeyOf, formatAt, formatDayAccusative, formatTime, type DayKey } from '@/format/date';
+import { appointmentsOfDay } from '@/data/visit';
+import {
+  addDaysToKey,
+  dayKeyOf,
+  formatAt,
+  formatDayAccusative,
+  formatShortDate,
+  formatTime,
+  type DayKey,
+} from '@/format/date';
 import { lowerFirst } from '@/format/text';
 
 import { addMinutesToClock, freeTimes, nearestFree, type ClockSpan, type ScheduleData, type Slot } from './slots';
@@ -41,8 +50,7 @@ export const timeStepView = (
   if (previous && previous.slot.day === day) {
     const end = spanOf(previous).end;
     const time = free.find((candidate) => candidate >= end);
-    if (time !== undefined)
-      return { kind: 'times', free, suggestion: { kind: 'after', slot: { day, time } } };
+    if (time !== undefined) return { kind: 'times', free, suggestion: { kind: 'after', slot: { day, time } } };
   }
   // On a full day the nearest free time is looked for after it, otherwise from now on.
   const from = free.length === 0 ? addDaysToKey(day, 1) : dayKeyOf(now);
@@ -57,14 +65,8 @@ export const repeatsOf = (
   serviceId: string,
   day: DayKey,
 ): Appointment[] =>
-  appointments
-    .filter(
-      (item) =>
-        item.patientId === patientId &&
-        item.serviceId === serviceId &&
-        item.status === 'active' &&
-        dayKeyOf(item.startsAt) === day,
-    )
+  appointmentsOfDay(appointments, day)
+    .filter((item) => item.patientId === patientId && item.serviceId === serviceId && item.status === 'active')
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 
 /** "о 08:00", "о 08:00 і об 11:00", "о 08:00, о 09:00 і об 11:00" */
@@ -92,3 +94,38 @@ export const repeatWarning = (
   lead: `${patientName} вже має запис на ${day === today ? 'сьогодні' : formatDayAccusative(day)}`,
   rest: `: ${lowerFirst(service.name)} ${listTimes(visits)}. Перевірте, чи це не повтор.`,
 });
+
+/** Whether two picks are the same day and time. */
+export const sameSlot = (a: Slot | null, b: Slot | null): boolean =>
+  a !== null && b !== null && a.day === b.day && a.time === b.time;
+
+// "після першої процедури": the number, not the name, so the service name needs no case.
+const ORDINALS_GENITIVE = ['першої', 'другої', 'третьої', 'четвертої', 'п’ятої', 'шостої', 'сьомої', 'восьмої'];
+
+/** The words of the suggestion card: what it offers and when. */
+export const suggestionText = (
+  suggestion: Suggestion,
+  today: string,
+  index: number,
+): { label: string; value: string } => {
+  if (suggestion.kind === 'after') {
+    const ordinal = ORDINALS_GENITIVE[index - 1];
+    if (!ordinal) {
+      throw new Error(`No ordinal for procedure ${index}`);
+    }
+    return { label: `Найближче після ${ordinal} процедури`, value: suggestion.slot.time };
+  }
+  const { day, time } = suggestion.slot;
+  return { label: 'Найближче вільне', value: `${day === today ? 'Сьогодні' : formatShortDate(day)} ${formatAt(time)}` };
+};
+
+/** The last button of step 3: "Записати", "Записати обидві", "Записати всі". */
+export const finishLabel = (count: number): string =>
+  count === 1 ? 'Записати' : count === 2 ? 'Записати обидві' : 'Записати всі';
+
+/** The free times of the day shown, with her chosen time among them even when it is not on the grid
+ * (set by hand, 4.4). */
+export const shownTimes = (view: TimeStepView, chosen: Slot | null): ClockTime[] => {
+  if (view.kind !== 'times') return [];
+  return chosen && !view.free.includes(chosen.time) ? [...view.free, chosen.time].sort() : view.free;
+};

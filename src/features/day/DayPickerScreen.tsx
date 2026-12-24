@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { DayKey } from '@/format/date';
 import { useTheme } from '@/theme/theme';
+import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
@@ -22,7 +22,6 @@ export type DayPickerScreenProps = {
 /** "Вибрати день": a month, the hint under it and "Повернутись до сьогодні" (4.1, 5.4, 7.4). */
 export const DayPickerScreen = ({ selected, today, isClosed, pastDisabled, onPick }: DayPickerScreenProps) => {
   const { space } = useTheme();
-  const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1 }}>
       <ScreenHeader title="Вибрати день" onBack={() => router.back()} />
@@ -40,7 +39,7 @@ export const DayPickerScreen = ({ selected, today, isClosed, pastDisabled, onPic
             : 'Натисніть на день — він відкриється.\nСірим — минулі дні (лише перегляд), закреслені — вихідні'}
         </Text>
       </View>
-      <View style={{ paddingTop: space.md, paddingHorizontal: space.lg, paddingBottom: insets.bottom + space.xl }}>
+      <BottomBar>
         {/* Today is no exception: on a closed day booking and moving cannot open it. */}
         <Button
           label="Повернутись до сьогодні"
@@ -48,7 +47,7 @@ export const DayPickerScreen = ({ selected, today, isClosed, pastDisabled, onPic
           disabled={pastDisabled && isClosed(today)}
           onPress={() => onPick(today)}
         />
-      </View>
+      </BottomBar>
     </View>
   );
 };

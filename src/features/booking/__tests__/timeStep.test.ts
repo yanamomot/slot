@@ -2,8 +2,9 @@ import { describe, expect, it } from '@jest/globals';
 
 import { DEMO_NOW, appointments, closures, dailyBreaks, services, workingHours } from '@/data/demo';
 import type { Service } from '@/data/types';
+import { NBSP } from '@/format/text';
 
-import { repeatsOf, repeatWarning, timeStepView } from '../timeStep';
+import { finishLabel, repeatsOf, repeatWarning, shownTimes, suggestionText, timeStepView } from '../timeStep';
 
 const data = { appointments, dailyBreaks, workingHours, closures };
 const TODAY = '2026-12-15';
@@ -64,5 +65,28 @@ describe('step 3', () => {
     expect(repeatWarning('Коваль Ірина', gastro, '2026-12-17', TODAY, [first]).lead).toBe(
       'Коваль Ірина вже має запис на четвер, 17\u00A0грудня',
     );
+  });
+});
+
+describe('step 3 texts', () => {
+  it('names the suggestion by the procedure number, never by its name', () => {
+    expect(suggestionText({ kind: 'after', slot: { day: TODAY, time: '11:45' } }, TODAY, 1)).toEqual({
+      label: 'Найближче після першої процедури',
+      value: '11:45',
+    });
+    expect(suggestionText({ kind: 'nearest', slot: { day: TODAY, time: '11:00' } }, TODAY, 0).value).toBe(
+      `Сьогодні об${NBSP}11:00`,
+    );
+  });
+
+  it('labels the last button by how many procedures are booked', () => {
+    expect([1, 2, 3].map(finishLabel)).toEqual(['Записати', 'Записати обидві', 'Записати всі']);
+  });
+
+  it('adds a time set by hand to the free times in order', () => {
+    const view = { kind: 'times' as const, free: ['09:00', '10:00'], suggestion: null };
+    expect(shownTimes(view, { day: TODAY, time: '09:20' })).toEqual(['09:00', '09:20', '10:00']);
+    expect(shownTimes(view, { day: TODAY, time: '10:00' })).toEqual(['09:00', '10:00']);
+    expect(shownTimes({ kind: 'no_hours' }, null)).toEqual([]);
   });
 });

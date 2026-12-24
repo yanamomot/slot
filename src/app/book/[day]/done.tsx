@@ -1,17 +1,18 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { Check, Plus } from 'lucide-react-native';
-import { useEffect } from 'react';
+import { useCallback } from 'react';
 import { BackHandler, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useData } from '@/data/store';
-import { sayOnPhone } from '@/features/booking/done';
+import { doneView, sayOnPhone } from '@/features/booking/done';
 import { useBookingDraft } from '@/features/booking/draft';
-import { dayKeyOf, formatMinutes, formatShortDate, formatTime, type DayKey } from '@/format/date';
+import { formatMinutes, formatShortDate, formatTime, type DayKey } from '@/format/date';
 import { formatPrice } from '@/format/money';
 import { formatPhone } from '@/format/phone';
 import { joinWithDots } from '@/format/text';
 import { useTheme } from '@/theme/theme';
+import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { RoomChip } from '@/ui/RoomChip';
@@ -24,29 +25,24 @@ const Done = () => {
   const { colors, size, radius, space } = useTheme();
   const insets = useSafeAreaInsets();
   const booking = draft.booking;
-  const visits = data.appointments
-    .filter(({ id }) => booking?.appointmentIds.includes(id))
-    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-  const firstDay: DayKey = visits[0] ? dayKeyOf(visits[0].startsAt) : draft.day;
+  const view = booking && doneView(data, booking);
+  const firstDay: DayKey = view?.days[0]?.day ?? draft.day;
 
   // The way back from here is the calendar, not the steps of the booking (specification, 50+).
-  const toCalendar = () => router.dismissTo({ pathname: '/', params: { date: firstDay } });
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      router.dismissTo({ pathname: '/', params: { date: firstDay } });
-      return true;
-    });
-    return () => subscription.remove();
-  }, [firstDay]);
+  const toCalendar = useCallback(() => router.dismissTo({ pathname: '/', params: { date: firstDay } }), [firstDay]);
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        toCalendar();
+        return true;
+      });
+      return () => subscription.remove();
+    }, [toCalendar]),
+  );
 
   // "Записати ще когось" and "Виправити" clear the booking while this screen is leaving.
-  if (!booking) return null;
-  const patient = data.patients.find(({ id }) => id === booking.patientId);
-  if (!patient) {
-    throw new Error(`No patient ${booking.patientId} for the booking`);
-  }
-  const days = [...new Set(visits.map(({ startsAt }) => dayKeyOf(startsAt)))];
-  const total = visits.reduce((sum, { priceKop }) => sum + priceKop, 0);
+  if (!booking || !view) return null;
+  const { patient, visits, days, totalKop } = view;
   const divider = <View style={{ height: space.hairline, backgroundColor: colors.border }} />;
 
   return (
@@ -81,39 +77,30 @@ const Done = () => {
           Пацієнт з’явився в календарі. Можна сказати по телефону: «{sayOnPhone(visits)}».
         </Text>
         <Card style={{ alignSelf: 'stretch', padding: space.lg, gap: space.md }}>
-          {days.map((day, index) => (
+          {days.map(({ day, visits: ofDay }, index) => (
             <View key={day} style={{ gap: space.md }}>
               <Text variant="title">{formatShortDate(day)}</Text>
               {index === 0 && (
                 <Text variant="emphasis">{joinWithDots(patient.name, formatPhone(patient.phoneE164))}</Text>
               )}
               {divider}
-              {visits
-                .filter(({ startsAt }) => dayKeyOf(startsAt) === day)
-                .map((visit) => {
-                  const service = data.services.find(({ id }) => id === visit.serviceId);
-                  const room = data.rooms.find(({ id }) => id === visit.roomId);
-                  if (!service || !room) {
-                    throw new Error(`Visit ${visit.id} has no service or room`);
-                  }
-                  return (
-                    // The chip follows the time and moves under it when the line is too short.
-                    <View key={visit.id} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md }}>
-                      <View
-                        style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}
-                      >
-                        <Text variant="title" style={{ fontVariant: ['tabular-nums'] }}>
-                          {formatTime(visit.startsAt)}
-                        </Text>
-                        <RoomChip
-                          label={joinWithDots(service.name, formatMinutes(visit.durationMin))}
-                          color={room.color}
-                        />
-                      </View>
-                      <Text weight="bold">{formatPrice(visit.priceKop)}</Text>
-                    </View>
-                  );
-                })}
+              {ofDay.map(({ appointment, service, room }) => (
+                // The chip follows the time and moves under it when the line is too short.
+                <View key={appointment.id} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md }}>
+                  <View
+                    style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}
+                  >
+                    <Text variant="title" style={{ fontVariant: ['tabular-nums'] }}>
+                      {formatTime(appointment.startsAt)}
+                    </Text>
+                    <RoomChip
+                      label={joinWithDots(service.name, formatMinutes(appointment.durationMin))}
+                      color={room.color}
+                    />
+                  </View>
+                  <Text weight="bold">{formatPrice(appointment.priceKop)}</Text>
+                </View>
+              ))}
             </View>
           ))}
           {divider}
@@ -122,19 +109,12 @@ const Done = () => {
               Разом
             </Text>
             <Text variant="emphasis" weight="bold">
-              {formatPrice(total)}
+              {formatPrice(totalKop)}
             </Text>
           </View>
         </Card>
       </ScrollView>
-      <View
-        style={{
-          gap: space.md,
-          paddingHorizontal: space.lg,
-          paddingTop: space.md,
-          paddingBottom: insets.bottom + space.xl,
-        }}
-      >
+      <BottomBar gap="md">
         <Button label="Готово" size="large" onPress={toCalendar} />
         <Button
           label="Записати ще когось"
@@ -155,7 +135,7 @@ const Done = () => {
             saved(null);
           }}
         />
-      </View>
+      </BottomBar>
     </View>
   );
 };

@@ -1,10 +1,10 @@
-import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 
 import { DataProvider } from '@/data/store';
 import { ThemeProvider, useTheme } from '@/theme/theme';
+import { ScreenStack } from '@/ui/ScreenStack';
 
 const ThemedStack = () => {
   const { scheme, colors } = useTheme();
@@ -19,7 +19,7 @@ const ThemedStack = () => {
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
+      <ScreenStack />
     </>
   );
 };
