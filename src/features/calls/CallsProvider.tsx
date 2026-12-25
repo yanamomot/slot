@@ -1,4 +1,12 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from 'react';
 import { AppState, Linking, PermissionsAndroid } from 'react-native';
 
 import { CALL_END_CHECK_MS, CALL_LOG_DAYS } from '@/config';
@@ -9,7 +17,7 @@ import { MS_PER_MINUTE, MINUTES_PER_HOUR, HOURS_PER_DAY, clinicIso, dayKeyOf } f
 import { checkPhone } from '@/format/phone';
 
 import PhoneCalls from '../../../modules/phone-calls/src/PhoneCallsModule';
-import type { NativePickedPhone } from '../../../modules/phone-calls/src/PhoneCalls.types';
+import type { NativeCurrentCall, NativePickedPhone } from '../../../modules/phone-calls/src/PhoneCalls.types';
 
 import { callLogEntries } from './callLog';
 
@@ -43,7 +51,7 @@ const CallsContext = createContext<CallsValue | null>(null);
 const CALL_LOG = PermissionsAndroid.PERMISSIONS.READ_CALL_LOG;
 const CALL_LOG_SPAN_MS = CALL_LOG_DAYS * HOURS_PER_DAY * MINUTES_PER_HOUR * MS_PER_MINUTE;
 
-const fromNative = (call: { phone: string; startedAtMs: number } | null): ActiveCall | null => {
+const fromNative = (call: NativeCurrentCall | null): ActiveCall | null => {
   if (call === null) return null;
   const checked = checkPhone(call.phone);
   return checked.ok ? { phoneE164: checked.e164, startedAt: clinicIso(new Date(call.startedAtMs)) } : null;
@@ -57,23 +65,55 @@ type Snapshot = {
   recentCalls: readonly CallLogEntry[];
   callLogAccess: Access;
   callerIdOn: boolean;
+  /** The call the phone reported, as it reported it: kept even when its number cannot be shown, so the
+   * check below goes on while any call is on the line. */
+  lineKey: string | null;
 };
 
-const NOTHING: Snapshot = { activeCall: null, recentCalls: [], callLogAccess: 'denied', callerIdOn: false };
+const NOTHING: Snapshot = {
+  activeCall: null,
+  recentCalls: [],
+  callLogAccess: 'denied',
+  callerIdOn: false,
+  lineKey: null,
+};
 
-const readCalls = async (): Promise<Snapshot> => {
+const lineKeyOf = (call: NativeCurrentCall | null): string | null =>
+  call ? `${call.phone} ${call.startedAtMs}` : null;
+
+/** The log is read on its own: a log the phone fails to give keeps the last list, while the call on the
+ * line and caller ID still update. */
+const readRecent = async (granted: boolean): Promise<readonly CallLogEntry[] | null> => {
+  if (!granted) return [];
+  try {
+    return callLogEntries(await PhoneCalls.readCallLog(Date.now() - CALL_LOG_SPAN_MS));
+  } catch (error) {
+    console.error('Could not read the call log; the last list stays', error);
+    return null;
+  }
+};
+
+/** What one reading gives: `recentCalls` is null when the log could not be read this time. */
+type Reading = Omit<Snapshot, 'recentCalls'> & { recentCalls: readonly CallLogEntry[] | null };
+
+const readCalls = async (): Promise<Reading> => {
   const granted = await PermissionsAndroid.check(CALL_LOG);
+  const line = PhoneCalls.currentCall();
   return {
-    activeCall: fromNative(PhoneCalls.currentCall()),
+    activeCall: fromNative(line),
+    lineKey: lineKeyOf(line),
     callerIdOn: PhoneCalls.hasScreeningRole(),
     callLogAccess: granted ? 'granted' : 'denied',
-    recentCalls: granted ? callLogEntries(await PhoneCalls.readCallLog(Date.now() - CALL_LOG_SPAN_MS)) : [],
+    recentCalls: await readRecent(granted),
   };
 };
 
 /** Reads the calls again and shows them; a failure only leaves the last ones on screen. */
-const refresh = (show: (snapshot: Snapshot) => void) => {
-  readCalls().then(show, (error: unknown) => console.error('Could not read the phone calls', error));
+const refresh = (setSnapshot: Dispatch<SetStateAction<Snapshot>>) => {
+  readCalls().then(
+    (reading) => setSnapshot((last) => ({ ...reading, recentCalls: reading.recentCalls ?? last.recentCalls })),
+    (error: unknown) => console.error('Could not read the phone calls', error),
+  );
 };
 
 export const CallsProvider = ({ children }: { children: ReactNode }) => {
@@ -95,15 +135,21 @@ export const CallsProvider = ({ children }: { children: ReactNode }) => {
     };
   }, []);
 
-  // A call on the line ends without telling the app: check until it is gone, then read the log again.
-  const onLine = snapshot.activeCall !== null;
+  // A call on the line ends without telling the app: check until it is gone or another one is on the line
+  // (a waiting call that gave up leaves the first), then read again.
+  const { lineKey, ...onScreen } = snapshot;
   useEffect(() => {
-    if (!onLine) return;
+    if (lineKey === null) return;
     const timer = setInterval(() => {
-      if (PhoneCalls.currentCall() === null) refresh(setSnapshot);
+      try {
+        if (lineKeyOf(PhoneCalls.currentCall()) !== lineKey) refresh(setSnapshot);
+      } catch (error) {
+        // A throw in a timer would close the app; the check simply runs again on the next tick.
+        console.error('Could not check the call on the line', error);
+      }
     }, CALL_END_CHECK_MS);
     return () => clearInterval(timer);
-  }, [onLine]);
+  }, [lineKey]);
 
   const demo = __DEV__ && pinned !== null ? demoCallsOn(dayKeyOf(now)) : null;
 
@@ -115,7 +161,7 @@ export const CallsProvider = ({ children }: { children: ReactNode }) => {
           callLogAccess: 'granted',
           callerIdOn: true,
         }
-      : snapshot),
+      : onScreen),
     allowCallLog: async () => {
       const answer = await PermissionsAndroid.request(CALL_LOG);
       if (answer === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN) await Linking.openSettings();

@@ -81,9 +81,10 @@ export const conflictsOf = (before: ClinicState, after: ClinicState, now: string
 const movedTo = (appointment: Appointment, slot: Slot): Appointment => ({
   ...appointment,
   startsAt: isoAt(slot.day, slot.time),
-  // The old confirmation and attendance were about the old time.
+  // The old confirmation, its time and the attendance were about the old time.
   attended: null,
   reminder: null,
+  reminderAt: null,
 });
 
 const without = (state: ClinicState, ids: ReadonlySet<string>): ClinicState => ({

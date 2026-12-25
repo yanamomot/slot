@@ -93,15 +93,18 @@ describe('proposeResolutions and withResolutions', () => {
     expect(proposeResolutions(noHours, [a], NOW)).toEqual([{ appointmentId: 'a', action: { kind: 'cancel' } }]);
   });
 
-  it('saves a move with the old call and mark cleared, and a cancel as cancelled', () => {
-    const a = visit('a', `${WEDNESDAY}T09:00:00+02:00`, { reminder: 'confirmed' });
+  it('saves a move with the old call, its time and the mark cleared, and a cancel as cancelled', () => {
+    const a = visit('a', `${WEDNESDAY}T09:00:00+02:00`, {
+      reminder: 'confirmed',
+      reminderAt: `${WEDNESDAY}T08:00:00+02:00`,
+    });
     const b = visit('b', `${WEDNESDAY}T10:00:00+02:00`);
     const saved = withResolutions(state([a, b]), [
       { appointmentId: 'a', action: { kind: 'move', slot: { day: THURSDAY, time: '08:00' } } },
       { appointmentId: 'b', action: { kind: 'cancel' } },
     ]);
     expect(saved.appointments).toEqual([
-      { ...a, startsAt: `${THURSDAY}T08:00:00+02:00`, reminder: null, attended: null },
+      { ...a, startsAt: `${THURSDAY}T08:00:00+02:00`, reminder: null, reminderAt: null, attended: null },
       { ...b, status: 'cancelled' },
     ]);
   });

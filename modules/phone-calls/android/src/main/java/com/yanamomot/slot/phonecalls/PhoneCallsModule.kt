@@ -3,6 +3,7 @@ package com.yanamomot.slot.phonecalls
 import android.Manifest
 import android.app.Activity
 import android.app.role.RoleManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -23,7 +24,12 @@ class NoCallLogAccessException : CodedException("ERR_NO_CALL_LOG_ACCESS", "The c
 
 class NoActivityException : CodedException("ERR_NO_ACTIVITY", "No activity to ask for the call screening role", null)
 
-/** The phone's own call log (3.1) and the number of the call in progress (2.2). Nothing here is stored. */
+class CallLogUnreadableException : CodedException("ERR_CALL_LOG_UNREADABLE", "The call log could not be read", null)
+
+class NoScreenException(error: ActivityNotFoundException) :
+  CodedException("ERR_NO_SCREEN", "The phone has no screen for this request", error)
+
+/** The phone's own call log (3.1) and the number of the call in progress (2.2), kept until the call is over. */
 class PhoneCallsModule : Module() {
   private val context: Context
     get() = appContext.reactContext ?: throw IllegalStateException("No React context")
@@ -42,6 +48,8 @@ class PhoneCallsModule : Module() {
 
     OnStartObserving(CALL_EVENT) { CurrentCall.listen(onCall) }
     OnStopObserving(CALL_EVENT) { CurrentCall.stopListening(onCall) }
+    // CurrentCall outlives the module, so a reload of the app must not leave this listener behind.
+    OnDestroy { CurrentCall.stopListening(onCall) }
 
     /** The calls since a moment, newest first. Rejects without the call log permission. */
     AsyncFunction("readCallLog") { sinceMs: Double ->
@@ -49,13 +57,14 @@ class PhoneCallsModule : Module() {
         throw NoCallLogAccessException()
       }
       val rows = mutableListOf<Map<String, Any?>>()
-      context.contentResolver.query(
+      val cursor = context.contentResolver.query(
         CallLog.Calls.CONTENT_URI,
         arrayOf(CallLog.Calls._ID, CallLog.Calls.NUMBER, CallLog.Calls.TYPE, CallLog.Calls.DATE, CallLog.Calls.CACHED_NAME),
         "${CallLog.Calls.DATE} >= ?",
         arrayOf(sinceMs.toLong().toString()),
         "${CallLog.Calls.DATE} DESC"
-      )?.use { cursor ->
+      ) ?: throw CallLogUnreadableException()
+      cursor.use {
         while (cursor.moveToNext()) {
           rows.add(
             mapOf(
@@ -96,8 +105,13 @@ class PhoneCallsModule : Module() {
       }
       val activity = appContext.currentActivity ?: throw NoActivityException()
       rolePromise?.resolve(false)
-      rolePromise = promise
-      activity.startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING), ROLE_REQUEST_CODE)
+      try {
+        activity.startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING), ROLE_REQUEST_CODE)
+        rolePromise = promise
+      } catch (error: ActivityNotFoundException) {
+        rolePromise = null
+        promise.reject(NoScreenException(error))
+      }
     }
 
     /** Android's own list of phone numbers from the contacts; resolves with the picked one, or null when
@@ -105,8 +119,13 @@ class PhoneCallsModule : Module() {
     AsyncFunction("pickContactPhone") { promise: Promise ->
       val activity = appContext.currentActivity ?: throw NoActivityException()
       pickPromise?.resolve(null)
-      pickPromise = promise
-      activity.startActivityForResult(Intent(Intent.ACTION_PICK, Phone.CONTENT_URI), PICK_REQUEST_CODE)
+      try {
+        activity.startActivityForResult(Intent(Intent.ACTION_PICK, Phone.CONTENT_URI), PICK_REQUEST_CODE)
+        pickPromise = promise
+      } catch (error: ActivityNotFoundException) {
+        pickPromise = null
+        promise.reject(NoScreenException(error))
+      }
     }
 
     OnActivityResult { _, payload ->
@@ -123,13 +142,18 @@ class PhoneCallsModule : Module() {
             promise.resolve(null)
             return@OnActivityResult
           }
-          context.contentResolver.query(uri, arrayOf(Phone.NUMBER, Phone.DISPLAY_NAME), null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) {
-              promise.resolve(mapOf("phone" to cursor.getString(0), "name" to cursor.getString(1)))
+          // The promise is taken already, so every way out of here must settle it.
+          val picked =
+            try {
+              context.contentResolver.query(uri, arrayOf(Phone.NUMBER, Phone.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) mapOf("phone" to cursor.getString(0), "name" to cursor.getString(1)) else null
+              }
+            } catch (error: RuntimeException) {
+              promise.reject(CodedException("ERR_PICKED_PHONE_UNREADABLE", "The picked contact phone could not be read", error))
               return@OnActivityResult
             }
-          }
-          promise.reject(CodedException("ERR_PICKED_PHONE_UNREADABLE", "The picked contact phone could not be read", null))
+          if (picked != null) promise.resolve(picked)
+          else promise.reject(CodedException("ERR_PICKED_PHONE_UNREADABLE", "The picked contact phone could not be read", null))
         }
       }
     }
