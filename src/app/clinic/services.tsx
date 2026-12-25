@@ -1,12 +1,15 @@
 import { Plus } from 'lucide-react-native';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useRef } from 'react';
+import { Pressable, ScrollView, View, type ViewInstance } from 'react-native';
 
 import { useData } from '@/data/store';
+import { useHint } from '@/features/hints/useHint';
 import { hoursSummary } from '@/features/settings/hoursText';
 import { ServiceRow } from '@/features/settings/ServiceRow';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
+import { Hint } from '@/ui/Hint';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
 
@@ -16,6 +19,12 @@ const ServicesScreen = () => {
   const router = useGuardedRouter();
   const data = useData();
   const { colors, size, space } = useTheme();
+  // The hint points at the first procedure, whose row is what «Змінити» opens (14.3).
+  const firstService = data.rooms
+    .map((room) => data.services.find(({ roomId }) => roomId === room.id))
+    .find((service) => service !== undefined);
+  const firstServiceRef = useRef<ViewInstance>(null);
+  const hint = useHint('clinic', firstService !== undefined);
 
   return (
     <View style={{ flex: 1 }}>
@@ -55,12 +64,17 @@ const ServicesScreen = () => {
               {data.services
                 .filter(({ roomId }) => roomId === room.id)
                 .map((service) => (
-                  <ServiceRow
+                  <View
                     key={service.id}
-                    service={service}
-                    color={room.color}
-                    onPress={() => router.push({ pathname: '/clinic/service/[id]', params: { id: service.id } })}
-                  />
+                    ref={service.id === firstService?.id ? firstServiceRef : undefined}
+                    collapsable={false}
+                  >
+                    <ServiceRow
+                      service={service}
+                      color={room.color}
+                      onPress={() => router.push({ pathname: '/clinic/service/[id]', params: { id: service.id } })}
+                    />
+                  </View>
                 ))}
             </View>
           );
@@ -72,6 +86,13 @@ const ServicesScreen = () => {
           onPress={() => router.push({ pathname: '/clinic/room/[id]', params: { id: 'new' } })}
         />
       </ScrollView>
+      <Hint
+        visible={hint.visible}
+        target={firstServiceRef}
+        title="Ваші кабінети й послуги"
+        body="Натисніть «Змінити», щоб поміняти ціну чи тривалість. «+ послуга» додає нову процедуру в кабінет."
+        onDismiss={hint.dismiss}
+      />
     </View>
   );
 };

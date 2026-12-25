@@ -116,8 +116,9 @@ type DataContextValue = {
   offerUndo: (offer: Omit<UndoOffer, 'key'>) => void;
   dismissUndo: () => void;
   /** Dev only: puts the demo data back with its demo day on the clock's day (the pinned 15 December in
-   * the Maestro flows, today on a real clock), so every flow starts from the same day. */
-  resetDemo: () => Promise<boolean>;
+   * the Maestro flows, today on a real clock), so every flow starts from the same day. `empty`: no rooms,
+   * procedures or visits at all, the first start (13.1). */
+  resetDemo: (empty?: boolean) => Promise<boolean>;
   /** Sends the queue of changes to the cloud and takes the cloud's changes; the screens show them.
    * `full`: reads all of the cloud again. Rejects only on a bug, not on a failed sync. */
   syncWithCloud: (options?: SyncOptions) => Promise<SyncOutcome>;
@@ -365,9 +366,9 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
       });
     },
     dismissUndo: () => setUndoOffer(null),
-    resetDemo: async () => {
+    resetDemo: async (empty = false) => {
       if (!__DEV__) throw new Error('The demo data is put back only in a dev build');
-      const saved = await commit(() => demoDataOn(dayKeyOf(now)));
+      const saved = await commit(() => (empty ? EMPTY_DATA : demoDataOn(dayKeyOf(now))));
       if (!saved) return false;
       // An emptied test cloud gets the whole day, not only the rows that differ.
       await queueWrite(() => queueEverything(db));

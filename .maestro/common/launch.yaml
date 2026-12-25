@@ -7,10 +7,16 @@ appId: com.yanamomot.slot
 ---
 - stopApp
 - launchApp
-# The tab bar shows whatever day the real clock is on.
+# The tab bar shows whatever day the real clock is on; on a fresh install the day's one-time hint covers it.
 - extendedWaitUntil:
-    visible: 'Налаштування'
+    visible: 'Налаштування|Зрозуміло'
     timeout: 300000
+# The one-time hints (row 14) would cover the screens the flows tap.
+- openLink: slot://dev/hints?seen=1
+- extendedWaitUntil:
+    visible: 'Hints seen'
+    timeout: 30000
+- back
 - openLink: slot://dev/clock?at=demo
 - extendedWaitUntil:
     visible: 'Clock pinned'

@@ -1,0 +1,44 @@
+/** Where a target sits in the window, as `measureInWindow` gives it. */
+export type TargetRect = { x: number; y: number; width: number; height: number };
+
+export type HintPlacement = {
+  /** Below the target with the arrow on top, or above it with the arrow at the bottom. */
+  side: 'below' | 'above';
+  /** From the window's top (below) or bottom (above) to the card's edge. */
+  offset: number;
+  /** From the card's left edge to the arrow's left edge. */
+  arrowLeft: number;
+};
+
+type PlacementInput = {
+  target: TargetRect;
+  windowWidth: number;
+  windowHeight: number;
+  /** The space between the card and the window's sides. */
+  margin: number;
+  /** The space between the target and the card. */
+  gap: number;
+  /** The card's corner radius: the arrow keeps clear of the corners. */
+  radius: number;
+  arrow: number;
+};
+
+/** The card goes below a target in the top half of the window and above one in the bottom half, so it
+ * never runs off the screen with a large system font; its arrow points at the target's centre. */
+export const hintPlacement = ({
+  target,
+  windowWidth,
+  windowHeight,
+  margin,
+  gap,
+  radius,
+  arrow,
+}: PlacementInput): HintPlacement => {
+  const below = target.y + target.height / 2 <= windowHeight / 2;
+  const cardWidth = windowWidth - 2 * margin;
+  const centre = target.x + target.width / 2 - margin - arrow / 2;
+  const arrowLeft = Math.min(Math.max(centre, radius), cardWidth - radius - arrow);
+  return below
+    ? { side: 'below', offset: target.y + target.height + gap, arrowLeft }
+    : { side: 'above', offset: windowHeight - target.y + gap, arrowLeft };
+};

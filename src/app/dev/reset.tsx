@@ -1,4 +1,4 @@
-import { Redirect } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { View } from 'react-native';
 
@@ -9,12 +9,14 @@ import { Text } from '@/ui/Text';
 // Dev only: the Maestro flows open slot://dev/reset, so each one starts from the demo day
 // whatever the flow before it changed (.maestro/common/launch.yaml). The reset writes to the database
 // first, so the screen says when it is done: a flow that went on earlier would tap a screen about to change.
+// slot://dev/reset?empty=1 empties the clinic instead, for a look at the first start (13.1).
 const ResetScreen = () => {
+  const { empty } = useLocalSearchParams<{ empty?: string }>();
   const { resetDemo } = useData();
   const { colors, space } = useTheme();
   const [done, setDone] = useState(false);
   // Once per visit of the route, not again when the data it resets draws the screen anew.
-  const reset = useEffectEvent(resetDemo);
+  const reset = useEffectEvent(() => resetDemo(empty === '1'));
   useEffect(() => {
     void reset().then(setDone);
   }, []);

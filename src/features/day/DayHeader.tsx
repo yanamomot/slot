@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react-native';
-import { View } from 'react-native';
+import type { RefObject } from 'react';
+import { View, type ViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SyncLine } from '@/features/sync/SyncNotice';
@@ -23,10 +24,24 @@ export type DayHeaderProps = {
   sync: SyncState;
   isClosed: (day: DayKey) => boolean;
   onSelect: (day: DayKey) => void;
+  /** False while there is no procedure to book (13.1): "+ Записати" is grey and does nothing. */
+  canBook: boolean;
+  /** Where the one-time hint on the day points (14.1). */
+  bookRef: RefObject<ViewInstance | null>;
 };
 
 /** The top of the day screen (2.1): the week strip, the day's title and the way to book on it. */
-export const DayHeader = ({ day, today, subtitle, past, sync, isClosed, onSelect }: DayHeaderProps) => {
+export const DayHeader = ({
+  day,
+  today,
+  subtitle,
+  past,
+  sync,
+  isClosed,
+  onSelect,
+  canBook,
+  bookRef,
+}: DayHeaderProps) => {
   const router = useGuardedRouter();
   const { colors, size, radius, space } = useTheme();
   const insets = useSafeAreaInsets();
@@ -76,12 +91,16 @@ export const DayHeader = ({ day, today, subtitle, past, sync, isClosed, onSelect
           </View>
         ) : (
           // Opens step 1 of a new visit on this day.
-          <Button
-            label="Записати"
-            icon={Plus}
-            onPress={() => router.push({ pathname: '/book/[day]/patient', params: { day } })}
-            style={{ minHeight: size.controlLarge }}
-          />
+          <View ref={bookRef} collapsable={false}>
+            <Button
+              label="Записати"
+              icon={Plus}
+              disabled={!canBook}
+              disabledOn="surface"
+              onPress={() => router.push({ pathname: '/book/[day]/patient', params: { day } })}
+              style={{ minHeight: size.controlLarge }}
+            />
+          </View>
         )}
       </View>
     </View>

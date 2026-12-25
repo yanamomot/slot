@@ -18,6 +18,7 @@ export type ButtonVariant =
   | 'dangerOutline'
   | 'dangerSoft'
   | 'inverse'
+  | 'onInverse'
   | 'dashed';
 export type ButtonSize = 'regular' | 'large';
 
@@ -29,8 +30,11 @@ export type ButtonProps = {
   size?: ButtonSize;
   icon?: LucideIcon;
   accessibilityLabel?: string;
-  /** Not ready yet (a step with empty fields): white with muted text, and a tap does nothing. */
+  /** Not ready yet (a step with empty fields): muted text, and a tap does nothing. */
   disabled?: boolean;
+  /** What a disabled button stands on: white on the grey page (a step's main button), grey on a white
+   * header ("+ Записати" with no procedures yet, 13.1). */
+  disabledOn?: 'bg' | 'surface';
   /** Layout only (flex, margins); the look comes from the variant. */
   style?: StyleProp<ViewStyle>;
 };
@@ -61,10 +65,15 @@ const LOOKS: Record<ButtonVariant, Look> = {
   dangerSoft: { background: 'dangerSoft', text: 'dangerText', border: null, weight: 'bold' },
   // On the dark undo toast (5.5).
   inverse: { background: 'inverseSurface', text: 'inverseAccent', border: 'inverseAccent', weight: 'bold' },
+  // "Зрозуміло" on a dark one-time hint (14.1–14.3): white, the same teal text in both themes.
+  onInverse: { background: 'onInverse', text: 'primary', border: null, weight: 'bold' },
   // Adds a new item at the end of a list: "Новий кабінет" (9.1), "+ Новий кабінет" (9.2).
   dashed: { background: 'bg', text: 'primaryText', border: 'primaryBorder', weight: 'semibold', dashed: true },
 };
-const DISABLED_LOOK: Look = { background: 'surface', text: 'textMuted', border: null, weight: 'semibold' };
+const DISABLED_LOOKS: Record<'bg' | 'surface', Look> = {
+  bg: { background: 'surface', text: 'textMuted', border: null, weight: 'semibold' },
+  surface: { background: 'border', text: 'textMuted', border: null, weight: 'bold' },
+};
 
 /** Every text button of the app. */
 export const Button = ({
@@ -75,10 +84,11 @@ export const Button = ({
   icon: Icon,
   accessibilityLabel,
   disabled = false,
+  disabledOn = 'bg',
   style,
 }: ButtonProps) => {
   const { colors, size: sizes, radius, space } = useTheme();
-  const look = disabled ? DISABLED_LOOK : LOOKS[variant];
+  const look = disabled ? DISABLED_LOOKS[disabledOn] : LOOKS[variant];
   const large = size === 'large';
 
   return (

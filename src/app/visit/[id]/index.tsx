@@ -1,12 +1,13 @@
 import { useLocalSearchParams } from 'expo-router';
 import { ArrowLeftRight, Check, Phone } from 'lucide-react-native';
-import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { ScrollView, View, type ViewInstance } from 'react-native';
 
 import { useData } from '@/data/store';
 import { canChange } from '@/data/visit';
 import { dial } from '@/features/calls/dial';
 import { visitRow } from '@/features/day/dayView';
+import { useHint } from '@/features/hints/useHint';
 import { dayKeyOf, formatMinutes, formatShortDate, formatTime } from '@/format/date';
 import { formatPhone } from '@/format/phone';
 import { joinWithDots, surnameOf } from '@/format/text';
@@ -17,6 +18,7 @@ import { BottomSheet } from '@/ui/BottomSheet';
 import { Button } from '@/ui/Button';
 import { ButtonRow } from '@/ui/ButtonRow';
 import { Card } from '@/ui/Card';
+import { Hint } from '@/ui/Hint';
 import { NameRow } from '@/ui/NameRow';
 import { RoomChip } from '@/ui/RoomChip';
 import { ScreenHeader } from '@/ui/ScreenHeader';
@@ -32,6 +34,7 @@ const VisitCard = () => {
   const data = useData();
   const { space } = useTheme();
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const actionsRef = useRef<ViewInstance>(null);
 
   const { appointment, patient, service, room } = visitRow(data, id);
   const day = dayKeyOf(appointment.startsAt);
@@ -41,6 +44,8 @@ const VisitCard = () => {
   const started = new Date(appointment.startsAt).getTime() <= new Date(data.now).getTime();
   const attended = appointment.attended;
   const changeable = canChange(appointment, data.now);
+  // The hint speaks of «Перенести» and «Скасувати запис», so it waits for a visit that offers them.
+  const hint = useHint('visit', changeable);
 
   const cancel = async () => {
     setConfirmCancel(false);
@@ -85,18 +90,20 @@ const VisitCard = () => {
           />
           <Text>{formatPhone(patient.phoneE164)}</Text>
         </Card>
-        <ButtonRow>
-          <Button label="Подзвонити" icon={Phone} size="large" onPress={() => dial(patient.phoneE164)} />
-          {changeable && (
-            <Button
-              label="Перенести"
-              icon={ArrowLeftRight}
-              variant="primaryOutline"
-              size="large"
-              onPress={() => router.push({ pathname: '/visit/[id]/service', params: { id } })}
-            />
-          )}
-        </ButtonRow>
+        <View ref={actionsRef} collapsable={false}>
+          <ButtonRow>
+            <Button label="Подзвонити" icon={Phone} size="large" onPress={() => dial(patient.phoneE164)} />
+            {changeable && (
+              <Button
+                label="Перенести"
+                icon={ArrowLeftRight}
+                variant="primaryOutline"
+                size="large"
+                onPress={() => router.push({ pathname: '/visit/[id]/service', params: { id } })}
+              />
+            )}
+          </ButtonRow>
+        </View>
         {active && started && (
           <Card style={{ padding: space.md, gap: space.sm }}>
             <Text variant="caption" weight="semibold" color="textMuted">
@@ -132,6 +139,13 @@ const VisitCard = () => {
         <Button label="Так, скасувати" variant="danger" size="large" onPress={cancel} />
         <Button label="Ні, залишити" variant="outline" size="large" onPress={() => setConfirmCancel(false)} />
       </BottomSheet>
+      <Hint
+        visible={hint.visible}
+        target={actionsRef}
+        title="Тут усе про один запис"
+        body="«Перенести» — вибрати інший день чи час. «Скасувати запис» — внизу. «Подзвонити» відкриває набір номера."
+        onDismiss={hint.dismiss}
+      />
     </View>
   );
 };

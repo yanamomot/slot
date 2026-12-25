@@ -96,6 +96,7 @@ const GuardedStack = () => {
         <Stack.Screen name="reminders" />
         <Stack.Screen name="visit/[id]" />
         <Stack.Screen name="dev/clock" />
+        <Stack.Screen name="dev/hints" />
         <Stack.Screen name="dev/reset" />
         <Stack.Screen name="dev/restore" />
         <Stack.Screen name="dev/sync" />

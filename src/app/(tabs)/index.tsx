@@ -1,18 +1,20 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { ScrollView, View, type ViewInstance } from 'react-native';
 
 import { useData } from '@/data/store';
 import { BreakRow } from '@/features/day/BreakRow';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { DayHeader } from '@/features/day/DayHeader';
 import { EmptyDay } from '@/features/day/EmptyDay';
+import { FirstRun } from '@/features/day/FirstRun';
 import { MarkSheet } from '@/features/day/MarkSheet';
 import { PastToggle } from '@/features/day/PastToggle';
 import { PastVisitCard } from '@/features/day/PastVisitCard';
 import { TimeGroupCard } from '@/features/day/TimeGroupCard';
 import { buildDayView, isClosedDay, type DayRow, type DayView } from '@/features/day/dayView';
 import { buildRemindersView } from '@/features/reminders/remindersView';
+import { useHint } from '@/features/hints/useHint';
 import { SyncNotice } from '@/features/sync/SyncNotice';
 import { useSync } from '@/features/sync/SyncProvider';
 import { dayKeyOf, formatDuration, isDayKey, type DayKey } from '@/format/date';
@@ -22,6 +24,7 @@ import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
 import { FilterChip } from '@/ui/FilterChip';
+import { Hint } from '@/ui/Hint';
 import { Text } from '@/ui/Text';
 
 const subtitleOf = (view: DayView): string => {
@@ -51,48 +54,61 @@ const DayScreen = () => {
   const setAttended = (row: DayRow, attended: boolean) => data.setAttended(row.appointment.id, attended);
   const filters = [{ id: null, name: 'Усі' }, ...data.rooms.filter((room) => !room.hidden)];
   const hasVisits = view.past.length + view.current.length + view.upcoming.length > 0;
+  const shownRooms = new Set(filters.map(({ id }) => id));
+  const canBook = data.services.some((service) => !service.hidden && shownRooms.has(service.roomId));
+  // Nothing to book and nothing booked: the first start (13.1). Visits left after every procedure was
+  // hidden still show, under a grey "+ Записати".
+  const firstRun = !canBook && !hasVisits;
+  const bookRef = useRef<ViewInstance>(null);
+  // On a day gone by "Перегляд" stands where "+ Записати" is, so the hint waits for another day.
+  const hint = useHint('day', canBook && view.kind !== 'past');
 
   return (
     <View style={{ flex: 1 }}>
       <DayHeader
         day={day}
         today={today}
-        subtitle={subtitleOf(view)}
+        subtitle={firstRun && view.kind === 'today' ? 'Сьогодні' : subtitleOf(view)}
         past={view.kind === 'past'}
         sync={sync.state}
-        isClosed={(item) => isClosedDay(data, item)}
+        // With no room yet every day would read as closed; on the first start they are plain days (13.1).
+        isClosed={(item) => !firstRun && isClosedDay(data, item)}
         onSelect={(next) => router.setParams({ date: next })}
+        canBook={canBook}
+        bookRef={bookRef}
       />
       {sync.state.kind !== 'saved' && (
         <View style={{ paddingTop: space.lg, paddingHorizontal: space.lg }}>
           <SyncNotice state={sync.state} onSignIn={() => void signIn()} onReport={sync.sendReport} />
         </View>
       )}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: space.md,
-          paddingTop: space.lg,
-          paddingLeft: space.lg,
-        }}
-      >
-        <Text variant="caption" weight="semibold" color="textMuted">
-          Показати:
-        </Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup">
-          <View style={{ flexDirection: 'row', gap: space.sm, paddingRight: space.lg }}>
-            {filters.map((filter) => (
-              <FilterChip
-                key={filter.id ?? 'all'}
-                label={filter.name}
-                selected={filter.id === roomId}
-                onPress={() => setRoomId(filter.id)}
-              />
-            ))}
-          </View>
-        </ScrollView>
-      </View>
+      {!firstRun && (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: space.md,
+            paddingTop: space.lg,
+            paddingLeft: space.lg,
+          }}
+        >
+          <Text variant="caption" weight="semibold" color="textMuted">
+            Показати:
+          </Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup">
+            <View style={{ flexDirection: 'row', gap: space.sm, paddingRight: space.lg }}>
+              {filters.map((filter) => (
+                <FilterChip
+                  key={filter.id ?? 'all'}
+                  label={filter.name}
+                  selected={filter.id === roomId}
+                  onPress={() => setRoomId(filter.id)}
+                />
+              ))}
+            </View>
+          </ScrollView>
+        </View>
+      )}
 
       {hasVisits ? (
         <ScrollView contentContainerStyle={{ paddingVertical: space.md, paddingHorizontal: space.lg, gap: space.sm }}>
@@ -141,11 +157,27 @@ const DayScreen = () => {
             ),
           )}
         </ScrollView>
+      ) : firstRun ? (
+        // A first room comes before any procedure (10.1); with rooms already there, their list (9.1).
+        <FirstRun
+          onOpenSettings={() =>
+            filters.length > 1
+              ? router.push('/clinic/services')
+              : router.push({ pathname: '/clinic/room/[id]', params: { id: 'new' } })
+          }
+        />
       ) : (
         <EmptyDay day={day} past={view.kind === 'past'} />
       )}
 
       <MarkSheet row={markRow} onSetAttended={setAttended} onClose={() => setMarkRow(null)} />
+      <Hint
+        visible={hint.visible}
+        target={bookRef}
+        title="Щоб записати пацієнта"
+        body="Натисніть «+ Записати» вгорі праворуч. Номер того, хто дзвонить, підставиться сам."
+        onDismiss={hint.dismiss}
+      />
     </View>
   );
 };

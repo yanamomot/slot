@@ -35,6 +35,7 @@ const light = {
   successSoft: '#E3F6EC',
   successHalo: 'rgba(21,128,61,0.2)', // the ring round the "on the line" dot; decorative, no contrast
   scrim: 'rgba(28,31,30,0.55)',
+  hintScrim: 'rgba(28,31,30,0.35)', // under a one-time hint (14.1–14.3): the screen stays readable
 } as const;
 
 export type ColorToken = keyof typeof light;
@@ -70,6 +71,7 @@ const dark: Palette = {
   successSoft: '#163A28',
   successHalo: 'rgba(74,222,128,0.25)',
   scrim: 'rgba(0,0,0,0.65)',
+  hintScrim: 'rgba(0,0,0,0.42)',
 };
 
 export const palettes: Readonly<Record<ColorScheme, Palette>> = { light, dark };
@@ -145,6 +147,7 @@ export const size = {
   swatch: 40, // a colour to pick for a room (10.1); its touch area comes from hitSlop
   appMark: 64, // the app's mark above the sign-in title (1.1)
   appMarkIcon: 34, // the calendar inside it
+  hintArrow: 18, // the square turned 45° that points from a one-time hint at its button (14.1)
 } as const;
 /** Touch area of anything tappable. A smaller visible element (icon, 40 px colour dot) gets hitSlop. */
 export const minHitArea = 52;
