@@ -14,10 +14,20 @@ export type SyncOutcome =
  * phone's own changes still on their way, and a stamp from the push spares the pull reading them back.
  * `full`: the phone was away from the cloud too long, so it reads everything again (docs: data rules);
  * only after the queue went up, and the rows still queued stay as they are. */
-export const syncOnce = async (db: LocalDb, cloud: Cloud, { full = false } = {}): Promise<SyncOutcome> => {
+export type SyncOptions = {
+  full?: boolean;
+  /** The writing of a full reload, page by page (pullChanges). */
+  onApplied?: (applied: number, total: number) => void;
+};
+
+export const syncOnce = async (
+  db: LocalDb,
+  cloud: Cloud,
+  { full = false, onApplied }: SyncOptions = {},
+): Promise<SyncOutcome> => {
   const pushed = await pushOutbox(db, cloud.send);
   if (pushed.kind !== 'done') return pushed;
-  const pulled = await pullChanges(db, cloud.read, { fromScratch: full });
+  const pulled = await pullChanges(db, cloud.read, { fromScratch: full, onApplied });
   if (pulled.kind !== 'done') return pulled;
   return { kind: 'done', sent: pushed.sent, rejected: pushed.rejected, pulled: pulled.changed };
 };

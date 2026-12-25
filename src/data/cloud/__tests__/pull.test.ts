@@ -212,9 +212,17 @@ describe('pullChanges', () => {
     await db.runAsync('INSERT INTO outbox (table_name, row_id) VALUES (?, ?)', ['patients', queued]);
 
     cloud.purge('patients', PATIENT);
-    const result = await pullChanges(db, cloud.read, { fromScratch: true });
+    const applied: [number, number][] = [];
+    const result = await pullChanges(db, cloud.read, {
+      fromScratch: true,
+      onApplied: (done, total) => applied.push([done, total]),
+    });
 
     expect(result.kind).toBe('done');
+    expect(applied).toEqual([
+      [0, 1],
+      [1, 1],
+    ]);
     expect(cloud.reads.at(-1)?.afterVersion).toBe(0);
     const data = await loadAll(db);
     expect(data.patients.map(({ id }) => id)).toEqual([queued]);

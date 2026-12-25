@@ -4,12 +4,13 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { TriangleAlert } from 'lucide-react-native';
 import { useEffect, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useLocalDatabase } from '@/data/db/useLocalDatabase';
 import { DataProvider, useData } from '@/data/store';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
-import { SyncProvider } from '@/features/sync/SyncProvider';
+import { RestoreScreen } from '@/features/sync/RestoreScreen';
+import { SyncProvider, useSync } from '@/features/sync/SyncProvider';
 import { ThemeProvider, useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { BottomSheet } from '@/ui/BottomSheet';
@@ -103,6 +104,17 @@ const GuardedStack = () => {
   );
 };
 
+/** A full reload that holds the phone for long: 13.4 over whatever screen is open, which stays under it. */
+const ReloadCover = () => {
+  const { reload } = useSync();
+  if (reload === null) return null;
+  return (
+    <View style={StyleSheet.absoluteFill}>
+      <RestoreScreen restore={{ kind: 'running', progress: reload }} onRetry={() => undefined} />
+    </View>
+  );
+};
+
 const ThemedStack = () => {
   const { scheme, colors } = useTheme();
 
@@ -117,6 +129,7 @@ const ThemedStack = () => {
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <GuardedStack />
+      <ReloadCover />
       <SaveFailedSheet />
     </>
   );

@@ -82,5 +82,9 @@ export const RETENTION_CLEANUP_EVERY_MS = 24 * 60 * 60 * 1000;
  * deleted rows only 30 days, so later deletions would be missed (specification: data rules). */
 export const SYNC_FULL_RELOAD_AFTER_MS = RETENTION_TRACE_DAYS * 24 * 60 * 60 * 1000;
 
+/** A full reload that holds the phone's writes longer than this shows its progress (13.4); a shorter one
+ * passes unseen. */
+export const FULL_RELOAD_SCREEN_AFTER_MS = 1500;
+
 /** After this long without reaching the cloud, a waiting banner offers "Надіслати звіт Яні" (K2: a day). */
 export const SYNC_STUCK_REPORT_MS = 24 * 60 * 60 * 1000;

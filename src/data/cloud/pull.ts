@@ -175,7 +175,7 @@ const dropUnqueued = async (db: LocalDb, table: PullTable): Promise<number> => {
 
 /** Writes pulled rows the phone does not know yet. A row still queued for the cloud is left as it is:
  * the phone's change is newer and goes up with the next push (docs: reliability, K4). */
-const applyRows = async (db: LocalDb, { table, rows }: Pulled): Promise<number> => {
+const applyRows = async (db: LocalDb, { table, rows }: Pulled, onRow: () => void): Promise<number> => {
   const key = keyOf(table);
   const columns = columnsOf(table);
   const names = columns.map((column) => `"${column}"`).join(', ');
@@ -195,6 +195,7 @@ const applyRows = async (db: LocalDb, { table, rows }: Pulled): Promise<number> 
       columns.map((column) => row[column] ?? null),
     );
     changed += changes;
+    onRow();
   }
   return changed;
 };
@@ -205,6 +206,9 @@ export type PullOptions = {
   fromScratch?: boolean;
   /** Counts the rows read, for the progress of a restore. */
   onRows?: (count: number) => void;
+  /** How far the writing of the rows read is, a page at a time: the part of a full reload that holds the
+   * phone's other writes, shown as 13.4 when it takes long. */
+  onApplied?: (applied: number, total: number) => void;
 };
 
 /**
@@ -216,7 +220,7 @@ export type PullOptions = {
 export const pullChanges = async (
   db: LocalDb,
   read: CloudReader,
-  { fromScratch = false, onRows = () => undefined }: PullOptions = {},
+  { fromScratch = false, onRows = () => undefined, onApplied = () => undefined }: PullOptions = {},
 ): Promise<PullResult> => {
   const last = fromScratch ? 0 : ((await queueWrite(() => readLastVersion(db))) ?? 0);
   const answer = await readNewer(read, Math.max(0, last - SYNC_PULL_OVERLAP), onRows);
@@ -228,7 +232,14 @@ export const pullChanges = async (
   await queueWrite(() =>
     db.withTransactionAsync(async () => {
       if (fromScratch) for (const table of PULL_TABLES) changed += await dropUnqueued(db, table);
-      for (const pulled of answer.pulled) changed += await applyRows(db, pulled);
+      const total = answer.pulled.reduce((sum, { rows }) => sum + rows.length, 0);
+      let applied = 0;
+      onApplied(applied, total);
+      const onRow = () => {
+        applied += 1;
+        if (applied % SYNC_BATCH_ROWS === 0 || applied === total) onApplied(applied, total);
+      };
+      for (const pulled of answer.pulled) changed += await applyRows(db, pulled, onRow);
       await db.runAsync(
         'INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
         [LAST_VERSION, String(newest)],

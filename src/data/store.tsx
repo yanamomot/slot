@@ -9,7 +9,7 @@ import { commitChange, type Change } from './commit';
 import { countInCloud, readFromCloud, sendToCloud } from './cloud/client';
 import type { PullResult } from './cloud/pull';
 import { restoreFromCloud, type RestoreProgress } from './cloud/restore';
-import { syncOnce, type SyncOutcome } from './cloud/sync';
+import { syncOnce, type SyncOptions, type SyncOutcome } from './cloud/sync';
 import {
   EMPTY_DATA,
   loadAll,
@@ -117,7 +117,7 @@ type DataContextValue = {
   resetDemo: () => Promise<boolean>;
   /** Sends the queue of changes to the cloud and takes the cloud's changes; the screens show them.
    * `full`: reads all of the cloud again. Rejects only on a bug, not on a failed sync. */
-  syncWithCloud: (options?: { full: boolean }) => Promise<SyncOutcome>;
+  syncWithCloud: (options?: SyncOptions) => Promise<SyncOutcome>;
   /** Whether the phone holds the cloud's records; until then the app shows the restore (13.4, 13.11). */
   restored: boolean;
   /** Brings every record from the cloud to an empty phone. Rejects only on a bug. */

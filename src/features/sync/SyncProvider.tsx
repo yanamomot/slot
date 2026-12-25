@@ -6,11 +6,12 @@ import { createContext, useContext, useEffect, useEffectEvent, useRef, useState,
 import { AppState } from 'react-native';
 import Share from 'react-native-share';
 
-import { SYNC_AFTER_CHANGE_MS, SYNC_RETRY_DELAYS_MS } from '@/config';
+import { FULL_RELOAD_SCREEN_AFTER_MS, SYNC_AFTER_CHANGE_MS, SYNC_RETRY_DELAYS_MS } from '@/config';
 import type { RestoreProgress } from '@/data/cloud/restore';
 import { useData, type QueuedCount } from '@/data/store';
 import { useAuth } from '@/features/auth/AuthProvider';
 
+import { delayedProgress } from './delayedProgress';
 import { buildReport, REPORT_SUBJECT } from './report';
 import { createSyncRunner, needsFullReload, type SyncStatus } from './runner';
 import { syncStateOf, type SyncState } from './syncView';
@@ -41,6 +42,8 @@ type Sync = {
   restore: RestoreState | null;
   /** "Спробувати ще раз" after a failed restore. */
   retryRestore: () => void;
+  /** A full reload that holds the phone for long (13.4 over the screen it is on); null otherwise. */
+  reload: RestoreProgress | null;
 };
 
 // Yana's address for the reports, from .env.local or EAS env like every other setting of the build.
@@ -85,9 +88,17 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
   const [bug, setBug] = useState<Error | null>(null);
   if (bug) throw bug;
 
-  const sync = useEffectEvent((lastSyncedAt: number | null) =>
-    syncWithCloud({ full: needsFullReload(lastSyncedAt, Date.now()) }),
-  );
+  const [reload, setReload] = useState<RestoreProgress | null>(null);
+  const sync = useEffectEvent(async (lastSyncedAt: number | null) => {
+    if (!needsFullReload(lastSyncedAt, Date.now())) return syncWithCloud();
+    // In the background, the old records on screen; 13.4 only when the writing holds the phone long.
+    const progress = delayedProgress(FULL_RELOAD_SCREEN_AFTER_MS, setReload);
+    try {
+      return await syncWithCloud({ full: true, onApplied: progress.update });
+    } finally {
+      progress.done();
+    }
+  });
   const refreshQueued = useEffectEvent(() => {
     countQueued().then(setQueued, (error: unknown) =>
       setBug(error instanceof Error ? error : new Error('Could not count the queue', { cause: error })),
@@ -215,6 +226,7 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
       setQueued({ pending: 0, refused: 0 });
     },
     restore: restored ? null : restore,
+    reload,
     retryRestore: () => {
       setRestore(RESTORE_STARTING);
       setRestoreAttempt((count) => count + 1);
