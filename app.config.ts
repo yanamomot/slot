@@ -3,21 +3,13 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 import { palettes } from './src/theme/tokens.ts';
 
 // The clinic's name and artwork are private. They come from a git-ignored .env.local, or from EAS
-// environment variables on a build (the artwork as file variables, one per file): APP_NAME and the
-// four BRAND_* paths below. Without them the app builds with the neutral assets in ./assets.
-const BRAND_FILES = {
-  icon: process.env.BRAND_ICON,
-  adaptiveForeground: process.env.BRAND_ADAPTIVE_FOREGROUND,
-  adaptiveMonochrome: process.env.BRAND_ADAPTIVE_MONOCHROME,
-  splash: process.env.BRAND_SPLASH,
-};
-const brandCount = Object.values(BRAND_FILES).filter((path) => path !== undefined).length;
-if (brandCount !== 0 && brandCount !== Object.keys(BRAND_FILES).length) {
-  // Half a brand would ship the clinic's icon with a neutral splash, or the other way round.
-  throw new Error('Set all four BRAND_* variables or none of them');
-}
+// environment variables on a build: APP_NAME and BRANDING_DIR, a folder with icon.png,
+// adaptive-foreground.png, adaptive-monochrome.png and splash.png. The folder is ignored by git but
+// packed for EAS (.easignore). Without them the app builds with the neutral assets in ./assets.
+const brandingDir = process.env.BRANDING_DIR;
 
-const asset = (branded: string | undefined, neutralFile: string): string => branded ?? `./assets/images/${neutralFile}`;
+const asset = (brandedFile: string, neutralFile: string): string =>
+  brandingDir ? `${brandingDir}/${brandedFile}` : `./assets/images/${neutralFile}`;
 
 const projectIdOf = (config: ConfigContext['config']): string => {
   const eas: unknown = config.extra?.eas;
@@ -30,7 +22,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: process.env.APP_NAME ?? 'slot',
   slug: config.slug ?? 'slot',
-  icon: asset(BRAND_FILES.icon, 'icon.png'),
+  icon: asset('icon.png', 'icon.png'),
   // EAS Update (specification: updates). A build takes updates only while its native part is the one
   // they were made for; a native change needs a new APK. The update is fetched at launch in the
   // background and applied at the next launch.
@@ -44,8 +36,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ...config.android,
     adaptiveIcon: {
       backgroundColor: palettes.light.surface,
-      foregroundImage: asset(BRAND_FILES.adaptiveForeground, 'android-icon-foreground.png'),
-      monochromeImage: asset(BRAND_FILES.adaptiveMonochrome, 'android-icon-monochrome.png'),
+      foregroundImage: asset('adaptive-foreground.png', 'android-icon-foreground.png'),
+      monochromeImage: asset('adaptive-monochrome.png', 'android-icon-monochrome.png'),
     },
   },
   plugins: [
@@ -53,10 +45,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-splash-screen',
       {
-        image: asset(BRAND_FILES.splash, 'splash-icon.png'),
+        image: asset('splash.png', 'splash-icon.png'),
         imageWidth: 200,
         backgroundColor: palettes.light.bg,
-        dark: { image: asset(BRAND_FILES.splash, 'splash-icon.png'), backgroundColor: palettes.dark.bg },
+        dark: { image: asset('splash.png', 'splash-icon.png'), backgroundColor: palettes.dark.bg },
       },
     ],
   ],

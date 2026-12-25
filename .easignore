@@ -1,0 +1,69 @@
+# What EAS packs for a cloud build. It replaces .gitignore for EAS, so it repeats all of it except
+# /branding/: the clinic's artwork must reach the build, while git never holds it.
+# Keep it in step with .gitignore.
+
+# Internal project documents: kept locally, not published
+docs/tz/
+docs/prototype/
+docs/START.md
+docs/questions-morning.md
+
+# Run artifacts (screenshots, logs, reports)
+.research/
+.runs/
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+
+# generated native folders
+/ios
+/android
+
+
+# Not ready for the public repo yet: personal notes still to be split out.
+CLAUDE.md
+
+# The Supabase MCP server of the developer's dev project (local tooling).
+.mcp.json
+
+# Supabase CLI cache
+supabase/.temp/
+docs/decisions.md
+docs/decisions/
+
+# Native build output of local Expo modules
+modules/*/android/build/
