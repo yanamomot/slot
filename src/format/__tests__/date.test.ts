@@ -2,6 +2,8 @@ import { describe, expect, it } from '@jest/globals';
 
 import {
   addDaysToKey,
+  addDaysToMoment,
+  daysBetweenKeys,
   addMonthsToKey,
   dayKeyOf,
   formatAt,
@@ -100,5 +102,25 @@ describe('isoAt', () => {
   it('keeps the clinic offset of the day, winter and summer', () => {
     expect(isoAt('2026-12-15', '11:00')).toBe('2026-12-15T11:00:00+02:00');
     expect(isoAt('2026-07-01', '09:30')).toBe('2026-07-01T09:30:00+03:00');
+  });
+});
+
+describe('daysBetweenKeys', () => {
+  it('counts calendar days both ways, across months and summer time', () => {
+    expect(daysBetweenKeys('2026-12-15', '2026-12-25')).toBe(10);
+    expect(daysBetweenKeys('2026-12-15', '2026-12-14')).toBe(-1);
+    expect(daysBetweenKeys('2026-03-28', '2026-03-30')).toBe(2);
+  });
+});
+
+describe('addDaysToMoment', () => {
+  it('keeps the wall-clock time and seconds, with the offset of the new day', () => {
+    expect(addDaysToMoment('2026-12-15T10:13:36+02:00', 10)).toBe('2026-12-25T10:13:36+02:00');
+    expect(addDaysToMoment('2026-12-15T09:00:00+02:00', -1)).toBe('2026-12-14T09:00:00+02:00');
+    expect(addDaysToMoment('2026-03-28T09:00:00+02:00', 2)).toBe('2026-03-30T09:00:00+03:00');
+  });
+
+  it('takes a moment in UTC, as the cloud gives it', () => {
+    expect(addDaysToMoment('2026-12-15T08:00:00Z', 1)).toBe('2026-12-16T10:00:00+02:00');
   });
 });

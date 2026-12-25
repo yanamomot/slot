@@ -8,14 +8,18 @@ import type {
   ReminderMark,
   Room,
   Service,
+  Weekday,
   WorkingHours,
 } from './types';
+import { WEEKDAYS } from './types';
 import type { StoredData } from './db/repository';
+import { addDaysToKey, addDaysToMoment, dayKeyOf, daysBetweenKeys, DAYS_PER_WEEK, type DayKey } from '@/format/date';
+
 import { demoId } from './demoIds';
 
 // Test data of the prototype: the demo day Tuesday 15 December 2026 at 10:15, the past Monday
-// (screen 7.6) and the reminder calls for Wednesday (7.3). A dev build puts it into an empty local
-// database. Names and numbers are made up.
+// (screen 7.6) and the reminder calls for Wednesday (7.3). The unit tests use it as it is; a dev build
+// moves it to the day of its clock (`demoDataOn`, slot://dev/reset). Names and numbers are made up.
 
 export const DEMO_NOW = '2026-12-15T10:15:00+02:00';
 
@@ -26,23 +30,25 @@ export const rooms: readonly Room[] = [
 
 const weekdays = [1, 2, 3, 4, 5] as const;
 
-export const workingHours: readonly WorkingHours[] = [
-  ...weekdays.map((weekday) => ({
-    id: demoId(`wh-endo-${weekday}`),
-    roomId: demoId('room-endo'),
-    weekday,
-    start: '08:00',
-    end: '14:00',
-  })),
-  { id: demoId('wh-endo-6'), roomId: demoId('room-endo'), weekday: 6, start: '09:00', end: '12:00' },
-  ...weekdays.map((weekday) => ({
-    id: demoId(`wh-us-${weekday}`),
-    roomId: demoId('room-us'),
-    weekday,
-    start: '09:00',
-    end: '16:00',
-  })),
+type DemoHours = { room: 'endo' | 'us'; weekday: Weekday; start: string; end: string };
+
+const demoHours: readonly DemoHours[] = [
+  ...weekdays.map((weekday) => ({ room: 'endo' as const, weekday, start: '08:00', end: '14:00' })),
+  { room: 'endo', weekday: 6, start: '09:00', end: '12:00' },
+  ...weekdays.map((weekday) => ({ room: 'us' as const, weekday, start: '09:00', end: '16:00' })),
 ];
+
+// The id follows the room and the weekday, so the hours of one weekday keep their id when the demo moves
+// to another day (`demoDataOn`): the local database allows one row per room and weekday.
+const hoursRow = ({ room, weekday, start, end }: DemoHours): WorkingHours => ({
+  id: demoId(`wh-${room}-${weekday}`),
+  roomId: demoId(`room-${room}`),
+  weekday,
+  start,
+  end,
+});
+
+export const workingHours: readonly WorkingHours[] = demoHours.map(hoursRow);
 
 export const dailyBreaks: readonly DailyBreak[] = [
   { id: demoId('break-us'), roomId: demoId('room-us'), start: '12:30', end: '13:30' },
@@ -427,6 +433,35 @@ export const appointments: readonly Appointment[] = demoAppointments.map(appoint
 
 export const demoData: StoredData = { rooms, workingHours, dailyBreaks, closures, services, patients, appointments };
 
+const DEMO_DAY: DayKey = dayKeyOf(DEMO_NOW);
+
+/** A weekday some days later: the weekday rows turn with the days, so every visit keeps its hours. */
+const turnWeekday = (weekday: Weekday, days: number): Weekday => {
+  const turned = (((weekday - 1 + days) % DAYS_PER_WEEK) + DAYS_PER_WEEK) % DAYS_PER_WEEK;
+  return WEEKDAYS[turned] ?? weekday;
+};
+
+/** The demo with its demo day moved to `day`: every visit, reminder call and closure keeps its place
+ * relative to the demo day and its wall-clock time, and the opening hours turn with the weekdays. */
+export const demoDataOn = (day: DayKey): StoredData => {
+  const days = daysBetweenKeys(DEMO_DAY, day);
+  if (days === 0) return demoData;
+  return {
+    ...demoData,
+    workingHours: demoHours.map((item) => hoursRow({ ...item, weekday: turnWeekday(item.weekday, days) })),
+    closures: closures.map((item) =>
+      item.kind === 'days'
+        ? { ...item, from: addDaysToKey(item.from, days), to: addDaysToKey(item.to, days) }
+        : { ...item, day: addDaysToKey(item.day, days) },
+    ),
+    appointments: appointments.map((item) => ({
+      ...item,
+      startsAt: addDaysToMoment(item.startsAt, days),
+      reminderAt: item.reminderAt === null ? null : addDaysToMoment(item.reminderAt, days),
+    })),
+  };
+};
+
 // The call on the line when "+ Записати" is pressed (2.2): 01:24 into the call at the demo moment.
 export const demoActiveCall: ActiveCall = { phoneE164: '+380999110006', startedAt: '2026-12-15T10:13:36+02:00' };
 
@@ -457,3 +492,12 @@ export const recentCalls: readonly CallLogEntry[] = [
   },
   { id: 'call-6', phoneE164: '+380999110005', kind: 'missed', at: '2026-12-14T16:05:00+02:00', contactName: null },
 ];
+
+/** The demo calls moved to the day of `now`, like the records (`demoDataOn`). */
+export const demoCallsOn = (day: DayKey): { activeCall: ActiveCall; recentCalls: readonly CallLogEntry[] } => {
+  const days = daysBetweenKeys(DEMO_DAY, day);
+  return {
+    activeCall: { ...demoActiveCall, startedAt: addDaysToMoment(demoActiveCall.startedAt, days) },
+    recentCalls: recentCalls.map((entry) => ({ ...entry, at: addDaysToMoment(entry.at, days) })),
+  };
+};

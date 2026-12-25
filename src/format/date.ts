@@ -1,5 +1,14 @@
 import { TZDate, tz } from '@date-fns/tz';
-import { addDays, addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, startOfWeek } from 'date-fns';
+import {
+  addDays,
+  addMonths,
+  differenceInCalendarDays,
+  eachDayOfInterval,
+  endOfMonth,
+  endOfWeek,
+  format,
+  startOfWeek,
+} from 'date-fns';
 import { uk } from 'date-fns/locale';
 
 import { CLINIC_TIME_ZONE } from '@/config';
@@ -70,6 +79,15 @@ export const dayKeyOf = (moment: Date | string): DayKey => format(moment, 'yyyy-
 export const monthKeyOf = (key: DayKey): MonthKey => key.slice(0, 7);
 
 export const addDaysToKey = (key: DayKey, days: number): DayKey => dayKeyOf(addDays(startOfDayKey(key), days));
+
+/** How many calendar days lie from one day to another: 1 from Monday to Tuesday, -1 back. */
+export const daysBetweenKeys = (from: DayKey, to: DayKey): number =>
+  differenceInCalendarDays(startOfDayKey(to), startOfDayKey(from), { in: inClinic });
+
+/** A moment some days later (or earlier) at the same wall-clock time in the clinic's zone, also across a
+ * change of summer time. */
+export const addDaysToMoment = (moment: string, days: number): string =>
+  clinicIso(addDays(moment, days, { in: inClinic }));
 
 /** ISO weekday: 1 = Monday … 7 = Sunday. */
 export const isoWeekdayOf = (key: DayKey): number => Number(format(startOfDayKey(key), 'i'));

@@ -6,6 +6,9 @@ import type { RoomColorKey } from '@/theme/tokens';
 /** ISO weekday: 1 = Monday … 7 = Sunday. */
 export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
+/** Monday to Sunday. */
+export const WEEKDAYS: readonly Weekday[] = [1, 2, 3, 4, 5, 6, 7];
+
 /** Wall-clock time in the clinic's zone, "HH:MM". */
 export type ClockTime = string;
 

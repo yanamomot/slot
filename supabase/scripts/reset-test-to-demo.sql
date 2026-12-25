@@ -3,7 +3,8 @@
 -- `settings.project = 'test'`, which only slot-test has (set by hand, never by a migration).
 --
 -- Use: run this file on slot-test (SQL editor or MCP), then on the emulator open slot://dev/reset (the
--- demo day, every row queued) and slot://dev/sync (the queue sent).
+-- demo day moved to today by the phone's real clock, every row queued) and slot://dev/sync (the queue
+-- sent). A clock pinned by the Maestro flows (slot://dev/clock?at=demo) keeps it on 15 December instead.
 do $$
 begin
   if (select value from public.settings where key = 'project') is distinct from 'test' then

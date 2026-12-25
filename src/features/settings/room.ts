@@ -3,7 +3,7 @@ import { lookup } from '@/data/lookup';
 import type { ClinicState, ClockTime, Room, Weekday } from '@/data/types';
 import type { RoomColorKey } from '@/theme/tokens';
 
-import { WEEKDAYS } from './hoursText';
+import { WEEKDAYS } from '@/data/types';
 
 // A room while it is edited (10.1–10.4): its name, colour, hours of each weekday and the daily break,
 // saved into the settings at once.
@@ -62,12 +62,7 @@ export const hoursChanged = (before: RoomDraft, after: RoomDraft): boolean =>
 
 /** The settings with the room saved from its draft (a new room is added at the end). A day or a break
  * the room already has keeps its row id; a new one gets an id from `newId`. */
-export const withRoom = (
-  clinic: ClinicState,
-  roomId: string,
-  draft: RoomDraft,
-  newId: () => string,
-): ClinicState => {
+export const withRoom = (clinic: ClinicState, roomId: string, draft: RoomDraft, newId: () => string): ClinicState => {
   const existing = clinic.rooms.find(({ id }) => id === roomId);
   const room: Room = { id: roomId, name: draft.name.trim(), color: draft.color, hidden: existing?.hidden ?? false };
   return {

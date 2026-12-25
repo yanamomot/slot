@@ -1,14 +1,21 @@
-# Opens the app on a fresh demo day (15 December, 10:15). The data now lives in the local database and
-# survives a restart, so the dev-only route slot://dev/reset puts the demo data back first.
+# Opens the app on a fresh demo day (15 December, 10:15). The app starts on the phone's real clock, so the
+# dev-only route slot://dev/clock pins it to the demo moment first. The data lives in the local database
+# and survives a restart, so slot://dev/reset then puts the demo data back on that day.
 # Not clearState: that would make the dev client forget its Metro server.
 # The dev client loads its bundle from Metro, which takes up to a few minutes on the emulator.
 appId: com.yanamomot.slot
 ---
 - stopApp
 - launchApp
+# The tab bar shows whatever day the real clock is on.
 - extendedWaitUntil:
-    visible: 'Вівторок, 15.*'
+    visible: 'Налаштування'
     timeout: 300000
+- openLink: slot://dev/clock?at=demo
+- extendedWaitUntil:
+    visible: 'Clock pinned'
+    timeout: 30000
+- back
 # A manual check may have left the sync on (slot://dev/auto-sync?on=1): the flows never reach the cloud.
 - openLink: slot://dev/auto-sync?on=0
 - extendedWaitUntil:
@@ -22,6 +29,7 @@ appId: com.yanamomot.slot
     visible: 'Demo data reset'
     timeout: 30000
 - back
+- assertVisible: 'Вівторок, 15.*'
 - assertVisible: 'Сьогодні.*9 записів'
 # The day list scrolls to "now" after it draws; a tap during that is lost.
 - waitForAnimationToEnd:

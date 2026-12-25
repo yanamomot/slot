@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useEffectEvent, useRef, useState,
 import { AppState } from 'react-native';
 
 import { RETENTION_CLEANUP_EVERY_MS } from '@/config';
+import { dayKeyOf } from '@/format/date';
 
 import { commitChange, type Change } from './commit';
 import { countInCloud, readFromCloud, sendToCloud } from './cloud/client';
@@ -20,7 +21,8 @@ import {
   type StoredData,
 } from './db/repository';
 import { applyRetention, lastCleanup } from './db/retention';
-import { DEMO_NOW, demoActiveCall, demoData, recentCalls } from './demo';
+import { useClock } from './clock';
+import { demoCallsOn, demoDataOn } from './demo';
 import type {
   ActiveCall,
   Appointment,
@@ -64,7 +66,7 @@ export type UndoOffer = {
 };
 
 type DataContextValue = {
-  /** The current moment; fixed to the demo day so the screens match the prototype. */
+  /** The current moment (`useClock`): the phone's clock, or the pinned demo moment in a dev build. */
   now: string;
   rooms: readonly Room[];
   workingHours: readonly WorkingHours[];
@@ -113,7 +115,8 @@ type DataContextValue = {
   undoOffer: UndoOffer | null;
   offerUndo: (offer: Omit<UndoOffer, 'key'>) => void;
   dismissUndo: () => void;
-  /** Dev only (Maestro flows): puts the demo data back, so every flow starts from the same day. */
+  /** Dev only: puts the demo data back with its demo day on the clock's day (the pinned 15 December in
+   * the Maestro flows, today on a real clock), so every flow starts from the same day. */
   resetDemo: () => Promise<boolean>;
   /** Sends the queue of changes to the cloud and takes the cloud's changes; the screens show them.
    * `full`: reads all of the cloud again. Rejects only on a bug, not on a failed sync. */
@@ -144,6 +147,7 @@ type DataProviderProps = { db: LocalDb; initial: StoredData; restored: boolean; 
 export const DataProvider = ({ db, initial, restored: initiallyRestored, children }: DataProviderProps) => {
   // What the screens show: always what the database holds, because a change reaches it only after
   // the database took it (`commit`).
+  const { now } = useClock();
   const [data, setData] = useState<StoredData>(initial);
   const current = useRef(initial);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -239,7 +243,7 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
   const changeable = (state: StoredData, appointmentId: string): Appointment => {
     const found = state.appointments.find(({ id }) => id === appointmentId);
     if (!found) throw new Error(`No appointment ${appointmentId}`);
-    if (!canChange(found, DEMO_NOW)) throw new Error(`Appointment ${appointmentId} can no longer be changed`);
+    if (!canChange(found, now)) throw new Error(`Appointment ${appointmentId} can no longer be changed`);
     return found;
   };
 
@@ -306,8 +310,9 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     return saved ? previous : null;
   };
 
+  const demoCalls = demoCallsOn(dayKeyOf(now));
   const value: DataContextValue = {
-    now: DEMO_NOW,
+    now,
     ...data,
     clinic: {
       rooms: data.rooms,
@@ -320,8 +325,8 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     book,
     unbook,
     justAdded,
-    activeCall: demoCallOn ? demoActiveCall : null,
-    recentCalls,
+    activeCall: demoCallOn ? demoCalls.activeCall : null,
+    recentCalls: demoCalls.recentCalls,
     setDemoCallOn,
     setAttended: async (appointmentId, attended) =>
       (await commit(changeAppointment(appointmentId, (item) => ({ ...item, attended })))) !== null,
@@ -330,7 +335,7 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
         changeAppointment(appointmentId, (item) => ({
           ...item,
           reminder,
-          reminderAt: reminder === null ? null : DEMO_NOW,
+          reminderAt: reminder === null ? null : now,
         })),
       )) !== null,
     move: (appointmentId, { serviceId, startsAt }) =>
@@ -362,7 +367,7 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     dismissUndo: () => setUndoOffer(null),
     resetDemo: async () => {
       if (!__DEV__) throw new Error('The demo data is put back only in a dev build');
-      const saved = await commit(() => demoData);
+      const saved = await commit(() => demoDataOn(dayKeyOf(now)));
       if (!saved) return false;
       // An emptied test cloud gets the whole day, not only the rows that differ.
       await queueWrite(() => queueEverything(db));

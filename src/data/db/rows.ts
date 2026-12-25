@@ -10,9 +10,9 @@ import type {
   ReminderMark,
   Room,
   Service,
-  Weekday,
   WorkingHours,
 } from '../types';
+import { WEEKDAYS } from '../types';
 
 // The rows of the local tables (docs: the data model) and their app-side shapes. SQLite has no
 // booleans, so true/false are stored as 1/0. Every table also has the sync fields (created_at,
@@ -54,7 +54,6 @@ export type ClosureRow = {
 };
 
 export const isRoomColor = (value: string): value is RoomColorKey => Object.hasOwn(roomPalettes.light, value);
-const WEEKDAYS: readonly Weekday[] = [1, 2, 3, 4, 5, 6, 7];
 
 // A value the app never writes means the file was changed by something else: stop, do not guess.
 const bad = (table: string, id: string, field: string, value: unknown): Error =>

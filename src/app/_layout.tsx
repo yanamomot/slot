@@ -7,6 +7,7 @@ import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useLocalDatabase } from '@/data/db/useLocalDatabase';
+import { ClockProvider } from '@/data/clock';
 import { DataProvider, useData } from '@/data/store';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { RestoreScreen } from '@/features/sync/RestoreScreen';
@@ -94,6 +95,7 @@ const GuardedStack = () => {
         <Stack.Screen name="pick-day" />
         <Stack.Screen name="reminders" />
         <Stack.Screen name="visit/[id]" />
+        <Stack.Screen name="dev/clock" />
         <Stack.Screen name="dev/reset" />
         <Stack.Screen name="dev/restore" />
         <Stack.Screen name="dev/sync" />
@@ -137,13 +139,15 @@ const ThemedStack = () => {
 
 const RootLayout = () => (
   <ThemeProvider>
-    <AuthProvider>
-      <LocalData>
-        <SyncProvider>
-          <ThemedStack />
-        </SyncProvider>
-      </LocalData>
-    </AuthProvider>
+    <ClockProvider>
+      <AuthProvider>
+        <LocalData>
+          <SyncProvider>
+            <ThemedStack />
+          </SyncProvider>
+        </LocalData>
+      </AuthProvider>
+    </ClockProvider>
   </ThemeProvider>
 );
 

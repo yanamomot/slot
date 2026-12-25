@@ -1,10 +1,8 @@
-import type { DailyBreak, Weekday, WorkingHours } from '@/data/types';
+import { WEEKDAYS, type DailyBreak, type Weekday, type WorkingHours } from '@/data/types';
 import { joinWithDots } from '@/format/text';
 
 // The hours of a room in two short lines (9.1, 10.1, 10.3): "Пн–Пт 08:00–14:00 · Сб 09:00–12:00",
 // then the break and the days off, "Обід 12:00–12:30 · Сб, Нд вихідні".
-
-export const WEEKDAYS: readonly Weekday[] = [1, 2, 3, 4, 5, 6, 7];
 
 export const WEEKDAY_SHORT: Readonly<Record<Weekday, string>> = {
   1: 'Пн',
