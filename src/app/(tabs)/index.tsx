@@ -83,20 +83,11 @@ const DayScreen = () => {
         </View>
       )}
       {!firstRun && (
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: space.md,
-            paddingTop: space.lg,
-            paddingLeft: space.lg,
-          }}
-        >
-          <Text variant="caption" weight="semibold" color="textMuted">
-            Показати:
-          </Text>
+        // The space under the chips belongs to the row, not the list, so a scrolled list never runs up
+        // against them.
+        <View style={{ paddingTop: space.lg, paddingBottom: space.md }}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup">
-            <View style={{ flexDirection: 'row', gap: space.sm, paddingRight: space.lg }}>
+            <View style={{ flexDirection: 'row', gap: space.sm, paddingHorizontal: space.lg }}>
               {filters.map((filter) => (
                 <FilterChip
                   key={filter.id ?? 'all'}
@@ -111,7 +102,7 @@ const DayScreen = () => {
       )}
 
       {hasVisits ? (
-        <ScrollView contentContainerStyle={{ paddingVertical: space.md, paddingHorizontal: space.lg, gap: space.sm }}>
+        <ScrollView contentContainerStyle={{ paddingBottom: space.md, paddingHorizontal: space.lg, gap: space.sm }}>
           {view.kind === 'today' && view.past.length > 0 && (
             <PastToggle count={view.past.length} open={pastOpen} onToggle={() => setPastOpen((open) => !open)} />
           )}
