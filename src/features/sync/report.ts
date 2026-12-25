@@ -26,3 +26,6 @@ export const buildReport = (
     `Queued: ${queued.pending}, refused: ${queued.refused}`,
     ...refused.map(({ table, rowId, code }) => `${table} ${rowId} ${code}`),
   ].join('\n');
+
+/** The subject of the letter, when the report goes by mail. */
+export const REPORT_SUBJECT = 'Slot sync report';

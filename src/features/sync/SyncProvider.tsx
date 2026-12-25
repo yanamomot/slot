@@ -3,14 +3,15 @@ import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import Storage from 'expo-sqlite/kv-store';
 import { createContext, useContext, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
-import { AppState, Share } from 'react-native';
+import { AppState } from 'react-native';
+import Share from 'react-native-share';
 
 import { SYNC_AFTER_CHANGE_MS, SYNC_RETRY_DELAYS_MS } from '@/config';
 import type { RestoreProgress } from '@/data/cloud/restore';
 import { useData, type QueuedCount } from '@/data/store';
 import { useAuth } from '@/features/auth/AuthProvider';
 
-import { buildReport } from './report';
+import { buildReport, REPORT_SUBJECT } from './report';
 import { createSyncRunner, needsFullReload, type SyncStatus } from './runner';
 import { syncStateOf, type SyncState } from './syncView';
 
@@ -27,7 +28,8 @@ type Sync = {
   state: SyncState;
   /** Syncs now, unless the sync is off (signed out, or a dev build with it switched off). */
   syncNow: () => void;
-  /** "Надіслати звіт": the state of the sync, for Yana, through the phone's share sheet. */
+  /** "Надіслати звіт": the state of the sync through the phone's share sheet; a mail app gets it as a
+   * letter to Yana, with her address and the subject already in. */
   sendReport: () => void;
   /** After a sign-out the records left the phone, and so does the time of the last sync. */
   forget: () => void;
@@ -40,6 +42,10 @@ type Sync = {
   /** "Спробувати ще раз" after a failed restore. */
   retryRestore: () => void;
 };
+
+// Yana's address for the reports, from .env.local or EAS env like every other setting of the build.
+// Expo inlines EXPO_PUBLIC_ variables only when each is written out in full.
+const REPORT_EMAIL = process.env.EXPO_PUBLIC_REPORT_EMAIL;
 
 const AUTO_SYNC_KEY = 'dev-auto-sync';
 const LAST_SYNCED_KEY = 'last-synced-at';
@@ -184,16 +190,21 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
     state: syncStateOf({ status, queued, relogin, now: checkedAt }),
     syncNow: () => runner.current?.syncNow(),
     sendReport: () => {
+      if (!REPORT_EMAIL) {
+        setBug(new Error('EXPO_PUBLIC_REPORT_EMAIL is not set: add it to .env.local, or to EAS env for a build'));
+        return;
+      }
+      const address = REPORT_EMAIL;
       refusedChanges()
-        .then((refused) =>
-          Share.share({
-            message: buildReport(status, queued, refused, {
-              appVersion: Constants.expoConfig?.version ?? 'unknown',
-              androidVersion: Device.osVersion ?? 'unknown',
-              at: Date.now(),
-            }),
-          }),
-        )
+        .then(async (refused) => {
+          const report = buildReport(status, queued, refused, {
+            appVersion: Constants.expoConfig?.version ?? 'unknown',
+            androidVersion: Device.osVersion ?? 'unknown',
+            at: Date.now(),
+          });
+          // Closing the sheet without picking an app is no failure.
+          await Share.open({ message: report, subject: REPORT_SUBJECT, email: address, failOnCancel: false });
+        })
         .catch((error: unknown) => {
           console.error('Could not send the sync report', error);
         });
