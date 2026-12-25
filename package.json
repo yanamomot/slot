@@ -61,7 +61,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "e2e": "maestro test .maestro"
+    "e2e": "maestro test .maestro",
+    "update:preview": "npx eas-cli update --channel preview --environment preview --platform android --non-interactive --message \"$(git log -1 --format=%s)\" && sentry-expo-upload-sourcemaps dist"
   },
   "private": true,
   "jest": {
