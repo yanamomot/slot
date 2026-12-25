@@ -45,17 +45,19 @@ const LocalData = ({ children }: { children: ReactNode }) => {
   );
 };
 
-/** The phone's database refused a change: nothing changed, and the screen it came from stays. */
+/** The phone's database refused a change: nothing changed, the screen it came from stays with what she
+ * typed, and "Спробувати ще раз" tries the same change again. */
 const SaveFailedSheet = () => {
-  const { saveFailed, dismissSaveFailed } = useData();
+  const { saveFailed, retrySave, dismissSaveFailed } = useData();
   return (
     <BottomSheet
       visible={saveFailed}
       onClose={dismissSaveFailed}
-      title="Не вдалося зберегти"
-      subtitle="Зміну не записано. Спробуйте ще раз"
+      title="Не вдалося зберегти на телефоні"
+      subtitle="Спробуйте ще раз."
     >
-      <Button label="Зрозуміло" size="large" onPress={dismissSaveFailed} />
+      <Button label="Спробувати ще раз" variant="primary" size="large" onPress={retrySave} />
+      <Button label="Закрити" variant="outline" size="large" onPress={dismissSaveFailed} />
     </BottomSheet>
   );
 };

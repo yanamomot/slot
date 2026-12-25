@@ -68,7 +68,7 @@ const ServiceEdit = () => {
     withLengthForBooked(data.clinic, edited(), new Set(coming.map(({ id: visitId }) => visitId)));
   const overlapping = sheet === 'duration' ? conflictsOf(data.clinic, forBooked(), data.now) : [];
 
-  /** Leaves the screen only once the change is saved; otherwise «Не вдалося зберегти» shows over it. */
+  /** Leaves the screen only once the change is saved; otherwise «Не вдалося зберегти на телефоні» shows over it. */
   const saveAndClose = async (next: ClinicState) => {
     if (await data.replaceClinic(next)) router.back();
   };

@@ -79,7 +79,7 @@ type DataContextValue = {
   /** Dev only (UI kit): turns the demo call on and off to see step 1 with and without it. */
   setDemoCallOn: (on: boolean) => void;
   // Every change below resolves once the database took it: to its result, or to null / false when it
-  // was not saved («Не вдалося зберегти» is shown, nothing changed). A screen goes on only after a save.
+  // was not saved and she closed «Не вдалося зберегти на телефоні» (nothing changed). A screen goes on only after a save.
   /** Saves the visits of one patient (step 3) and marks them "щойно додано" on the day. */
   book: (patient: BookingPatient, items: readonly BookingItem[]) => Promise<Booking | null>;
   /** Takes a booking back before it is corrected ("Щось не так? Виправити"). */
@@ -104,8 +104,10 @@ type DataContextValue = {
   replaceClinic: (next: ClinicState) => Promise<boolean>;
   /** A new id (a UUID made on the phone) for a room, a procedure, hours or a closure. */
   newId: () => string;
-  /** The database refused the last change: «Не вдалося зберегти» is on screen until dismissed. */
+  /** The database refused a change: «Не вдалося зберегти на телефоні» is on screen until she picks.
+   * The change waits: "Спробувати ще раз" tries it again, "Закрити" gives it up (the screen stays). */
   saveFailed: boolean;
+  retrySave: () => void;
   dismissSaveFailed: () => void;
   /** The change "Відмінити" can take back, until the next change or until the toast ends. */
   undoOffer: UndoOffer | null;
@@ -145,6 +147,8 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
   const [data, setData] = useState<StoredData>(initial);
   const current = useRef(initial);
   const [saveFailed, setSaveFailed] = useState(false);
+  // The changes waiting for her answer to «Не вдалося зберегти на телефоні»: each resolves to "again".
+  const failedWaiting = useRef<((again: boolean) => void)[]>([]);
   const [restored, setRestored] = useState(initiallyRestored);
   const [savedCount, setSavedCount] = useState(0);
   // A change that cannot even be built is a bug: drawn as a throw, so the ErrorBoundary shows it.
@@ -157,24 +161,41 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
   // Counts every offer, so a new toast always remounts and its 10 s start again.
   const undoCount = useRef(0);
 
+  /** Waits for her answer to «Не вдалося зберегти на телефоні», outside the write queue, so the sync and
+   * the other writes go on while the sheet is open. */
+  const askAgain = () =>
+    new Promise<boolean>((resolve) => {
+      failedWaiting.current.push(resolve);
+      setSaveFailed(true);
+    });
+  const answerFailure = (again: boolean) => {
+    const waiting = failedWaiting.current;
+    failedWaiting.current = [];
+    setSaveFailed(false);
+    for (const resolve of waiting) resolve(again);
+  };
+
   /** Saves one change, after the changes before it. Resolves to the new data, or null when it was not
-   * saved («Не вдалося зберегти» is shown, nothing else changes). Never rejects. */
-  const commit = (change: Change): Promise<StoredData | null> => {
+   * saved and she closed «Не вдалося зберегти на телефоні» (nothing else changes). Never rejects. */
+  const commit = async (change: Change): Promise<StoredData | null> => {
     setUndoOffer(null);
-    return queueWrite(async () => {
-      const next = await commitChange(current.current, change, (before, after) => saveChanges(db, before, after));
-      if (next === null) {
-        setSaveFailed(true);
-        return null;
+    try {
+      for (;;) {
+        const next = await queueWrite(() =>
+          commitChange(current.current, change, (before, after) => saveChanges(db, before, after)),
+        );
+        if (next !== null) {
+          current.current = next;
+          setData(next);
+          setSavedCount((count) => count + 1);
+          return next;
+        }
+        if (!(await askAgain())) return null;
       }
-      current.current = next;
-      setData(next);
-      setSavedCount((count) => count + 1);
-      return next;
-    }).catch((error: unknown) => {
+    } catch (error: unknown) {
       setBug(error instanceof Error ? error : new Error('A change of the data failed', { cause: error }));
       return null;
-    });
+    }
   };
 
   /** Reads everything again after the cloud's changes were written, so the screens show them. */
@@ -324,7 +345,8 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
         return { ...state, patients: state.patients.map((item) => (item.id === patient.id ? patient : item)) };
       })) !== null,
     saveFailed,
-    dismissSaveFailed: () => setSaveFailed(false),
+    retrySave: () => answerFailure(true),
+    dismissSaveFailed: () => answerFailure(false),
     undoOffer,
     offerUndo: (offer) => {
       undoCount.current += 1;
