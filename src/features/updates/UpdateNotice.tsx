@@ -24,6 +24,7 @@ import { isNewer, type Release } from './release';
 
 type Step =
   | { kind: 'offered' }
+  | { kind: 'failed' }
   | { kind: 'waiting' }
   | { kind: 'explain' }
   | { kind: 'downloading'; progress: DownloadProgress | null };
@@ -38,11 +39,12 @@ const install = async (release: Release, show: (step: Step) => void) => {
     show({ kind: 'downloading', progress: null });
     const apk = await downloadApk(link, release.apk, (progress) => show({ kind: 'downloading', progress }));
     await openInstaller(apk);
-  } catch (error) {
-    console.error('Could not install the new version', error);
-  } finally {
-    // Back out of the installer, or a failed download: "Оновити" is there to try again.
+    // Back out of the installer without installing: "Оновити" is there for another go.
     show({ kind: 'offered' });
+  } catch (error) {
+    // No retry by itself: she tries again with "Оновити" once the internet is back.
+    console.error('Could not install the new version', error);
+    show({ kind: 'failed' });
   }
 };
 
@@ -117,7 +119,9 @@ export const UpdateNotice = () => {
         <Text variant="caption" color="primaryText">
           {step.kind === 'waiting'
             ? 'Спершу дочекайтеся, поки все збережеться в хмарі. Оновлення почнеться саме.'
-            : 'Оновлення займе хвилину. Телефон попросить підтвердити встановлення.'}
+            : step.kind === 'failed'
+              ? 'Не вдалося завантажити оновлення. Застосунок працює як раніше, усі записи на місці. Перевірте інтернет і натисніть «Оновити» ще раз.'
+              : 'Оновлення займе хвилину. Телефон попросить підтвердити встановлення.'}
         </Text>
       </Banner>
 
