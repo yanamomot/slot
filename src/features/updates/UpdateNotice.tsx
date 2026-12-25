@@ -1,0 +1,144 @@
+import * as Application from 'expo-application';
+import Storage from 'expo-sqlite/kv-store';
+import { Download } from 'lucide-react-native';
+import { useEffect, useEffectEvent, useState } from 'react';
+import { View } from 'react-native';
+
+import { apkLink, latestRelease } from '@/data/cloud/releases';
+import { useSync } from '@/features/sync/SyncProvider';
+import { useTheme } from '@/theme/theme';
+import { Banner } from '@/ui/Banner';
+import { BottomSheet } from '@/ui/BottomSheet';
+import { Button } from '@/ui/Button';
+import { ButtonRow } from '@/ui/ButtonRow';
+import { ProgressBar } from '@/ui/ProgressBar';
+import { SheetBox } from '@/ui/SheetBox';
+import { Text } from '@/ui/Text';
+
+import { downloadApk, openInstaller, type DownloadProgress } from './installApk';
+import { isNewer, type Release } from './release';
+
+// "Є нова версія застосунку" (13.9) at the top of the day. A new APK waits for an empty send queue, so
+// nothing typed on this phone is lost if the install goes wrong; the first time, a note says that
+// Android will ask to allow installs from this app.
+
+type Step =
+  | { kind: 'offered' }
+  | { kind: 'waiting' }
+  | { kind: 'explain' }
+  | { kind: 'downloading'; progress: DownloadProgress | null };
+
+const EXPLAINED_KEY = 'apk-install-explained';
+
+/** Downloads the APK and opens Android's installer, showing each step; a tap shows the bar at once, a
+ * start after the wait once the link is there. */
+const install = async (release: Release, show: (step: Step) => void) => {
+  try {
+    const link = await apkLink(release);
+    show({ kind: 'downloading', progress: null });
+    const apk = await downloadApk(link, release.apk, (progress) => show({ kind: 'downloading', progress }));
+    await openInstaller(apk);
+  } catch (error) {
+    console.error('Could not install the new version', error);
+  } finally {
+    // Back out of the installer, or a failed download: "Оновити" is there to try again.
+    show({ kind: 'offered' });
+  }
+};
+
+export const UpdateNotice = () => {
+  const { queued } = useSync();
+  const { space } = useTheme();
+  const [release, setRelease] = useState<Release | null>(null);
+  const [step, setStep] = useState<Step>({ kind: 'offered' });
+  const [later, setLater] = useState(false);
+
+  // Once per start of the app: the day screen stays mounted under the other tabs.
+  useEffect(() => {
+    latestRelease().then(
+      (latest) => {
+        if (latest !== null && isNewer(latest, Application.nativeBuildVersion)) setRelease(latest);
+      },
+      // Offline or the cloud asleep: the next start asks again.
+      (error: unknown) => console.warn('Could not check for a new version', error),
+    );
+  }, []);
+
+  const explained = Storage.getItemSync(EXPLAINED_KEY) !== null;
+  const start = (next: Release) => {
+    if (!explained) {
+      setStep({ kind: 'explain' });
+      return;
+    }
+    setStep({ kind: 'downloading', progress: null });
+    void install(next, setStep);
+  };
+
+  // "Оновлення почнеться саме": once every change is in the cloud. The first time the note comes first,
+  // so it shows straight from the wait; after that the download starts here.
+  const saved = step.kind === 'waiting' && queued.pending === 0;
+  const startAfterWait = useEffectEvent(() => {
+    if (release !== null) void install(release, setStep);
+  });
+  useEffect(() => {
+    if (saved && explained) startAfterWait();
+  }, [saved, explained]);
+  const explaining = step.kind === 'explain' || (saved && !explained);
+
+  if (release === null || later) return null;
+
+  return (
+    <View style={{ paddingTop: space.lg, paddingHorizontal: space.lg }}>
+      <Banner
+        tone="info"
+        icon={Download}
+        action={
+          step.kind === 'downloading' ? (
+            <ProgressBar
+              done={step.progress?.done ?? 0}
+              total={step.progress?.total ?? 0}
+              accessibilityLabel="Завантаження оновлення"
+            />
+          ) : step.kind === 'waiting' ? undefined : (
+            <ButtonRow>
+              <Button
+                label="Оновити"
+                size="large"
+                onPress={() => (queued.pending > 0 ? setStep({ kind: 'waiting' }) : start(release))}
+              />
+              <Button label="Пізніше" variant="outline" size="large" onPress={() => setLater(true)} />
+            </ButtonRow>
+          )
+        }
+      >
+        <Text weight="bold" color="primaryText">
+          Є нова версія застосунку
+        </Text>
+        <Text variant="caption" color="primaryText">
+          {step.kind === 'waiting'
+            ? 'Спершу дочекайтеся, поки все збережеться в хмарі. Оновлення почнеться саме.'
+            : 'Оновлення займе хвилину. Телефон попросить підтвердити встановлення.'}
+        </Text>
+      </Banner>
+
+      <BottomSheet
+        visible={explaining}
+        onClose={() => setStep({ kind: 'offered' })}
+        title="Android попросить дозволити встановлення з цього застосунку"
+      >
+        <SheetBox>
+          <Text>Це потрібно один раз.</Text>
+        </SheetBox>
+        <Button
+          label="Продовжити"
+          size="large"
+          onPress={() => {
+            Storage.setItemSync(EXPLAINED_KEY, 'yes');
+            setStep({ kind: 'downloading', progress: null });
+            void install(release, setStep);
+          }}
+        />
+      </BottomSheet>
+    </View>
+  );
+};

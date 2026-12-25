@@ -17,6 +17,7 @@ import { buildRemindersView } from '@/features/reminders/remindersView';
 import { useHint } from '@/features/hints/useHint';
 import { SyncNotice } from '@/features/sync/SyncNotice';
 import { useSync } from '@/features/sync/SyncProvider';
+import { UpdateNotice } from '@/features/updates/UpdateNotice';
 import { dayKeyOf, formatDuration, isDayKey, type DayKey } from '@/format/date';
 import { countAppointments } from '@/format/plural';
 import { joinWithDots } from '@/format/text';
@@ -82,6 +83,7 @@ const DayScreen = () => {
           <SyncNotice state={sync.state} onSignIn={() => void signIn()} onReport={sync.sendReport} />
         </View>
       )}
+      <UpdateNotice />
       {!firstRun && (
         // The space under the chips belongs to the row, not the list, so a scrolled list never runs up
         // against them.

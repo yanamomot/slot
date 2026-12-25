@@ -8,7 +8,7 @@ export type BannerTone = 'call' | 'repeat' | 'saved' | 'info' | 'warning' | 'dan
 
 export type BannerProps = {
   /** call: the number came from a call (a green dot); repeat: the person came from search (8.2);
-   * saved: everything is in the cloud (12.1); info: a plain note (6.3); warning: something to check
+   * saved: everything is in the cloud (12.1); info: a plain note (6.3), with an icon only when given (13.9); warning: something to check
    * before going on; danger: something that stops the way on (13.3). */
   tone: BannerTone;
   /** In place of the tone's own icon, for a warning or a danger with a cause of its own (13.2, 13.3);
@@ -46,7 +46,7 @@ export const Banner = ({ tone, icon, children, action }: BannerProps) => {
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: call ? 'center' : 'flex-start', gap: space.md }}>
-        {tone === 'info' || Icon === null ? null : call ? (
+        {(tone === 'info' && icon === undefined) || Icon === null ? null : call ? (
           <View
             style={{
               width: space.md + space.xs * 2,

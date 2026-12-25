@@ -94,3 +94,12 @@ export const CALL_LOG_DAYS = 7;
 
 /** While a call is on the line the app checks this often whether it has ended, so the banner goes. */
 export const CALL_END_CHECK_MS = 3_000;
+
+/** New APKs and their version.json live in this private bucket of Supabase Storage (specification:
+ * updates); the file names are the release's own, version.json names its APK. */
+export const RELEASES_BUCKET = 'releases';
+export const RELEASE_MANIFEST = 'version.json';
+
+/** A signed link to a release file works this long: enough to start the download, short enough that a
+ * leaked link soon stops working. */
+export const RELEASE_LINK_SECONDS = 10 * 60;

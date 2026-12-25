@@ -10,7 +10,8 @@
       "predictiveBackGestureEnabled": false,
       "allowBackup": false,
       "package": "com.yanamomot.slot",
-      "blockedPermissions": ["android.permission.READ_CONTACTS", "android.permission.WRITE_CONTACTS"]
+      "blockedPermissions": ["android.permission.READ_CONTACTS", "android.permission.WRITE_CONTACTS"],
+      "permissions": ["android.permission.REQUEST_INSTALL_PACKAGES"]
     },
     "plugins": [
       "expo-router",
