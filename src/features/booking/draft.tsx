@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
 import { useData, type Booking } from '@/data/store';
+import { useCalls } from '@/features/calls/CallsProvider';
 import type { Patient } from '@/data/types';
 import type { DayKey } from '@/format/date';
 import { checkPhone, formatPhone, typePhone } from '@/format/phone';
@@ -19,6 +20,8 @@ export type NumberSource =
   | { kind: 'search' }
   /** "Записати знову" on a visit the person did not come to (7.2). */
   | { kind: 'noShow'; appointmentId: string }
+  /** Picked in the phone's contacts (step 1, «Контакти»). */
+  | { kind: 'contact' }
   | { kind: 'typed' };
 
 /** How a booking opened from elsewhere starts: a person found by search (8.2), what was typed when no
@@ -77,7 +80,8 @@ export const knownPatient = (draft: BookingDraft, patients: readonly Patient[]):
 type BookingDraftProviderProps = { day: DayKey; start: BookingStart | null; children: ReactNode };
 
 export const BookingDraftProvider = ({ day, start, children }: BookingDraftProviderProps) => {
-  const { activeCall, appointments, patients, services } = useData();
+  const { appointments, patients, services } = useData();
+  const { activeCall } = useCalls();
   const patientOf = (patientId: string): Patient => {
     const patient = patients.find(({ id }) => id === patientId);
     if (!patient) {

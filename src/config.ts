@@ -88,3 +88,9 @@ export const FULL_RELOAD_SCREEN_AFTER_MS = 1500;
 
 /** After this long without reaching the cloud, a waiting banner offers "Надіслати звіт Яні" (K2: a day). */
 export const SYNC_STUCK_REPORT_MS = 24 * 60 * 60 * 1000;
+
+/** "Останні дзвінки" read the phone's call log this far back (specification: row 3). */
+export const CALL_LOG_DAYS = 7;
+
+/** While a call is on the line the app checks this often whether it has ended, so the banner goes. */
+export const CALL_END_CHECK_MS = 3_000;

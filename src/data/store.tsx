@@ -22,11 +22,9 @@ import {
 } from './db/repository';
 import { applyRetention, lastCleanup } from './db/retention';
 import { useClock } from './clock';
-import { demoCallsOn, demoDataOn } from './demo';
+import { demoDataOn } from './demo';
 import type {
-  ActiveCall,
   Appointment,
-  CallLogEntry,
   ClinicState,
   Closure,
   DailyBreak,
@@ -75,11 +73,6 @@ type DataContextValue = {
   services: readonly Service[];
   patients: readonly Patient[];
   appointments: readonly Appointment[];
-  /** The call on the line, null when there is none or caller ID is off. */
-  activeCall: ActiveCall | null;
-  recentCalls: readonly CallLogEntry[];
-  /** Dev only (UI kit): turns the demo call on and off to see step 1 with and without it. */
-  setDemoCallOn: (on: boolean) => void;
   // Every change below resolves once the database took it: to its result, or to null / false when it
   // was not saved and she closed «Не вдалося зберегти на телефоні» (nothing changed). A screen goes on only after a save.
   /** Saves the visits of one patient (step 3) and marks them "щойно додано" on the day. */
@@ -159,7 +152,6 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
   // A change that cannot even be built is a bug: drawn as a throw, so the ErrorBoundary shows it.
   const [bug, setBug] = useState<Error | null>(null);
   if (bug) throw bug;
-  const [demoCallOn, setDemoCallOn] = useState(true);
   const [justAdded, setJustAdded] = useState<ReadonlySet<string>>(new Set());
   const newId = () => randomUUID();
   const [undoOffer, setUndoOffer] = useState<UndoOffer | null>(null);
@@ -311,7 +303,6 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     return saved ? previous : null;
   };
 
-  const demoCalls = demoCallsOn(dayKeyOf(now));
   const value: DataContextValue = {
     now,
     ...data,
@@ -326,9 +317,6 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     book,
     unbook,
     justAdded,
-    activeCall: demoCallOn ? demoCalls.activeCall : null,
-    recentCalls: demoCalls.recentCalls,
-    setDemoCallOn,
     setAttended: async (appointmentId, attended) =>
       (await commit(changeAppointment(appointmentId, (item) => ({ ...item, attended })))) !== null,
     setReminder: async (appointmentId, reminder) =>
@@ -373,7 +361,6 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
       // An emptied test cloud gets the whole day, not only the rows that differ.
       await queueWrite(() => queueEverything(db));
       setJustAdded(new Set());
-      setDemoCallOn(true);
       return true;
     },
     syncWithCloud: async (options) => {

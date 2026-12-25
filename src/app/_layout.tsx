@@ -8,6 +8,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useLocalDatabase } from '@/data/db/useLocalDatabase';
 import { ClockProvider } from '@/data/clock';
+import { CallsProvider } from '@/features/calls/CallsProvider';
 import { DataProvider, useData } from '@/data/store';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { RestoreScreen } from '@/features/sync/RestoreScreen';
@@ -141,13 +142,15 @@ const ThemedStack = () => {
 const RootLayout = () => (
   <ThemeProvider>
     <ClockProvider>
-      <AuthProvider>
-        <LocalData>
-          <SyncProvider>
-            <ThemedStack />
-          </SyncProvider>
-        </LocalData>
-      </AuthProvider>
+      <CallsProvider>
+        <AuthProvider>
+          <LocalData>
+            <SyncProvider>
+              <ThemedStack />
+            </SyncProvider>
+          </LocalData>
+        </AuthProvider>
+      </CallsProvider>
     </ClockProvider>
   </ThemeProvider>
 );

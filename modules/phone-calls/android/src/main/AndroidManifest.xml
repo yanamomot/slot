@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.READ_CALL_LOG" />
+
+  <application>
+    <!-- Android gives a call screening service the number of a call from someone not in the contacts,
+         once the app holds the call screening role (granted by the person, never by default). -->
+    <service
+      android:name=".ScreeningService"
+      android:exported="true"
+      android:permission="android.permission.BIND_SCREENING_SERVICE">
+      <intent-filter>
+        <action android:name="android.telecom.CallScreeningService" />
+      </intent-filter>
+    </service>
+  </application>
+</manifest>

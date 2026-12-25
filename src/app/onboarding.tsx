@@ -1,9 +1,9 @@
-import { Check, Clock, Phone, SquareUser, type LucideIcon } from 'lucide-react-native';
-import { useState } from 'react';
+import { Check, Clock, Phone, type LucideIcon } from 'lucide-react-native';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/features/auth/AuthProvider';
+import { useCalls } from '@/features/calls/CallsProvider';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
@@ -11,24 +11,30 @@ import { Card } from '@/ui/Card';
 import { IconCircle } from '@/ui/IconCircle';
 import { Text } from '@/ui/Text';
 
-type Permission = 'contacts' | 'callLog' | 'callerId';
+type Permission = 'callLog' | 'callerId';
 
+// No contacts row: Android's contact picker lends the one picked number without a permission.
 const PERMISSIONS: readonly { key: Permission; icon: LucideIcon; title: string; why: string }[] = [
-  { key: 'contacts', icon: SquareUser, title: 'Контакти', why: 'Щоб вибрати людину з телефонної книги' },
   { key: 'callLog', icon: Clock, title: 'Журнал дзвінків', why: 'Щоб показати останні дзвінки' },
   { key: 'callerId', icon: Phone, title: 'Визначення номера', why: 'Щоб номер підставлявся сам під час дзвінка' },
 ];
 
-const NONE_GRANTED: Record<Permission, boolean> = { contacts: false, callLog: false, callerId: false };
-
 // "Дозволи" (1.2), right after a sign-in. The app works without any of them (the number is typed by
-// hand), so "Продовжити" is always open; it opens the app through the gate of the root layout. The system requests arrive with the calls at the native stage; until then
-// "Дозволити" only marks the row.
+// hand), so "Продовжити" is always open; it opens the app through the gate of the root layout.
 const Onboarding = () => {
   const { finishWelcome } = useAuth();
+  const calls = useCalls();
   const { colors, size, space } = useTheme();
   const insets = useSafeAreaInsets();
-  const [granted, setGranted] = useState(NONE_GRANTED);
+  const granted: Record<Permission, boolean> = {
+    callLog: calls.callLogAccess === 'granted',
+    callerId: calls.callerIdOn,
+  };
+  const ask = (key: Permission) => {
+    (key === 'callLog' ? calls.allowCallLog() : calls.allowCallerId()).catch((error: unknown) =>
+      console.error(`Could not ask for ${key}`, error),
+    );
+  };
 
   return (
     <View style={{ flex: 1 }}>
@@ -43,7 +49,7 @@ const Onboarding = () => {
         <Text variant="time" accessibilityRole="header">
           Кілька дозволів
         </Text>
-        <Text color="textMuted">Застосунку треба дозволити три речі. Це потрібно один раз.</Text>
+        <Text color="textMuted">Застосунку треба дозволити дві речі. Це потрібно один раз.</Text>
         {PERMISSIONS.map(({ key, icon, title, why }) => (
           <Card key={key} style={{ padding: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
             <IconCircle icon={icon} />
@@ -61,11 +67,7 @@ const Onboarding = () => {
                 </Text>
               </View>
             ) : (
-              <Button
-                label="Дозволити"
-                accessibilityLabel={`Дозволити: ${title}`}
-                onPress={() => setGranted((current) => ({ ...current, [key]: true }))}
-              />
+              <Button label="Дозволити" accessibilityLabel={`Дозволити: ${title}`} onPress={() => ask(key)} />
             )}
           </Card>
         ))}

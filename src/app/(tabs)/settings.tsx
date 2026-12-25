@@ -5,8 +5,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useData } from '@/data/store';
 import { useSignedInEmail } from '@/features/auth/AuthProvider';
+import { useCalls } from '@/features/calls/CallsProvider';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
+import { Banner } from '@/ui/Banner';
+import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { NavRow } from '@/ui/NavRow';
 import { Text } from '@/ui/Text';
@@ -18,6 +21,7 @@ const SettingsScreen = () => {
   const router = useGuardedRouter();
   const data = useData();
   const email = useSignedInEmail();
+  const { callerIdOn, allowCallerId } = useCalls();
   const { colors, size, space } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -38,6 +42,29 @@ const SettingsScreen = () => {
         </Text>
       </View>
       <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.sm }}>
+        {!callerIdOn && (
+          // 13.10: without caller ID the number of the call on the line is not filled in by itself.
+          <Banner
+            tone="warning"
+            icon={null}
+            action={
+              <Button
+                label="Увімкнути визначення номера"
+                size="large"
+                onPress={() => {
+                  allowCallerId().catch((error: unknown) => console.error('Could not ask for caller ID', error));
+                }}
+              />
+            }
+          >
+            <Text weight="bold" color="warningText">
+              Визначення номера вимкнено
+            </Text>
+            <Text variant="caption" color="warningText">
+              Увімкніть, щоб номер того, хто дзвонить, підставлявся сам.
+            </Text>
+          </Banner>
+        )}
         <Card>
           <NavRow
             icon={Lock}

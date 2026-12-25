@@ -62,3 +62,6 @@ CLAUDE.md
 supabase/.temp/
 docs/decisions.md
 docs/decisions/
+
+# Native build output of local Expo modules
+modules/*/android/build/

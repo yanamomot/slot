@@ -1,7 +1,9 @@
-import { ScrollView } from 'react-native';
+import { Phone } from 'lucide-react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useData } from '@/data/store';
+import { useCalls } from '@/features/calls/CallsProvider';
 import { formatCallLine } from '@/features/booking/calls';
 import { CallRow } from '@/features/booking/CallRow';
 import { useBookingDraft } from '@/features/booking/draft';
@@ -11,15 +13,48 @@ import { countPeople } from '@/format/plural';
 import { joinWithDots } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
+import { Button } from '@/ui/Button';
+import { IconCircle } from '@/ui/IconCircle';
 import { ScreenHeader } from '@/ui/ScreenHeader';
+import { Text } from '@/ui/Text';
 
 // "Останні дзвінки" (3.1): the phone's call log of the last days; a tap puts the number into step 1.
 const RecentCallsScreen = () => {
   const router = useGuardedRouter();
-  const { activeCall, recentCalls, patients, now } = useData();
+  const { patients, now } = useData();
+  const { activeCall, recentCalls, callLogAccess, allowCallLog } = useCalls();
   const { takeNumber } = useBookingDraft();
   const { space } = useTheme();
   const insets = useSafeAreaInsets();
+
+  // Without the call log (13.14): the number can still be typed or taken from the contacts in step 1.
+  if (callLogAccess === 'denied') {
+    return (
+      <>
+        <ScreenHeader title="Останні дзвінки" subtitle="Потрібен дозвіл" onBack={() => router.back()} />
+        <View style={{ flex: 1, justifyContent: 'center', gap: space.lg, padding: space.lg }}>
+          <View style={{ alignItems: 'center', gap: space.md, paddingHorizontal: space.lg }}>
+            <IconCircle icon={Phone} size="large" />
+            <Text variant="emphasis" weight="bold" style={{ textAlign: 'center' }}>
+              Немає доступу до журналу дзвінків
+            </Text>
+            <Text color="textMuted" style={{ textAlign: 'center' }}>
+              Щоб бачити останні дзвінки, дозвольте доступ до журналу дзвінків. Без цього номер можна ввести вручну або
+              вибрати з контактів.
+            </Text>
+          </View>
+          <Button
+            label="Дозволити"
+            size="large"
+            onPress={() => {
+              allowCallLog().catch((error: unknown) => console.error('Could not ask for the call log', error));
+            }}
+          />
+          <Button label="Ввести номер вручну" variant="outline" size="large" onPress={() => router.back()} />
+        </View>
+      </>
+    );
+  }
 
   return (
     <>

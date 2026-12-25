@@ -11,8 +11,9 @@ export type BannerProps = {
    * saved: everything is in the cloud (12.1); info: a plain note (6.3); warning: something to check
    * before going on; danger: something that stops the way on (13.3). */
   tone: BannerTone;
-  /** In place of the tone's own icon, for a warning or a danger with a cause of its own (13.2, 13.3). */
-  icon?: LucideIcon;
+  /** In place of the tone's own icon, for a warning or a danger with a cause of its own (13.2, 13.3);
+   * null for none, where the title says it all (13.10). */
+  icon?: LucideIcon | null;
   /** Text lines; the caller picks their weight. */
   children: ReactNode;
   /** A button under the text, across the whole banner (13.6, 13.7). */
@@ -29,7 +30,8 @@ export const Banner = ({ tone, icon, children, action }: BannerProps) => {
       : tone === 'danger'
         ? { background: colors.dangerSoft, border: colors.dangerBorder, text: colors.dangerText }
         : { background: colors.primarySoft, border: colors.primaryBorder, text: colors.primaryText };
-  const Icon = icon ?? (tone === 'repeat' ? RotateCcw : tone === 'saved' ? CloudCheck : TriangleAlert);
+  const Icon =
+    icon === null ? null : (icon ?? (tone === 'repeat' ? RotateCcw : tone === 'saved' ? CloudCheck : TriangleAlert));
 
   return (
     <View
@@ -44,7 +46,7 @@ export const Banner = ({ tone, icon, children, action }: BannerProps) => {
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: call ? 'center' : 'flex-start', gap: space.md }}>
-        {tone === 'info' ? null : call ? (
+        {tone === 'info' || Icon === null ? null : call ? (
           <View
             style={{
               width: space.md + space.xs * 2,

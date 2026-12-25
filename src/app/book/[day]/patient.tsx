@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
 import { BOOKING_STEPS, NO_SHOW_WARNING_FROM } from '@/config';
 import { useData } from '@/data/store';
+import { useCalls } from '@/features/calls/CallsProvider';
 import { lineBanner, logBanner, noShowBanner, type NumberBanner } from '@/features/booking/calls';
 import { knownPatient, useBookingDraft, type NumberSource } from '@/features/booking/draft';
 import { noShowCount, patientsOnPhone, personRecords, type PersonRecord } from '@/features/booking/person';
@@ -28,7 +29,8 @@ const OTHER_PERSON = 'other';
 const PatientStep = () => {
   const router = useGuardedRouter();
   const data = useData();
-  const { draft, setName, typePhone: setPhoneText } = useBookingDraft();
+  const calls = useCalls();
+  const { draft, setName, typePhone: setPhoneText, takeNumber } = useBookingDraft();
   const { space } = useTheme();
   const [phoneTouched, setPhoneTouched] = useState(false);
 
@@ -40,7 +42,7 @@ const PatientStep = () => {
   const askWho = several || (draft.anotherPerson && onPhone.length > 0);
   const records = known ? personRecords(data, known.id, data.now) : [];
   const noShows = known ? noShowCount(data.appointments, known.id) : 0;
-  const banner = bannerOf(draft.source, data);
+  const banner = bannerOf(draft.source, data, calls);
 
   const nameMissing = draft.name.trim() === '';
   const hint = nameMissing
@@ -153,8 +155,26 @@ const PatientStep = () => {
               variant="outline"
               onPress={() => router.push({ pathname: '/book/[day]/calls', params: { day: draft.day } })}
             />
-            {/* Opens the phone's contact picker, which needs the contacts permission (stage 10). */}
-            <Button label="Контакти" variant="outline" onPress={() => undefined} />
+            {/* Android's own contact picker: it lends the app the one number picked, no permission asked. */}
+            <Button
+              label="Контакти"
+              variant="outline"
+              onPress={() => {
+                calls.pickContact().then(
+                  (picked) => {
+                    if (!picked) return;
+                    const checked = checkPhone(picked.phone);
+                    // A number the app cannot read goes into the field as it is, under its usual error.
+                    if (checked.ok) takeNumber(checked.e164, { kind: 'contact' }, picked.name);
+                    else {
+                      setPhoneText(typePhone(picked.phone));
+                      setPhoneTouched(true);
+                    }
+                  },
+                  (error: unknown) => console.error('Could not take the number from the contacts', error),
+                );
+              }}
+            />
           </ButtonRow>
         )}
       </ScrollView>
@@ -185,15 +205,15 @@ const whoQuestion = (people: number): string => {
 
 const bannerOf = (
   source: NumberSource,
-  { activeCall, recentCalls, appointments, now }: ReturnType<typeof useData>,
+  { appointments, now }: ReturnType<typeof useData>,
+  { activeCall, recentCalls }: ReturnType<typeof useCalls>,
 ): NumberBanner | null => {
   if (source.kind === 'line') return activeCall ? lineBanner(activeCall, now) : null;
   if (source.kind === 'log') {
+    // The log is read again on every return to the app, and a call older than its days drops out of it;
+    // the number stays in the field, only the banner about the call goes.
     const entry = recentCalls.find(({ id }) => id === source.callId);
-    if (!entry) {
-      throw new Error(`No call ${source.callId} in the log`);
-    }
-    return logBanner(entry, now);
+    return entry ? logBanner(entry, now) : null;
   }
   if (source.kind === 'search') return { title: 'Повторний запис', subtitle: 'Дані взято з пошуку' };
   if (source.kind === 'noShow') {

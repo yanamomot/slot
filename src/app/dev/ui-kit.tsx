@@ -18,6 +18,7 @@ import { useTheme, useThemePreference, type ThemePreference } from '@/theme/them
 import type { ColorToken, RoomColorKey } from '@/theme/tokens';
 import { SyncLine, SyncNotice } from '@/features/sync/SyncNotice';
 import { useSync } from '@/features/sync/SyncProvider';
+import { useCalls } from '@/features/calls/CallsProvider';
 import type { SyncState } from '@/features/sync/syncView';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
@@ -136,7 +137,8 @@ const UiKitScreen = () => {
   const [kitServiceId, setKitServiceId] = useState(demoId('svc-colono'));
   const [kitTime, setKitTime] = useState<string | null>('10:00');
   const [toastKey, setToastKey] = useState(0);
-  const { activeCall, setDemoCallOn, now } = useData();
+  const { now } = useData();
+  const { activeCall, setDemoCallOn } = useCalls();
   const today = dayKeyOf(now);
   const [kitDay, setKitDay] = useState<DayKey>(today);
   const closedOnWeekend = (day: DayKey) => isWeekend(new Date(`${day}T12:00:00`));
