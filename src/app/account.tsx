@@ -5,8 +5,10 @@ import { ScrollView, View } from 'react-native';
 import { useData } from '@/data/store';
 import { useAuth, useSignedInEmail } from '@/features/auth/AuthProvider';
 import { useSync } from '@/features/sync/SyncProvider';
-import { formatLastSynced, headerLineOf, type SyncState } from '@/features/sync/syncView';
+import { TROUBLE_TITLES } from '@/features/sync/SyncNotice';
+import { formatLastSynced, type SyncState } from '@/features/sync/syncView';
 import { countChanges, pluralUk } from '@/format/plural';
+import { joinWithDots } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme, useThemePreference, type ThemePreference } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
@@ -56,20 +58,19 @@ const CloudBanner = ({
   }
   const danger = state.kind === 'relogin' || state.kind === 'failed';
   const color = danger ? 'dangerText' : 'warningText';
+  const trouble = state.kind === 'saved' ? null : TROUBLE_TITLES[state.kind];
+  // A short send of fresh changes: only how many wait. A state the cloud is in: its title, as on the day.
+  const waiting = pending > 0 ? joinWithDots('Ще не збережено в хмарі', countChanges(pending)) : null;
   return (
-    <Banner tone={danger ? 'danger' : 'warning'} icon={danger ? undefined : Clock}>
-      {state.kind !== 'saved' && (
+    <Banner tone={danger ? 'danger' : 'warning'} icon={trouble ? trouble.icon : Clock}>
+      {trouble && (
         <Text weight="bold" color={color}>
-          {headerLineOf(state)}
+          {trouble.title}
         </Text>
       )}
-      {pending > 0 && (
-        <Text
-          variant={state.kind === 'saved' ? 'body' : 'caption'}
-          weight={state.kind === 'saved' ? 'bold' : undefined}
-          color={color}
-        >
-          Ще не збережено в хмарі
+      {waiting !== null && (
+        <Text variant={trouble ? 'caption' : 'body'} weight={trouble ? undefined : 'bold'} color={color}>
+          {waiting}
         </Text>
       )}
     </Banner>

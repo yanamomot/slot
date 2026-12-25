@@ -1,4 +1,4 @@
-import { Check, Clock, Cloud, Hourglass, Lock, TriangleAlert } from 'lucide-react-native';
+import { Check, Clock, Cloud, Hourglass, Lock, TriangleAlert, type LucideIcon } from 'lucide-react-native';
 import { View } from 'react-native';
 
 import { useTheme } from '@/theme/theme';
@@ -28,6 +28,16 @@ export const SyncLine = ({ state }: { state: SyncState }) => {
   );
 };
 
+type Trouble = Exclude<SyncState['kind'], 'saved'>;
+
+/** The title and icon of each banner of the day (13.5–13.8); "Акаунт" (12.1) names the state the same way. */
+export const TROUBLE_TITLES: Readonly<Record<Trouble, { title: string; icon: LucideIcon | undefined }>> = {
+  offline: { title: 'Немає інтернету', icon: Clock },
+  cloudDown: { title: 'Хмара тимчасово недоступна', icon: Cloud },
+  relogin: { title: 'Потрібно увійти знову', icon: Lock },
+  failed: { title: 'Не вдалося зберегти в хмару', icon: undefined },
+};
+
 type NoticeProps = {
   state: SyncState;
   onSignIn: () => void;
@@ -44,9 +54,13 @@ export const SyncNotice = ({ state, onSignIn, onReport }: NoticeProps) => {
       return null;
     case 'offline':
       return (
-        <Banner tone="warning" icon={Clock} action={state.stuck ? report('Надіслати звіт Яні') : undefined}>
+        <Banner
+          tone="warning"
+          icon={TROUBLE_TITLES.offline.icon}
+          action={state.stuck ? report('Надіслати звіт Яні') : undefined}
+        >
           <Text weight="bold" color="warningText">
-            Немає інтернету
+            {TROUBLE_TITLES.offline.title}
           </Text>
           <Text variant="caption" color="warningText">
             Записи збережені на телефоні й відправляться в хмару самі, щойно з’явиться інтернет.
@@ -55,9 +69,13 @@ export const SyncNotice = ({ state, onSignIn, onReport }: NoticeProps) => {
       );
     case 'cloudDown':
       return (
-        <Banner tone="warning" icon={Cloud} action={state.stuck ? report('Надіслати звіт Яні') : undefined}>
+        <Banner
+          tone="warning"
+          icon={TROUBLE_TITLES.cloudDown.icon}
+          action={state.stuck ? report('Надіслати звіт Яні') : undefined}
+        >
           <Text weight="bold" color="warningText">
-            Хмара тимчасово недоступна
+            {TROUBLE_TITLES.cloudDown.title}
           </Text>
           <Text variant="caption" color="warningText">
             Записи на телефоні в безпеці, працювати можна далі. Яна отримає сповіщення.
@@ -68,11 +86,11 @@ export const SyncNotice = ({ state, onSignIn, onReport }: NoticeProps) => {
       return (
         <Banner
           tone="danger"
-          icon={Lock}
+          icon={TROUBLE_TITLES.relogin.icon}
           action={<Button label="Увійти через Google" variant="danger" size="large" onPress={onSignIn} />}
         >
           <Text weight="bold" color="dangerText">
-            Потрібно увійти знову
+            {TROUBLE_TITLES.relogin.title}
           </Text>
           <Text variant="caption" color="dangerText">
             Записи на телефоні не губляться. Після входу вони відправляться самі.
@@ -83,7 +101,7 @@ export const SyncNotice = ({ state, onSignIn, onReport }: NoticeProps) => {
       return (
         <Banner tone="danger" action={report('Надіслати звіт')}>
           <Text weight="bold" color="dangerText">
-            Не вдалося зберегти в хмару
+            {TROUBLE_TITLES.failed.title}
           </Text>
           <Text variant="caption" color="dangerText">
             Записи є на телефоні, працювати можна далі. Надішліть звіт Яні — вона подивиться.

@@ -8,10 +8,13 @@ describe('buildReport', () => {
       { running: false, problem: 'failed', problemSince: Date.UTC(2026, 11, 15, 8), lastSyncedAt: null },
       { pending: 2, refused: 1 },
       [{ table: 'patients', rowId: '00000000-0000-4000-8000-000000000001', code: '23514' }],
+      { appVersion: '1.0.0', androidVersion: '16', at: Date.UTC(2026, 11, 16, 9) },
     );
     expect(text).toBe(
       [
         'Slot sync report',
+        'At: 2026-12-16T09:00:00.000Z',
+        'App: 1.0.0, Android: 16',
         'Problem: failed since 2026-12-15T08:00:00.000Z',
         'Last sync: never',
         'Queued: 2, refused: 1',

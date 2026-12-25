@@ -1,4 +1,6 @@
 import NetInfo from '@react-native-community/netinfo';
+import Constants from 'expo-constants';
+import * as Device from 'expo-device';
 import Storage from 'expo-sqlite/kv-store';
 import { createContext, useContext, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { AppState, Share } from 'react-native';
@@ -183,7 +185,15 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
     syncNow: () => runner.current?.syncNow(),
     sendReport: () => {
       refusedChanges()
-        .then((refused) => Share.share({ message: buildReport(status, queued, refused) }))
+        .then((refused) =>
+          Share.share({
+            message: buildReport(status, queued, refused, {
+              appVersion: Constants.expoConfig?.version ?? 'unknown',
+              androidVersion: Device.osVersion ?? 'unknown',
+              at: Date.now(),
+            }),
+          }),
+        )
         .catch((error: unknown) => {
           console.error('Could not send the sync report', error);
         });

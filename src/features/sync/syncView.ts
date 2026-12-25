@@ -1,6 +1,6 @@
 import { SYNC_STUCK_REPORT_MS } from '@/config';
 import type { QueuedCount } from '@/data/store';
-import { addDaysToKey, dayKeyOf, formatAt, formatDayMonth, formatTime, MS_PER_MINUTE } from '@/format/date';
+import { addDaysToKey, dayKeyOf, formatAt, formatShortDate, formatTime, MS_PER_MINUTE } from '@/format/date';
 import { countChanges } from '@/format/plural';
 import { joinWithDots } from '@/format/text';
 
@@ -53,5 +53,5 @@ export const formatLastSynced = (at: number, now: number): string => {
   const today = dayKeyOf(new Date(now));
   if (day === today) return `сьогодні ${time}`;
   if (day === addDaysToKey(today, -1)) return `вчора ${time}`;
-  return `${formatDayMonth(day)} ${time}`;
+  return `${formatShortDate(day)} ${time}`;
 };

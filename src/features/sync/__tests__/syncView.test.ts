@@ -61,6 +61,6 @@ describe('formatLastSynced', () => {
     expect(formatLastSynced(NOW - 30_000, NOW)).toBe('щойно');
     expect(formatLastSynced(Date.parse('2026-12-15T11:05:00+02:00'), NOW)).toBe('сьогодні об\u00A011:05');
     expect(formatLastSynced(Date.parse('2026-12-14T09:30:00+02:00'), NOW)).toBe('вчора о\u00A009:30');
-    expect(formatLastSynced(Date.parse('2026-12-12T18:40:00+02:00'), NOW)).toBe('12\u00A0грудня о\u00A018:40');
+    expect(formatLastSynced(Date.parse('2026-12-12T18:40:00+02:00'), NOW)).toBe('Сб, 12\u00A0грудня о\u00A018:40');
   });
 });
