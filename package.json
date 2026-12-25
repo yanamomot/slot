@@ -7,6 +7,7 @@
     "@expo-google-fonts/inter": "^0.4.3",
     "@react-native-community/netinfo": "12.0.1",
     "@react-native-google-signin/google-signin": "17.0.0",
+    "@sentry/react-native": "~8.28.1",
     "@shopify/flash-list": "~2.3.2",
     "@supabase/supabase-js": "2.121.0",
     "date-fns": "^4.4.0",

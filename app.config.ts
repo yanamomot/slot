@@ -18,6 +18,11 @@ const projectIdOf = (config: ConfigContext['config']): string => {
   return id;
 };
 
+// An EAS build without the Sentry DSN would ship with crash reports silently off (decision 10-updates 16).
+if (process.env.EAS_BUILD === 'true' && !process.env.EXPO_PUBLIC_SENTRY_DSN) {
+  throw new Error('EXPO_PUBLIC_SENTRY_DSN is missing from the EAS environment of this build');
+}
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: process.env.APP_NAME ?? 'slot',

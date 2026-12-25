@@ -37,6 +37,10 @@
       ],
       "expo-secure-store",
       [
+        "@sentry/react-native/expo",
+        { "url": "https://de.sentry.io/", "organization": "yana-momot", "project": "slot" }
+      ],
+      [
         "expo-font",
         {
           "android": {

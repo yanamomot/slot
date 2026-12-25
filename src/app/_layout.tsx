@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/react-native';
 import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -9,6 +10,7 @@ import { StyleSheet, View } from 'react-native';
 import { useLocalDatabase } from '@/data/db/useLocalDatabase';
 import { ClockProvider } from '@/data/clock';
 import { CallsProvider } from '@/features/calls/CallsProvider';
+import { startCrashReporting } from '@/features/crashes/crashReporting';
 import { DataProvider, useData } from '@/data/store';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { RestoreScreen } from '@/features/sync/RestoreScreen';
@@ -20,6 +22,8 @@ import { Button } from '@/ui/Button';
 import { IconCircle } from '@/ui/IconCircle';
 import { ScreenStack } from '@/ui/ScreenStack';
 import { Text } from '@/ui/Text';
+
+startCrashReporting();
 
 // The splash stays until the session and the local database are read, so the first screen opens with its data.
 SplashScreen.preventAutoHideAsync().catch((error: unknown) => {
@@ -190,6 +194,8 @@ const CrashScreen = ({ retry }: Pick<ErrorBoundaryProps, 'retry'>) => {
 export const ErrorBoundary = ({ error, retry }: ErrorBoundaryProps) => {
   useEffect(() => {
     console.error('A screen failed to draw', error);
+    // The boundary has caught it, so Sentry would not see it by itself.
+    Sentry.captureException(error);
     // The database may fail before the first screen, while the splash still covers everything.
     hideSplash();
   }, [error]);
@@ -201,4 +207,4 @@ export const ErrorBoundary = ({ error, retry }: ErrorBoundaryProps) => {
   );
 };
 
-export default RootLayout;
+export default Sentry.wrap(RootLayout);
