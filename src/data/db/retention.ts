@@ -1,0 +1,108 @@
+import { subDays, subMonths } from 'date-fns';
+
+import { RETENTION_TRACE_DAYS } from '@/config';
+import { clinicIso } from '@/format/date';
+
+import type { LocalDb } from './local';
+import { queueWrite } from './repository';
+
+// The phone's half of the sliding window (docs: data rules): the same rules the server runs each night
+// (supabase/migrations/*_retention.sql), because a row the server deletes for good leaves no trace to
+// pull. The months come from the settings the cloud sent, never from the code. Nothing goes into the
+// outbox, and a row still queued for the cloud is never touched: it exists nowhere else yet.
+
+const LAST_CLEANUP = 'last_cleanup';
+
+/** Not queued for the cloud: the rows a cleanup may take. */
+const unqueued = (table: string) =>
+  `NOT EXISTS (SELECT 1 FROM outbox WHERE table_name = '${table}' AND row_id = ${table}.id)`;
+
+/** The moments a rule compares with, each bound where its `?` stands. */
+type Limits = { cutoff: string; cutoffDay: string; trace: string };
+type Rule = { table: string; where: string; params: (limits: Limits) => string[] };
+
+// Old by the server's stamp; a row the cloud has not stamped yet is never old.
+const OLD_TRACE = 'deleted = 1 AND julianday(updated_at) < julianday(?)';
+
+const RULES: readonly Rule[] = [
+  {
+    table: 'appointments',
+    where: `(julianday(starts_at) < julianday(?) OR ${OLD_TRACE})`,
+    params: ({ cutoff, trace }) => [cutoff, trace],
+  },
+  { table: 'closures', where: `(date_to < ? OR ${OLD_TRACE})`, params: ({ cutoffDay, trace }) => [cutoffDay, trace] },
+  { table: 'working_hours', where: OLD_TRACE, params: ({ trace }) => [trace] },
+  { table: 'daily_breaks', where: OLD_TRACE, params: ({ trace }) => [trace] },
+  {
+    table: 'patients',
+    where: `NOT EXISTS (SELECT 1 FROM appointments a WHERE a.patient_id = patients.id)
+      AND (julianday(updated_at) < julianday(?) OR ${OLD_TRACE})`,
+    params: ({ cutoff, trace }) => [cutoff, trace],
+  },
+  {
+    table: 'services',
+    where: `${OLD_TRACE} AND NOT EXISTS (SELECT 1 FROM appointments a WHERE a.service_id = services.id)`,
+    params: ({ trace }) => [trace],
+  },
+  {
+    table: 'rooms',
+    where: `${OLD_TRACE}
+      AND NOT EXISTS (SELECT 1 FROM appointments a WHERE a.room_id = rooms.id)
+      AND NOT EXISTS (SELECT 1 FROM services s WHERE s.room_id = rooms.id)
+      AND NOT EXISTS (SELECT 1 FROM working_hours h WHERE h.room_id = rooms.id)
+      AND NOT EXISTS (SELECT 1 FROM daily_breaks b WHERE b.room_id = rooms.id)
+      AND NOT EXISTS (SELECT 1 FROM closures c WHERE c.room_id = rooms.id)`,
+    params: ({ trace }) => [trace],
+  },
+];
+
+const readMonths = async (db: LocalDb): Promise<number | null> => {
+  const row = await db.getFirstAsync<{ value: string }>(
+    "SELECT value FROM settings WHERE key = 'retention_months' AND deleted = 0",
+    [],
+  );
+  if (row === null) return null;
+  const months = Number(row.value);
+  if (!Number.isInteger(months) || months < 1) {
+    throw new Error(`settings.retention_months is not a whole number of months: ${row.value}`);
+  }
+  return months;
+};
+
+/** When the phone last cleaned up (ms), or null if never. */
+export const lastCleanup = (db: LocalDb): Promise<number | null> =>
+  queueWrite(async () => {
+    const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [LAST_CLEANUP]);
+    return row === null ? null : Number(row.value);
+  });
+
+/**
+ * Deletes for good what fell out of the window, in one transaction, and gives how many rows went; null
+ * before the first sync, while the phone has no settings yet and so no window.
+ */
+export const applyRetention = (db: LocalDb, now: Date): Promise<number | null> =>
+  queueWrite(async () => {
+    const months = await readMonths(db);
+    if (months === null) return null;
+    const cutoff = clinicIso(subMonths(now, months));
+    const limits: Limits = {
+      cutoff,
+      cutoffDay: cutoff.slice(0, 'YYYY-MM-DD'.length),
+      trace: clinicIso(subDays(now, RETENTION_TRACE_DAYS)),
+    };
+    let deleted = 0;
+    await db.withTransactionAsync(async () => {
+      for (const { table, where, params } of RULES) {
+        const { changes } = await db.runAsync(
+          `DELETE FROM ${table} WHERE ${where} AND ${unqueued(table)}`,
+          params(limits),
+        );
+        deleted += changes;
+      }
+      await db.runAsync(
+        'INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+        [LAST_CLEANUP, String(now.getTime())],
+      );
+    });
+    return deleted;
+  });

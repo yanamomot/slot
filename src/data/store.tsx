@@ -1,6 +1,9 @@
 import { randomUUID } from 'expo-crypto';
 import type { LocalDb } from './db/local';
-import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
+
+import { RETENTION_CLEANUP_EVERY_MS } from '@/config';
 
 import { commitChange, type Change } from './commit';
 import { countInCloud, readFromCloud, sendToCloud } from './cloud/client';
@@ -16,6 +19,7 @@ import {
   wipeAll,
   type StoredData,
 } from './db/repository';
+import { applyRetention, lastCleanup } from './db/retention';
 import { DEMO_NOW, demoActiveCall, demoData, recentCalls } from './demo';
 import type {
   ActiveCall,
@@ -180,6 +184,27 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
       current.current = next;
       setData(next);
     });
+
+  // The sliding window on the phone (docs: data rules): on start and on a return to the app, at most once
+  // a day. A failed cleanup changes nothing and is tried at the next chance; the day goes on without it.
+  const cleanUpIfDue = useEffectEvent(async () => {
+    const last = await lastCleanup(db);
+    if (last !== null && Date.now() - last < RETENTION_CLEANUP_EVERY_MS) return;
+    const deleted = await applyRetention(db, new Date());
+    if (deleted !== null && deleted > 0) await reload();
+  });
+  useEffect(() => {
+    const run = () => {
+      cleanUpIfDue().catch((error: unknown) => {
+        console.error('Could not clean up the records older than the retention window', error);
+      });
+    };
+    run();
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next === 'active') run();
+    });
+    return () => subscription.remove();
+  }, []);
 
   const changeAppointment =
     (appointmentId: string, edit: (appointment: Appointment) => Appointment): Change =>
