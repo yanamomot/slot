@@ -3,7 +3,7 @@ import { ScrollView, View } from 'react-native';
 
 import { MOVE_STEPS } from '@/config';
 import { useData } from '@/data/store';
-import { togglePick } from '@/features/booking/addons';
+import { addonRowsOf, toggleRow } from '@/features/booking/addons';
 import { ServicePicker } from '@/features/booking/ServicePicker';
 import { visitRow } from '@/features/day/dayView';
 import { useMoveDraft } from '@/features/move/draft';
@@ -43,7 +43,11 @@ const MoveService = () => {
           mode="one"
           currentId={appointment.serviceId}
           addonIds={{ [draft.serviceId]: draft.addons.map(({ id: addonId }) => addonId) }}
-          onToggleAddon={(_serviceId, addonId) => setAddons(togglePick(data.serviceAddons, draft.addons, addonId))}
+          keptAddons={appointment.addons}
+          onToggleAddon={(serviceId, addonId) => {
+            const kept = serviceId === appointment.serviceId ? appointment.addons : [];
+            setAddons(toggleRow(addonRowsOf(data.serviceAddons, serviceId, kept), draft.addons, addonId));
+          }}
         />
       </ScrollView>
       <BottomBar>

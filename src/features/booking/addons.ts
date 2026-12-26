@@ -22,16 +22,22 @@ export const withPicks = (service: Service, picks: readonly AddonPick[]): Servic
 export const sameAddons = (a: readonly AddonPick[], b: readonly AddonPick[]): boolean =>
   a.length === b.length && a.every(({ id }) => b.some((pick) => pick.id === id));
 
-/** The picks with one add-on ticked or unticked, in the clinic's order. A pick kept from before stays
- * as the visit has it, even when the add-on has changed or been hidden since. */
-export const togglePick = (
+/** The add-ons to tick for a procedure: the ones it offers now, then the ones of `kept` it no longer
+ * offers. An add-on the visit has (`kept`) shows as the visit keeps it, with its minutes and price of
+ * then, so what is shown is what is saved, and a hidden one can still be taken off and ticked back. */
+export const addonRowsOf = (
   catalogue: readonly ServiceAddon[],
-  picks: readonly AddonPick[],
-  addonId: string,
+  serviceId: string,
+  kept: readonly AddonPick[],
 ): AddonPick[] => {
-  if (picks.some(({ id }) => id === addonId)) return picks.filter(({ id }) => id !== addonId);
-  const addon = catalogue.find(({ id }) => id === addonId);
-  if (!addon) throw new Error(`No add-on ${addonId}`);
-  const order = (pick: AddonPick) => catalogue.findIndex(({ id }) => id === pick.id);
-  return [...picks, pickOf(addon)].sort((a, b) => order(a) - order(b));
+  const offered = addonsOf(catalogue, serviceId).map(
+    (addon) => kept.find(({ id }) => id === addon.id) ?? pickOf(addon),
+  );
+  return [...offered, ...kept.filter((pick) => !offered.some(({ id }) => id === pick.id))];
 };
+
+/** The picks with one row ticked or unticked, in the order of the rows. */
+export const toggleRow = (rows: readonly AddonPick[], picks: readonly AddonPick[], rowId: string): AddonPick[] =>
+  picks.some(({ id }) => id === rowId)
+    ? picks.filter(({ id }) => id !== rowId)
+    : rows.filter(({ id }) => id === rowId || picks.some((pick) => pick.id === id));

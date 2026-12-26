@@ -136,13 +136,7 @@ export const addBreak = (draft: RoomDraft, day: Weekday): RoomDraft => {
   const breaks = draft.breaks[day] ?? [];
   const fits = (start: ClockTime) => {
     const end = addMinutesToClock(start, BREAK_MINUTES);
-    return (
-      start >= hours.start &&
-      end <= hours.end &&
-      // A break must not run past midnight, where the clock starts again from 00:00.
-      minutesOf(start) + BREAK_MINUTES === minutesOf(end) &&
-      breaks.every((item) => end <= item.start || item.end <= start)
-    );
+    return start >= hours.start && end <= hours.end && breaks.every((item) => end <= item.start || item.end <= start);
   };
   const last = breaks.at(-1);
   const gaps = [hours.start, ...breaks.map((item) => item.end)].sort();

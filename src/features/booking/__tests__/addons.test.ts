@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import type { Service, ServiceAddon } from '@/data/types';
 
-import { addonsOf, picksOf, sameAddons, togglePick, withPicks } from '../addons';
+import { addonRowsOf, addonsOf, picksOf, sameAddons, toggleRow, withPicks } from '../addons';
 
 const service: Service = {
   id: 'svc',
@@ -44,12 +44,22 @@ describe('add-ons ticked on step 2', () => {
 });
 
 describe('ticking an add-on on a booked visit', () => {
-  it('puts a new tick in the clinic order and keeps an old pick as the visit has it', () => {
-    const old = { id: 'gone', name: 'Старе', minutes: 5, priceKop: 1 };
-    const ticked = togglePick(catalogue, [old, ...picksOf(catalogue, ['sedation'])], 'biopsy');
-    expect(ticked.map(({ id }) => id)).toEqual(['gone', 'biopsy', 'sedation']);
-    expect(ticked[0]).toBe(old);
-    expect(togglePick(catalogue, ticked, 'gone').map(({ id }) => id)).toEqual(['biopsy', 'sedation']);
+  it("shows the visit's add-ons as it keeps them, a hidden one included, after the ones offered now", () => {
+    // Biopsy has cost more since the visit was booked; the hidden one is still on the visit.
+    const keptBiopsy = { id: 'biopsy', name: 'biopsy', minutes: 10, priceKop: 30_000 };
+    const keptOld = { id: 'old', name: 'old', minutes: 10, priceKop: 40_000 };
+    const rows = addonRowsOf(catalogue, 'svc', [keptBiopsy, keptOld]);
+    expect(rows.map(({ id }) => id)).toEqual(['biopsy', 'sedation', 'old']);
+    expect(rows[0]).toBe(keptBiopsy);
+    expect(rows[1]).toEqual({ id: 'sedation', name: 'sedation', minutes: null, priceKop: 40_000 });
+  });
+
+  it('ticks and unticks a row in the order of the rows, a hidden one too', () => {
+    const rows = addonRowsOf(catalogue, 'svc', [{ id: 'old', name: 'old', minutes: 10, priceKop: 40_000 }]);
+    const unticked = toggleRow(rows, rows, 'old');
+    expect(unticked.map(({ id }) => id)).toEqual(['biopsy', 'sedation']);
+    expect(toggleRow(rows, unticked.slice(1), 'old').map(({ id }) => id)).toEqual(['sedation', 'old']);
+    expect(toggleRow(rows, [], 'biopsy')).toEqual([rows[0]]);
   });
 
   it('compares picks whatever their order', () => {

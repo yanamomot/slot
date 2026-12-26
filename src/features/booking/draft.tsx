@@ -191,6 +191,7 @@ export const BookingDraftProvider = ({ day, start, children }: BookingDraftProvi
         // The missed visit and its procedure were the first person's, not this one's.
         source: current.source.kind === 'noShow' ? { kind: 'typed' } : current.source,
         serviceIds: [],
+        addonIds: {},
         name: '',
         anotherPerson: true,
       })),

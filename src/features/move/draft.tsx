@@ -25,6 +25,9 @@ type MoveDraftValue = {
   chooseService: (serviceId: string) => void;
   /** Other add-ons: the length changes, so a time already picked goes. */
   setAddons: (addons: readonly AddonPick[]) => void;
+  /** A fresh move from the card: the visit's own procedure and day, with these add-ons. Whatever an
+   * earlier move left behind and was not saved goes. */
+  startMove: (addons: readonly AddonPick[]) => void;
   browse: (day: DayKey) => void;
   pick: (slot: Slot) => void;
 };
@@ -53,6 +56,7 @@ export const MoveDraftProvider = ({
             { ...current, serviceId: next, slot: null, addons: next === serviceId ? addons : [] },
       ),
     setAddons: (next) => setDraft((current) => ({ ...current, addons: next, slot: null })),
+    startMove: (next) => setDraft({ serviceId, browseDay: day, slot: null, addons: next }),
     browse: (browseDay) => setDraft((current) => ({ ...current, browseDay })),
     pick: (slot) => setDraft((current) => ({ ...current, slot })),
   };

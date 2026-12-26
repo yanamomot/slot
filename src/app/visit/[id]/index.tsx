@@ -9,6 +9,7 @@ import { addonsOf } from '@/features/booking/addons';
 import { dial } from '@/features/calls/dial';
 import { visitRow } from '@/features/day/dayView';
 import { useHint } from '@/features/hints/useHint';
+import { useMoveDraft } from '@/features/move/draft';
 import { serviceLabel } from '@/format/addons';
 import { dayKeyOf, formatMinutes, formatShortDate, formatTime } from '@/format/date';
 import { formatPhone } from '@/format/phone';
@@ -45,6 +46,7 @@ const VisitCard = () => {
   const active = appointment.status === 'active';
   const started = new Date(appointment.startsAt).getTime() <= new Date(data.now).getTime();
   const attended = appointment.attended;
+  const { startMove } = useMoveDraft();
   const hasAddons = addonsOf(data.serviceAddons, service.id).length > 0;
   const changeable = canChange(appointment, data.now);
   // The hint speaks of «Перенести» and «Скасувати запис», so it waits for a visit that offers them.
@@ -105,7 +107,11 @@ const VisitCard = () => {
                 icon={ArrowLeftRight}
                 variant="primaryOutline"
                 size="large"
-                onPress={() => router.push({ pathname: '/visit/[id]/service', params: { id } })}
+                onPress={() => {
+                  // A move begins from the visit as it is, not from one begun earlier and left.
+                  startMove(appointment.addons);
+                  router.push({ pathname: '/visit/[id]/service', params: { id } });
+                }}
               />
             )}
           </ButtonRow>

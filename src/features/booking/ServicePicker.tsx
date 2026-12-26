@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useData } from '@/data/store';
+import type { AddonPick } from '@/data/types';
 import { addonExtra } from '@/format/addons';
 import { useTheme } from '@/theme/theme';
 import { CheckOption } from '@/ui/CheckOption';
 import { Grid } from '@/ui/Grid';
 import { Text } from '@/ui/Text';
 
-import { addonsOf, picksOf, withPicks } from './addons';
+import { addonRowsOf, withPicks } from './addons';
 import { ServiceOption } from './ServiceOption';
 
 const COLUMNS = 2;
@@ -22,6 +23,8 @@ export type ServicePickerProps = {
   currentId?: string;
   /** The add-ons ticked for each picked procedure, by service id: they show under the room. */
   addonIds?: Readonly<Record<string, readonly string[]>>;
+  /** The add-ons the visit has now (a move): the procedure `currentId` shows them as the visit keeps them. */
+  keptAddons?: readonly AddonPick[];
   onToggleAddon?: (serviceId: string, addonId: string) => void;
 };
 
@@ -32,12 +35,16 @@ export const ServicePicker = ({
   mode,
   currentId,
   addonIds = {},
+  keptAddons = [],
   onToggleAddon,
 }: ServicePickerProps) => {
   const { rooms, services, serviceAddons } = useData();
   const { space } = useTheme();
   // Two cards a row, or one when a card is too narrow for its text (a large system font, a long name).
   const [columns, setColumns] = useState(COLUMNS);
+  const rowsOf = (serviceId: string) =>
+    addonRowsOf(serviceAddons, serviceId, serviceId === currentId ? keptAddons : []);
+  const ticked = (serviceId: string) => rowsOf(serviceId).filter(({ id }) => (addonIds[serviceId] ?? []).includes(id));
 
   return rooms
     .filter((room) => !room.hidden)
@@ -45,7 +52,7 @@ export const ServicePicker = ({
       const shown = services.filter((service) => service.roomId === room.id && !service.hidden);
       // Under the room's cards, the add-ons of each of its picked procedures (2.3).
       const withAddons = onToggleAddon
-        ? shown.filter(({ id }) => selectedIds.includes(id) && addonsOf(serviceAddons, id).length > 0)
+        ? shown.filter(({ id }) => selectedIds.includes(id) && rowsOf(id).length > 0)
         : [];
       return (
         <View key={room.id} accessibilityRole={mode === 'one' ? 'radiogroup' : undefined} style={{ gap: space.md }}>
@@ -59,7 +66,7 @@ export const ServicePicker = ({
             keyOf={({ id }) => id}
             renderItem={(service) => (
               <ServiceOption
-                service={withPicks(service, picksOf(serviceAddons, addonIds[service.id] ?? []))}
+                service={withPicks(service, ticked(service.id))}
                 color={room.color}
                 selected={selectedIds.includes(service.id)}
                 single={mode === 'one'}
@@ -74,11 +81,11 @@ export const ServicePicker = ({
               <Text variant="caption" weight="semibold" color="textMuted">
                 {`${service.name}: доповнення`}
               </Text>
-              {addonsOf(serviceAddons, service.id).map((addon) => (
+              {rowsOf(service.id).map((addon) => (
                 <CheckOption
                   key={addon.id}
                   label={addon.name}
-                  hint={addonExtra(addon.durationMin, addon.priceKop)}
+                  hint={addonExtra(addon.minutes, addon.priceKop)}
                   checked={(addonIds[service.id] ?? []).includes(addon.id)}
                   onPress={() => onToggleAddon?.(service.id, addon.id)}
                   accessibilityLabel={`${service.name}: ${addon.name}`}

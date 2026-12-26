@@ -35,6 +35,13 @@ export const NEW_SERVICE_DURATION_MIN = 30;
 /** The longest procedure the duration wheel offers, in hours (9.2). */
 export const SERVICE_MAX_HOURS = 4;
 
+/** The most digits a price takes, up to 999 999 ₴: in kopecks it stays inside the cloud's integer
+ * column, so a slip of the finger cannot make a row the cloud refuses on every sync. */
+export const PRICE_MAX_DIGITS = 6;
+
+/** The most digits an add-on's minutes take (up to 999), for the same reason as the price. */
+export const ADDON_MINUTES_MAX_DIGITS = 3;
+
 /** The hours a new room starts with (10.1, 10.2): Monday to Friday, with a daily break. */
 export const NEW_ROOM_HOURS = { start: '09:00', end: '15:00' } as const;
 export const NEW_ROOM_BREAK = { start: '12:00', end: '12:30' } as const;

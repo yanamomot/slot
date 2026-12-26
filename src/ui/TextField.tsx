@@ -25,6 +25,8 @@ export type TextFieldProps = {
   /** Shown under the field in red; it replaces the note. */
   error?: string;
   autoFocus?: boolean;
+  /** The most characters it takes. */
+  maxLength?: number;
   ref?: ComponentProps<typeof TextInput>['ref'];
   onBlur?: TextInputProps['onBlur'];
 };
@@ -43,6 +45,7 @@ export const TextField = ({
   note,
   error,
   autoFocus,
+  maxLength,
   ref,
   onBlur,
 }: TextFieldProps) => {
@@ -67,6 +70,7 @@ export const TextField = ({
         autoCapitalize={phone || numeric ? 'none' : capitalize}
         autoCorrect={false}
         autoFocus={autoFocus}
+        maxLength={maxLength}
         onFocus={() => setFocused(true)}
         onBlur={(event) => {
           setFocused(false);

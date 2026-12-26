@@ -3,7 +3,7 @@ import { Check, Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
-import { NEW_SERVICE_DURATION_MIN, SERVICE_MAX_HOURS, WHEEL_STEP_MIN } from '@/config';
+import { NEW_SERVICE_DURATION_MIN, PRICE_MAX_DIGITS, SERVICE_MAX_HOURS, WHEEL_STEP_MIN } from '@/config';
 import { lookup } from '@/data/lookup';
 import { useData } from '@/data/store';
 import type { ClinicState, Service } from '@/data/types';
@@ -50,6 +50,8 @@ const ServiceEdit = () => {
   // A new procedure gets its id once: its add-ons point to it.
   const [serviceId] = useState(() => existing?.id ?? data.newId());
   const [addons, setAddons] = useState<AddonDraft[]>(() => addonDraftsOf(data.clinic.serviceAddons, serviceId));
+  // The add-ons on the screen when it opened: only these can she have taken away.
+  const [shownAddonIds] = useState(() => new Set(addons.map(({ id: addonId }) => addonId)));
   const [addedId, setAddedId] = useState<string | null>(null);
 
   const hours = Math.floor(minutes / MINUTES_PER_HOUR);
@@ -72,13 +74,14 @@ const ServiceEdit = () => {
   };
   /** The procedure as typed, with its add-ons. */
   const asTyped = (): ClinicState =>
-    withAddons(withService(data.clinic, edited()), serviceId, addonsOfDrafts(addons, serviceId));
+    withAddons(withService(data.clinic, edited()), serviceId, addonsOfDrafts(addons, serviceId), shownAddonIds);
   /** The change for the booked visits too: each of them takes the new length. */
   const forBooked = (): ClinicState =>
     withAddons(
       withLengthForBooked(data.clinic, edited(), new Set(coming.map(({ id: visitId }) => visitId))),
       serviceId,
       addonsOfDrafts(addons, serviceId),
+      shownAddonIds,
     );
   const overlapping = sheet === 'duration' ? conflictsOf(data.clinic, forBooked(), data.now) : [];
 
@@ -181,6 +184,7 @@ const ServiceEdit = () => {
           label={existing ? 'Ціна, ₴ — для нових записів' : 'Ціна, ₴'}
           value={price}
           onChangeText={(text) => setPrice(onlyDigits(text))}
+          maxLength={PRICE_MAX_DIGITS}
           numeric
         />
         <ServiceAddons

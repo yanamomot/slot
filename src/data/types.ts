@@ -92,7 +92,7 @@ export type Appointment = {
   durationMin: number;
   /** The total: the procedure's own price and those of its add-ons. */
   priceKop: number;
-  /** In the order picked. */
+  /** The add-ons as booked, in the clinic's order. */
   addons: readonly AddonPick[];
   status: AppointmentStatus;
   /** null until marked as came or did not come. */

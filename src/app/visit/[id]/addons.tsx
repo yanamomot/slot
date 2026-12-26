@@ -1,15 +1,14 @@
 import { useLocalSearchParams } from 'expo-router';
 import { Check } from 'lucide-react-native';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { pickOf } from '@/data/addons';
 import { useData } from '@/data/store';
-import type { AddonPick, Appointment } from '@/data/types';
+import type { AddonPick } from '@/data/types';
 import { withAddonPicks } from '@/data/visit';
-import { addonsOf, sameAddons } from '@/features/booking/addons';
+import { addonRowsOf, sameAddons, toggleRow } from '@/features/booking/addons';
 import { visitRow } from '@/features/day/dayView';
-import { addonsChangeOutcome } from '@/features/move/addonsChange';
+import { addonsChangeOutcome, type AddonsClash } from '@/features/move/addonsChange';
 import { useMoveDraft } from '@/features/move/draft';
 import { addonExtra } from '@/format/addons';
 import { dayKeyOf, formatMinutes, formatTime } from '@/format/date';
@@ -31,49 +30,51 @@ const VisitAddons = () => {
   const router = useGuardedRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
-  const { setAddons } = useMoveDraft();
+  const { startMove } = useMoveDraft();
   const { space } = useTheme();
   const { appointment, patient, service } = visitRow(data, id);
   const [picks, setPicks] = useState<readonly AddonPick[]>(appointment.addons);
-  const [overlapping, setOverlapping] = useState<readonly Appointment[] | null>(null);
+  const [clash, setClash] = useState<AddonsClash | null>(null);
+  // One save at a time: a second tap would take the saved visit as the one to undo to.
+  const saving = useRef(false);
 
-  // The visit's own add-ons as it keeps them (an add-on edited or hidden since included, so it can be
-  // taken off and ticked back), then the procedure's others as they are now.
-  const offered = addonsOf(data.serviceAddons, service.id).map(
-    (addon) => appointment.addons.find(({ id: pickId }) => pickId === addon.id) ?? pickOf(addon),
-  );
-  const rows = [
-    ...offered,
-    ...appointment.addons.filter((pick) => !offered.some(({ id: rowId }) => rowId === pick.id)),
-  ];
+  const rows = addonRowsOf(data.serviceAddons, service.id, appointment.addons);
   const total = withAddonPicks(appointment, picks);
-  const toggle = (row: AddonPick) =>
-    setPicks((current) =>
-      current.some(({ id: pickId }) => pickId === row.id)
-        ? current.filter(({ id: pickId }) => pickId !== row.id)
-        : rows.filter((item) => item === row || current.some(({ id: pickId }) => pickId === item.id)),
-    );
 
   const save = async (anyway: boolean) => {
+    if (saving.current) return;
     const outcome = addonsChangeOutcome(data.clinic, appointment, picks, data.now);
     if (outcome.kind === 'doesNotFit' && !anyway) {
-      setOverlapping(outcome.overlapping);
+      setClash(outcome.clash);
       return;
     }
-    setOverlapping(null);
+    setClash(null);
+    saving.current = true;
     const previous = await data.changeAddons(appointment.id, picks);
-    if (!previous) return;
+    if (!previous) {
+      // Not saved (the save-failed sheet says so): "Зберегти" can be tapped again.
+      saving.current = false;
+      return;
+    }
     data.offerUndo({ text: 'Доповнення змінено', detail: null, undo: () => data.restore(previous) });
     // Back to the visit's day, as a cancel or a move: the undo toast lives there.
     router.dismissTo({ pathname: '/', params: { date: dayKeyOf(appointment.startsAt) } });
   };
-  // The longer visit goes to a new time: step 2 of a move, with these add-ons.
+  // The longer visit goes to a new time: step 2 of a move of its own procedure, with these add-ons.
   const moveInstead = () => {
-    setOverlapping(null);
-    setAddons(picks);
+    setClash(null);
+    startMove(picks);
     router.replace({ pathname: '/visit/[id]/time', params: { id } });
   };
-  const next = overlapping?.find((item) => item.id !== appointment.id);
+  const clashText = (): string => {
+    if (clash?.kind === 'visit') return ` і накладеться на запис о ${formatTime(clash.visit.startsAt)}.`;
+    if (clash?.kind === 'patient') {
+      const other = data.services.find(({ id: serviceId }) => serviceId === clash.visit.serviceId);
+      const what = other ? ` (${other.name})` : '';
+      return ` і накладеться на запис цього пацієнта о ${formatTime(clash.visit.startsAt)}${what}.`;
+    }
+    return ' і вийде за робочий час кабінету.';
+  };
 
   return (
     <View style={{ flex: 1 }}>
@@ -89,7 +90,7 @@ const VisitAddons = () => {
             label={row.name}
             hint={addonExtra(row.minutes, row.priceKop)}
             checked={picks.some((pick) => pick.id === row.id)}
-            onPress={() => toggle(row)}
+            onPress={() => setPicks((current) => toggleRow(rows, current, row.id))}
           />
         ))}
       </ScrollView>
@@ -107,19 +108,17 @@ const VisitAddons = () => {
         />
       </BottomBar>
 
-      <BottomSheet visible={overlapping !== null} onClose={() => setOverlapping(null)} title="Не вміщається в час">
+      <BottomSheet visible={clash !== null} onClose={() => setClash(null)} title="Не вміщається в час">
         <SheetBox>
           <Text>
             З доповненнями {lowerFirst(service.name)} триватиме{' '}
             <Text weight="bold">{formatMinutes(total.durationMin)}</Text>
-            {next
-              ? ` і накладеться на запис о ${formatTime(next.startsAt)}.`
-              : ' і вийде на перерву або за кінець робочого дня.'}
+            {clashText()}
           </Text>
         </SheetBox>
         <Button label="Перенести на інший час" size="large" onPress={moveInstead} />
         <Button label="Зберегти все одно" variant="primaryOutline" size="large" onPress={() => save(true)} />
-        <Button label="Повернутись" variant="muted" onPress={() => setOverlapping(null)} />
+        <Button label="Повернутись" variant="muted" onPress={() => setClash(null)} />
       </BottomSheet>
     </View>
   );

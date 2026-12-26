@@ -26,8 +26,9 @@ lives in `MoveDraftProvider` (`src/features/move/draft.tsx`); data changes in
 - A move resets the reminder and the mark; the visit takes the new
   procedure's room, length and price, plus the add-ons ticked on step 1.
 - Add-ons (`addons.tsx`) are `CheckOption` rows, «Стане: N хв · ціна» over
-  «Зберегти». A future visit that would run into another visit, a break or
-  the day's end asks in a `BottomSheet`: «Перенести на інший час» (step 2 of
+  «Зберегти». A future visit whose added time would run into another visit of
+  the room, the same person's other procedure, a break, closed time or the day's end asks in a
+  `BottomSheet`: «Перенести на інший час» (step 2 of
   the move with these add-ons), «Зберегти все одно», «Повернутись».
 - After a move, a cancel or an add-on change the app goes back to the visit's old day and
   shows `UndoToast` (`ui/toast.md`).

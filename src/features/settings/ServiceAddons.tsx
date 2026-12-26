@@ -1,3 +1,4 @@
+import { ADDON_MINUTES_MAX_DIGITS, PRICE_MAX_DIGITS } from '@/config';
 import { Plus } from 'lucide-react-native';
 import { View } from 'react-native';
 
@@ -53,6 +54,7 @@ export const ServiceAddons = ({ addons, addedId, onChange, onAdd, onRemove }: Se
                 value={item.minutes}
                 onChangeText={(text) => onChange(index, { ...item, minutes: onlyDigits(text) })}
                 numeric
+                maxLength={ADDON_MINUTES_MAX_DIGITS}
               />
             </View>
             <View style={{ flex: 1 }}>
@@ -62,6 +64,7 @@ export const ServiceAddons = ({ addons, addedId, onChange, onAdd, onRemove }: Se
                 value={item.price}
                 onChangeText={(text) => onChange(index, { ...item, price: onlyDigits(text) })}
                 numeric
+                maxLength={PRICE_MAX_DIGITS}
               />
             </View>
           </View>

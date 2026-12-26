@@ -146,7 +146,7 @@ const DayScreen = () => {
             item.kind === 'group' ? (
               <TimeGroupCard key={item.group.startsAt} group={item.group} now={false} justAdded={data.justAdded} />
             ) : (
-              <BreakRow key={`break-${item.item.room.id}`} item={item.item} />
+              <BreakRow key={`break-${item.item.room.id}-${item.item.start}`} item={item.item} />
             ),
           )}
         </ScrollView>
