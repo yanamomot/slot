@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { DEMO_NOW, appointments, services } from '../demo';
 import type { Appointment } from '../types';
-import { appointmentsOfDay, canChange, movedVisit, withReplaced } from '../visit';
+import { appointmentsOfDay, canChange, movedVisit, withAddonPicks, withReplaced } from '../visit';
 import { demoId } from '@/data/demoIds';
 
 const visit = (id: string): Appointment => {
@@ -58,7 +58,7 @@ describe('move and "Відмінити" (5.5, 6.2)', () => {
 
   it('takes room, length and price from the new procedure and drops the old marks', () => {
     const before = { ...visit(demoId('apt-4')), reminder: 'confirmed' as const, reminderAt: DEMO_NOW };
-    const moved = movedVisit(before, colono, '2026-12-16T09:00:00+02:00');
+    const moved = movedVisit(before, colono, '2026-12-16T09:00:00+02:00', []);
     expect(moved).toEqual({
       ...before,
       serviceId: colono.id,
@@ -74,7 +74,7 @@ describe('move and "Відмінити" (5.5, 6.2)', () => {
 
   it('puts a moved or cancelled visit back exactly as it was', () => {
     const before = visit(demoId('apt-4'));
-    const moved = withReplaced(appointments, movedVisit(before, colono, '2026-12-16T09:00:00+02:00'));
+    const moved = withReplaced(appointments, movedVisit(before, colono, '2026-12-16T09:00:00+02:00', []));
     expect(withReplaced(moved, before)).toEqual(appointments);
     const cancelled = withReplaced(appointments, { ...before, status: 'cancelled' });
     expect(withReplaced(cancelled, before)).toEqual(appointments);
@@ -82,5 +82,33 @@ describe('move and "Відмінити" (5.5, 6.2)', () => {
 
   it('refuses a visit that is not there', () => {
     expect(() => withReplaced([], visit(demoId('apt-4')))).toThrow(`No appointment ${demoId('apt-4')}`);
+  });
+});
+
+describe('add-ons of a visit (row 5, add-ons)', () => {
+  const biopsy = { id: 'biopsy', name: 'Біопсія', minutes: 15, priceKop: 40_000 };
+  const sedation = { id: 'sedation', name: 'Наркоз', minutes: null, priceKop: 90_000 };
+  const base = visit(demoId('apt-4'));
+  const booked = { ...base, durationMin: base.durationMin + 15, priceKop: base.priceKop + 40_000, addons: [biopsy] };
+
+  it('takes other ticks on top of the length and price it was booked with', () => {
+    expect(withAddonPicks(booked, [sedation])).toEqual({
+      ...booked,
+      addons: [sedation],
+      durationMin: base.durationMin,
+      priceKop: base.priceKop + 90_000,
+    });
+    expect(withAddonPicks(booked, [])).toEqual({ ...base, addons: [] });
+  });
+
+  it('a move keeps the add-ons it is given, with their minutes and prices', () => {
+    const colono = services.find(({ id }) => id === demoId('svc-colono'));
+    if (!colono) throw new Error('No demo service svc-colono');
+    const moved = movedVisit(booked, colono, '2026-12-16T09:00:00+02:00', [biopsy]);
+    expect(moved).toMatchObject({
+      addons: [biopsy],
+      durationMin: colono.durationMin + 15,
+      priceKop: colono.priceKop + 40_000,
+    });
   });
 });

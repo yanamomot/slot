@@ -3,6 +3,7 @@ import { ScrollView, View } from 'react-native';
 
 import { MOVE_STEPS } from '@/config';
 import { useData } from '@/data/store';
+import { togglePick } from '@/features/booking/addons';
 import { ServicePicker } from '@/features/booking/ServicePicker';
 import { visitRow } from '@/features/day/dayView';
 import { useMoveDraft } from '@/features/move/draft';
@@ -20,7 +21,7 @@ const MoveService = () => {
   const router = useGuardedRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
-  const { draft, chooseService } = useMoveDraft();
+  const { draft, chooseService, setAddons } = useMoveDraft();
   const { space } = useTheme();
   const { appointment, patient } = visitRow(data, id);
 
@@ -41,6 +42,8 @@ const MoveService = () => {
           onPress={chooseService}
           mode="one"
           currentId={appointment.serviceId}
+          addonIds={{ [draft.serviceId]: draft.addons.map(({ id: addonId }) => addonId) }}
+          onToggleAddon={(_serviceId, addonId) => setAddons(togglePick(data.serviceAddons, draft.addons, addonId))}
         />
       </ScrollView>
       <BottomBar>

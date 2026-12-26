@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
+import type { AddonPick } from '@/data/types';
 import type { DayKey } from '@/format/date';
 
 import type { Slot } from '../booking/slots';
@@ -14,12 +15,16 @@ export type MoveDraft = {
   browseDay: DayKey;
   /** The new time, null until one is tapped. */
   slot: Slot | null;
+  /** The add-ons the visit will have: its own while the procedure stays, none for another one. */
+  addons: readonly AddonPick[];
 };
 
 type MoveDraftValue = {
   draft: MoveDraft;
-  /** Another procedure: a time picked for the old one no longer fits. */
+  /** Another procedure: a time picked for the old one no longer fits, and its add-ons were the old one's. */
   chooseService: (serviceId: string) => void;
+  /** Other add-ons: the length changes, so a time already picked goes. */
+  setAddons: (addons: readonly AddonPick[]) => void;
   browse: (day: DayKey) => void;
   pick: (slot: Slot) => void;
 };
@@ -28,18 +33,26 @@ const MoveDraftContext = createContext<MoveDraftValue | null>(null);
 
 export const MoveDraftProvider = ({
   serviceId,
+  addons,
   day,
   children,
 }: {
   serviceId: string;
+  addons: readonly AddonPick[];
   day: DayKey;
   children: ReactNode;
 }) => {
-  const [draft, setDraft] = useState<MoveDraft>({ serviceId, browseDay: day, slot: null });
+  const [draft, setDraft] = useState<MoveDraft>({ serviceId, browseDay: day, slot: null, addons });
   const value: MoveDraftValue = {
     draft,
     chooseService: (next) =>
-      setDraft((current) => (current.serviceId === next ? current : { ...current, serviceId: next, slot: null })),
+      setDraft((current) =>
+        current.serviceId === next
+          ? current
+          : // Back to the visit's own procedure, its own add-ons come back.
+            { ...current, serviceId: next, slot: null, addons: next === serviceId ? addons : [] },
+      ),
+    setAddons: (next) => setDraft((current) => ({ ...current, addons: next, slot: null })),
     browse: (browseDay) => setDraft((current) => ({ ...current, browseDay })),
     pick: (slot) => setDraft((current) => ({ ...current, slot })),
   };

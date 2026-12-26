@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import type { Service, ServiceAddon } from '@/data/types';
 
-import { addonsOf, picksOf, withPicks } from '../addons';
+import { addonsOf, picksOf, sameAddons, togglePick, withPicks } from '../addons';
 
 const service: Service = {
   id: 'svc',
@@ -40,5 +40,22 @@ describe('add-ons ticked on step 2', () => {
   it('adds their minutes and prices to the procedure, an empty one adding nothing', () => {
     const total = withPicks(service, picksOf(catalogue, ['biopsy', 'sedation']));
     expect(total).toEqual({ ...service, durationMin: 40, priceKop: 260_000 });
+  });
+});
+
+describe('ticking an add-on on a booked visit', () => {
+  it('puts a new tick in the clinic order and keeps an old pick as the visit has it', () => {
+    const old = { id: 'gone', name: 'Старе', minutes: 5, priceKop: 1 };
+    const ticked = togglePick(catalogue, [old, ...picksOf(catalogue, ['sedation'])], 'biopsy');
+    expect(ticked.map(({ id }) => id)).toEqual(['gone', 'biopsy', 'sedation']);
+    expect(ticked[0]).toBe(old);
+    expect(togglePick(catalogue, ticked, 'gone').map(({ id }) => id)).toEqual(['biopsy', 'sedation']);
+  });
+
+  it('compares picks whatever their order', () => {
+    expect(sameAddons(picksOf(catalogue, ['biopsy', 'sedation']), picksOf(catalogue, ['sedation', 'biopsy']))).toBe(
+      true,
+    );
+    expect(sameAddons(picksOf(catalogue, ['biopsy']), [])).toBe(false);
   });
 });

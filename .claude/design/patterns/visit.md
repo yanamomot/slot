@@ -10,8 +10,10 @@ lives in `MoveDraftProvider` (`src/features/move/draft.tsx`); data changes in
 2. A `Card` with the time and date, a `RoomChip` under them.
 3. A `Card` with `NameRow size="large"` («Змінити») and the phone.
 4. `ButtonRow`: «Подзвонити» `primary` `large`, «Перенести» `primaryOutline`.
-5. «Сьогодні: пацієнт прийшов?» once the visit has started.
-6. «Скасувати запис» `dangerSoft`, asking in a `BottomSheet`.
+5. «Доповнення» `soft` `large` for an active visit whose procedure has
+   add-ons (or that has some), past or came visits too.
+6. «Сьогодні: пацієнт прийшов?» once the visit has started.
+7. «Скасувати запис» `dangerSoft`, asking in a `BottomSheet`.
 
 ## Rules
 
@@ -22,8 +24,12 @@ lives in `MoveDraftProvider` (`src/features/move/draft.tsx`); data changes in
 - A move is the booking steps in two: `ServicePicker mode="one"`, then the
   day with `FreeTimes`; a full day offers «Найближче вільне». No manual time.
 - A move resets the reminder and the mark; the visit takes the new
-  procedure's room, length and price.
-- After a move or a cancel the app goes back to the visit's old day and
+  procedure's room, length and price, plus the add-ons ticked on step 1.
+- Add-ons (`addons.tsx`) are `CheckOption` rows, «Стане: N хв · ціна» over
+  «Зберегти». A future visit that would run into another visit, a break or
+  the day's end asks in a `BottomSheet`: «Перенести на інший час» (step 2 of
+  the move with these add-ons), «Зберегти все одно», «Повернутись».
+- After a move, a cancel or an add-on change the app goes back to the visit's old day and
   shows `UndoToast` (`ui/toast.md`).
 - A patient edit says where it lands with an `info` `Banner` and saves with
   the `Check` icon (only the save button carries it).

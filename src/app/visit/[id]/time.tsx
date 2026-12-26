@@ -9,6 +9,7 @@ import { FreeTimes } from '@/features/booking/FreeTimes';
 import { NoFreeTimeCard } from '@/features/booking/NoFreeTimeCard';
 import { hoursOf } from '@/features/booking/slots';
 import { SuggestionCard } from '@/features/booking/SuggestionCard';
+import { sameAddons, withPicks } from '@/features/booking/addons';
 import { timeStepView } from '@/features/booking/timeStep';
 import { visitRow } from '@/features/day/dayView';
 import { WeekStrip } from '@/features/day/WeekStrip';
@@ -46,10 +47,13 @@ const MoveTime = () => {
   const oldDay = dayKeyOf(appointment.startsAt);
   // The visit does not stand in its own way: its time is free for it.
   const others = { ...data, appointments: data.appointments.filter((item) => item.id !== appointment.id) };
-  const view = timeStepView(others, service, day, data.now, [], undefined);
+  const view = timeStepView(others, withPicks(service, draft.addons), day, data.now, [], undefined);
   const chosen = draft.slot?.day === day ? draft.slot : null;
   const unchanged =
-    chosen !== null && service.id === appointment.serviceId && isoAt(chosen.day, chosen.time) === appointment.startsAt;
+    chosen !== null &&
+    service.id === appointment.serviceId &&
+    isoAt(chosen.day, chosen.time) === appointment.startsAt &&
+    sameAddons(draft.addons, appointment.addons);
   const full = view.kind === 'no_hours' || view.free.length === 0;
 
   const move = async () => {
@@ -58,6 +62,7 @@ const MoveTime = () => {
     const previous = await data.move(appointment.id, {
       serviceId: service.id,
       startsAt: isoAt(chosen.day, chosen.time),
+      addons: draft.addons,
     });
     if (!previous) {
       // Not saved: the screen stays, and "Перенести" can be tapped again.
@@ -129,7 +134,7 @@ const MoveTime = () => {
           {chosen && (
             <Text style={{ textAlign: 'center' }}>
               Стане: <Text weight="bold">{joinWithDots(formatShortDate(chosen.day), chosen.time)}</Text>
-              {`${NBSP}· ${formatPrice(service.priceKop)}`}
+              {`${NBSP}· ${formatPrice(withPicks(service, draft.addons).priceKop)}`}
             </Text>
           )}
           <Button label="Перенести" icon={ArrowLeftRight} size="large" disabled={!chosen || unchanged} onPress={move} />

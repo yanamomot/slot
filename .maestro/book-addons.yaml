@@ -3,28 +3,7 @@ appId: com.yanamomot.slot
 tags: [booking]
 ---
 - runFlow: common/launch.yaml
-- tapOn: 'Налаштування'
-- tapOn: 'Послуги й кабінети.*'
-- tapOn: 'Змінити: Гастроскопія'
-- scrollUntilVisible:
-    element: 'Додати доповнення'
-    direction: DOWN
-- tapOn: 'Додати доповнення'
-- inputText: 'Біопсія'
-- scrollUntilVisible:
-    element: 'Доповнення 1: хвилини'
-    direction: DOWN
-- tapOn: 'Доповнення 1: хвилини'
-- inputText: '15'
-- scrollUntilVisible:
-    element: 'Доповнення 1: ціна'
-    direction: DOWN
-- tapOn: 'Доповнення 1: ціна'
-- inputText: '400'
-- hideKeyboard
-- tapOn: 'Зберегти послугу'
-- back
-- back
+- runFlow: common/biopsy.yaml
 - tapOn: 'Записати'
 - tapOn: 'Далі — вибрати послугу'
 - tapOn: 'Гастроскопія.*'

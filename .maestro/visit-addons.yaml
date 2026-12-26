@@ -1,0 +1,31 @@
+# Add-ons changed on a booked visit: one that runs into the next visit asks first, saving anyway keeps it,
+# and taking it off saves at once; both return to the day. The undo toast is not asserted: see
+# common/launch.yaml (the add-ons design: changing add-ons on a visit).
+appId: com.yanamomot.slot
+tags: [visit]
+---
+- runFlow: common/launch.yaml
+- runFlow: common/biopsy.yaml
+- scrollUntilVisible:
+    element: 'Гончар Олег'
+- tapOn: 'Гончар Олег'
+- tapOn: 'Доповнення'
+- tapOn: 'Біопсія.*'
+- assertVisible: 'Стане.*45.хв.*'
+- takeScreenshot: addons
+- tapOn: 'Зберегти'
+- assertVisible: 'Не вміщається в час'
+- assertVisible: '.*накладеться на запис о 12:00.*'
+- takeScreenshot: does-not-fit
+- tapOn: 'Зберегти все одно'
+- scrollUntilVisible:
+    element: '.*Гастроскопія \+ біопсія.*'
+- tapOn: 'Гончар Олег'
+- tapOn: 'Доповнення'
+- tapOn: 'Біопсія.*'
+- tapOn: 'Зберегти'
+- assertNotVisible: 'Не вміщається в час'
+- scrollUntilVisible:
+    element: 'Гончар Олег'
+- assertVisible: 'Гастроскопія.*30.хв'
+- assertNotVisible: '.*Гастроскопія \+ біопсія.*'

@@ -1,6 +1,7 @@
 import { addDaysToKey, dayKeyOf, MS_PER_MINUTE, momentOf, type DayKey } from '@/format/date';
 
-import type { Appointment, Service } from './types';
+import { addonMinutes, addonPriceKop } from './addons';
+import type { AddonPick, Appointment, Service } from './types';
 
 /** When a visit starts, in ms. */
 export const startOf = ({ startsAt }: Appointment): number => new Date(startsAt).getTime();
@@ -26,14 +27,20 @@ export const canChange = (appointment: Appointment, now: string): boolean =>
   appointment.status === 'active' && appointment.attended !== true && dayKeyOf(appointment.startsAt) >= dayKeyOf(now);
 
 /** A visit at a new time and maybe another procedure (row 5): room, length and price come from the
- * procedure, and the marks start over, because they were about the old time. */
-export const movedVisit = (appointment: Appointment, service: Service, startsAt: string): Appointment => ({
+ * procedure and the add-ons it keeps, and the marks start over, because they were about the old time. */
+export const movedVisit = (
+  appointment: Appointment,
+  service: Service,
+  startsAt: string,
+  addons: readonly AddonPick[],
+): Appointment => ({
   ...appointment,
   serviceId: service.id,
   roomId: service.roomId,
   startsAt,
-  durationMin: service.durationMin,
-  priceKop: service.priceKop,
+  durationMin: service.durationMin + addonMinutes(addons),
+  priceKop: service.priceKop + addonPriceKop(addons),
+  addons,
   attended: null,
   reminder: null,
   reminderAt: null,
@@ -46,3 +53,12 @@ export const withReplaced = (appointments: readonly Appointment[], next: Appoint
   }
   return appointments.map((item) => (item.id === next.id ? next : item));
 };
+
+/** A visit with other add-ons: the length and price it was booked with, its old add-ons taken off and
+ * the new ones put on, so a later change of the procedure's price does not reach it. */
+export const withAddonPicks = (appointment: Appointment, addons: readonly AddonPick[]): Appointment => ({
+  ...appointment,
+  addons,
+  durationMin: appointment.durationMin - addonMinutes(appointment.addons) + addonMinutes(addons),
+  priceKop: appointment.priceKop - addonPriceKop(appointment.addons) + addonPriceKop(addons),
+});

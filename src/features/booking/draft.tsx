@@ -83,7 +83,7 @@ export const knownPatient = (draft: BookingDraft, patients: readonly Patient[]):
 type BookingDraftProviderProps = { day: DayKey; start: BookingStart | null; children: ReactNode };
 
 export const BookingDraftProvider = ({ day, start, children }: BookingDraftProviderProps) => {
-  const { appointments, patients, services } = useData();
+  const { appointments, patients, services, serviceAddons } = useData();
   const { activeCall } = useCalls();
   const patientOf = (patientId: string): Patient => {
     const patient = patients.find(({ id }) => id === patientId);
@@ -123,11 +123,20 @@ export const BookingDraftProvider = ({ day, start, children }: BookingDraftProvi
   };
   // The procedure missed is picked again, unless it has been hidden since (step 2 lists only shown ones).
   const missedServiceIds = services.filter(({ id, hidden }) => !hidden && id === missed?.serviceId).map(({ id }) => id);
+  // Its add-ons are ticked again too, but not the ones hidden since (step 2 does not show them).
+  const missedAddonIds: Record<string, string[]> = Object.fromEntries(
+    missedServiceIds.map((serviceId) => [
+      serviceId,
+      (missed?.addons ?? [])
+        .filter((pick) => serviceAddons.some(({ id, hidden }) => id === pick.id && !hidden))
+        .map(({ id }) => id),
+    ]),
+  );
   const fresh = (): BookingDraft => ({
     day,
     serviceIds: missedServiceIds,
     picks: {},
-    addonIds: {},
+    addonIds: missedAddonIds,
     browseDay: day,
     booking: null,
     anotherPerson: false,

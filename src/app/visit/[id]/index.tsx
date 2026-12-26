@@ -5,6 +5,7 @@ import { ScrollView, View, type ViewInstance } from 'react-native';
 
 import { useData } from '@/data/store';
 import { canChange } from '@/data/visit';
+import { addonsOf } from '@/features/booking/addons';
 import { dial } from '@/features/calls/dial';
 import { visitRow } from '@/features/day/dayView';
 import { useHint } from '@/features/hints/useHint';
@@ -44,6 +45,7 @@ const VisitCard = () => {
   const active = appointment.status === 'active';
   const started = new Date(appointment.startsAt).getTime() <= new Date(data.now).getTime();
   const attended = appointment.attended;
+  const hasAddons = addonsOf(data.serviceAddons, service.id).length > 0;
   const changeable = canChange(appointment, data.now);
   // The hint speaks of «Перенести» and «Скасувати запис», so it waits for a visit that offers them.
   const hint = useHint('visit', changeable);
@@ -108,6 +110,15 @@ const VisitCard = () => {
             )}
           </ButtonRow>
         </View>
+        {active && (hasAddons || appointment.addons.length > 0) && (
+          // Not only while the visit can be moved: a biopsy is often decided during the procedure.
+          <Button
+            label="Доповнення"
+            variant="soft"
+            size="large"
+            onPress={() => router.push({ pathname: '/visit/[id]/addons', params: { id } })}
+          />
+        )}
         {active && started && (
           <Card style={{ padding: space.md, gap: space.sm }}>
             <Text variant="caption" weight="semibold" color="textMuted">

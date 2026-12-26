@@ -37,7 +37,7 @@ import type {
   ServiceAddon,
   WorkingHours,
 } from './types';
-import { canChange, movedVisit, withReplaced } from './visit';
+import { canChange, movedVisit, withAddonPicks, withReplaced } from './visit';
 
 const CLOUD = { send: sendToCloud, read: readFromCloud, count: countInCloud };
 
@@ -54,7 +54,8 @@ export type BookingItem = { serviceId: string; startsAt: string; addons: readonl
 export type Booking = { patientId: string; appointmentIds: readonly string[]; newPatient: boolean };
 
 /** A new procedure and time for a visit (row 5). */
-export type MoveTo = { serviceId: string; startsAt: string };
+/** Where a visit goes: its procedure, time and the add-ons it keeps (none when the procedure changes). */
+export type MoveTo = { serviceId: string; startsAt: string; addons: readonly AddonPick[] };
 
 /** The toast after a move or a cancel (5.5, 6.2): its text and how to take the change back. */
 export type UndoOffer = {
@@ -91,6 +92,9 @@ type DataContextValue = {
   /** Moves a visit to another time and maybe another procedure; its marks start over. Gives the visit
    * as it was, for "Відмінити". */
   move: (appointmentId: string, to: MoveTo) => Promise<Appointment | null>;
+  /** Other add-ons on a visit, its length and price with them; any visit not cancelled, a past one too,
+   * because a biopsy is often decided during the procedure. Gives the visit as it was. */
+  changeAddons: (appointmentId: string, addons: readonly AddonPick[]) => Promise<Appointment | null>;
   /** Cancels one visit; it stays in the history (status "cancelled"). Gives the visit as it was. */
   cancel: (appointmentId: string) => Promise<Appointment | null>;
   /** A new name or number for a person: every visit of theirs shows it (row 6). */
@@ -334,8 +338,21 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
           reminderAt: reminder === null ? null : now,
         })),
       )) !== null,
-    move: (appointmentId, { serviceId, startsAt }) =>
-      changeVisit(appointmentId, (state, previous) => movedVisit(previous, serviceOf(state, serviceId), startsAt)),
+    move: (appointmentId, { serviceId, startsAt, addons }) =>
+      changeVisit(appointmentId, (state, previous) =>
+        movedVisit(previous, serviceOf(state, serviceId), startsAt, addons),
+      ),
+    changeAddons: async (appointmentId, addons) => {
+      let previous: Appointment | null = null;
+      const saved = await commit(
+        changeAppointment(appointmentId, (found) => {
+          if (found.status !== 'active') throw new Error(`Appointment ${appointmentId} is cancelled`);
+          previous = found;
+          return withAddonPicks(found, addons);
+        }),
+      );
+      return saved ? previous : null;
+    },
     cancel: (appointmentId) => changeVisit(appointmentId, (_state, previous) => ({ ...previous, status: 'cancelled' })),
     restore: async (previous) => (await commit(changeAppointment(previous.id, () => previous))) !== null,
     replaceClinic: async (next) => (await commit((state) => ({ ...next, patients: state.patients }))) !== null,

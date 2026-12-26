@@ -17,7 +17,7 @@ const VisitLayout = () => {
   const day = dayKeyOf(visit.startsAt);
   const today = dayKeyOf(now);
   return (
-    <MoveDraftProvider serviceId={visit.serviceId} day={day < today ? today : day}>
+    <MoveDraftProvider serviceId={visit.serviceId} addons={visit.addons} day={day < today ? today : day}>
       <ScreenStack />
     </MoveDraftProvider>
   );

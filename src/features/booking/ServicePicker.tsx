@@ -2,9 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useData } from '@/data/store';
-import { formatMinutes } from '@/format/date';
-import { formatPrice } from '@/format/money';
-import { joinWithDots } from '@/format/text';
+import { addonExtra } from '@/format/addons';
 import { useTheme } from '@/theme/theme';
 import { CheckOption } from '@/ui/CheckOption';
 import { Grid } from '@/ui/Grid';
@@ -25,15 +23,6 @@ export type ServicePickerProps = {
   /** The add-ons ticked for each picked procedure, by service id: they show under the room. */
   addonIds?: Readonly<Record<string, readonly string[]>>;
   onToggleAddon?: (serviceId: string, addonId: string) => void;
-};
-
-/** "+10 хв · +400 ₴": what an add-on adds; null when it adds neither. */
-const addedBy = (minutes: number | null, priceKop: number | null): string | undefined => {
-  const parts = [
-    ...(minutes === null ? [] : [`+${formatMinutes(minutes)}`]),
-    ...(priceKop === null ? [] : [`+${formatPrice(priceKop)}`]),
-  ];
-  return parts.length > 0 ? joinWithDots(...parts) : undefined;
 };
 
 /** The clinic's procedures grouped by room, two cards a row (2.3, 5.2). */
@@ -89,7 +78,7 @@ export const ServicePicker = ({
                 <CheckOption
                   key={addon.id}
                   label={addon.name}
-                  hint={addedBy(addon.durationMin, addon.priceKop)}
+                  hint={addonExtra(addon.durationMin, addon.priceKop)}
                   checked={(addonIds[service.id] ?? []).includes(addon.id)}
                   onPress={() => onToggleAddon?.(service.id, addon.id)}
                   accessibilityLabel={`${service.name}: ${addon.name}`}
