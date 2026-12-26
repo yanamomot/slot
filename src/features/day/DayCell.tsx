@@ -90,7 +90,6 @@ export const DayCell = ({
         accessibilityState={{ selected, disabled: closed || disabled }}
         disabled={closed || disabled}
         onPress={() => onPress(day)}
-        android_ripple={{ color: colors.primarySoft }}
         style={{
           height: showWeekday ? size.dayCell : size.control,
           borderRadius: radius.md,

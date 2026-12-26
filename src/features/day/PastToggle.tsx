@@ -20,7 +20,6 @@ export const PastToggle = ({ count, open, onToggle }: PastToggleProps) => {
       accessibilityRole="button"
       accessibilityState={{ expanded: open }}
       onPress={onToggle}
-      android_ripple={{ color: colors.primarySoft }}
       style={{
         minHeight: size.control,
         borderRadius: radius.md,

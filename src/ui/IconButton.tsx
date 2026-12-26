@@ -26,10 +26,6 @@ export const IconButton = ({ icon: Icon, accessibilityLabel, onPress, variant = 
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       hitSlop={Math.max(0, (minHitArea - side) / 2)}
-      android_ripple={{
-        color: colors.primarySoft,
-        borderless: variant === 'plain',
-      }}
       style={{
         width: side,
         height: side,

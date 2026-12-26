@@ -23,7 +23,6 @@ export const ServiceRow = ({ service, color, onPress }: ServiceRowProps) => {
       accessibilityRole="button"
       accessibilityLabel={`Змінити: ${service.name}`}
       onPress={onPress}
-      android_ripple={{ color: colors.primarySoft }}
       style={{
         minHeight: size.control,
         flexDirection: 'row',

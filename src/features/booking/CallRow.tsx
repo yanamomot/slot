@@ -37,7 +37,6 @@ export const CallRow = ({ kind, title, subtitle, when, onLine, onPress }: CallRo
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      android_ripple={{ color: colors.primarySoft }}
       style={{
         minHeight: size.control,
         flexDirection: 'row',

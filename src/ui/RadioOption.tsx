@@ -22,7 +22,6 @@ export const RadioOption = ({ label, hint, selected, onPress }: RadioOptionProps
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       onPress={onPress}
-      android_ripple={{ color: colors.primarySoft }}
       style={{
         minHeight: size.control,
         flexDirection: 'row',

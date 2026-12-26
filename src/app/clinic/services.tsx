@@ -18,7 +18,7 @@ import { Text } from '@/ui/Text';
 const ServicesScreen = () => {
   const router = useGuardedRouter();
   const data = useData();
-  const { colors, size, space } = useTheme();
+  const { size, space } = useTheme();
   // The hint points at the first procedure, whose row is what «Змінити» opens (14.3).
   const firstService = data.rooms
     .map((room) => data.services.find(({ roomId }) => roomId === room.id))
@@ -42,7 +42,6 @@ const ServicesScreen = () => {
                   accessibilityRole="button"
                   accessibilityLabel={`Змінити кабінет: ${room.name}`}
                   onPress={() => router.push({ pathname: '/clinic/room/[id]', params: { id: room.id } })}
-                  android_ripple={{ color: colors.primarySoft }}
                   style={{ flex: 1, minHeight: size.control, justifyContent: 'center' }}
                 >
                   <Text weight="bold">{room.name}</Text>

@@ -157,7 +157,6 @@ const RoomEdit = () => {
               accessibilityRole="button"
               accessibilityHint="Відкриває години роботи"
               onPress={() => router.push({ pathname: '/clinic/room/hours', params: { id } })}
-              android_ripple={{ color: colors.primarySoft }}
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',

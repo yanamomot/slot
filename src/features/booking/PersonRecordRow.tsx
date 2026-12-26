@@ -23,7 +23,6 @@ export const PersonRecordRow = ({ record, onOpen }: PersonRecordRowProps) => {
     <Pressable
       accessibilityRole="button"
       onPress={() => onOpen(record)}
-      android_ripple={{ color: colors.primarySoft }}
       style={{
         minHeight: size.control,
         flexDirection: 'row',

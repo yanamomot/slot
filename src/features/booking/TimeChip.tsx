@@ -19,7 +19,6 @@ export const TimeChip = ({ time, selected, onPress }: TimeChipProps) => {
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       onPress={onPress}
-      android_ripple={{ color: selected ? colors.primaryRing : colors.primarySoft }}
       style={{
         flexGrow: 1,
         minHeight: size.control,

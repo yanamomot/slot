@@ -21,7 +21,6 @@ export const FilterChip = ({ label, selected, onPress, checkWhenSelected = false
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       onPress={onPress}
-      android_ripple={{ color: colors.primarySoft }}
       style={{
         minHeight: size.control,
         paddingHorizontal: space.lg,

@@ -98,7 +98,6 @@ export const Button = ({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      android_ripple={{ color: variant === 'primary' ? colors.primaryRing : colors.primarySoft }}
       style={[
         {
           minHeight: large ? sizes.controlLarge : sizes.control,

@@ -20,7 +20,6 @@ export const NavRow = ({ icon: Icon, title, detail, onPress }: NavRowProps) => {
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      android_ripple={{ color: colors.primarySoft }}
       style={{
         minHeight: size.control,
         flexDirection: 'row',

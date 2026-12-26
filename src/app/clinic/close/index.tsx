@@ -209,7 +209,6 @@ const CloseTime = () => {
                       accessibilityRole="button"
                       accessibilityLabel={`${edge === 'from' ? 'З' : 'По'}: ${formatShortDate(draft[edge])}`}
                       onPress={() => openCalendar(edge)}
-                      android_ripple={{ color: colors.primarySoft }}
                       style={{
                         alignItems: 'center',
                         paddingVertical: space.sm,

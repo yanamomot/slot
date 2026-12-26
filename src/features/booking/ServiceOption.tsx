@@ -47,7 +47,6 @@ export const ServiceOption = ({
       accessibilityRole={single ? 'radio' : 'checkbox'}
       accessibilityState={single ? { selected } : { checked: selected }}
       onPress={onPress}
-      android_ripple={{ color: colors.primarySoft }}
       style={{
         flexGrow: 1,
         minHeight: size.controlLarge + size.icon,

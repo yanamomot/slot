@@ -53,7 +53,6 @@ export const PastVisitCard = ({ row, today, onChangeMark, onSetAttended }: PastV
                   accessibilityRole="button"
                   accessibilityLabel={`Змінити позначку: ${attended ? 'прийшов' : 'не прийшов'}`}
                   onPress={() => onChangeMark(row)}
-                  android_ripple={{ color: colors.primarySoft }}
                   style={{
                     minHeight: size.control,
                     paddingHorizontal: space.md,

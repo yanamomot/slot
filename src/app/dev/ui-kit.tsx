@@ -162,7 +162,6 @@ const UiKitScreen = () => {
               key={option.value}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
-              android_ripple={{ color: colors.primarySoft }}
               onPress={() => setPreference(option.value)}
               style={{
                 flex: 1,

@@ -88,10 +88,7 @@ const SettingsScreen = () => {
 
         {__DEV__ && (
           <Link href="/dev/ui-kit" asChild>
-            <Pressable
-              android_ripple={{ color: colors.primarySoft }}
-              style={{ minHeight: size.control, justifyContent: 'center' }}
-            >
+            <Pressable style={{ minHeight: size.control, justifyContent: 'center' }}>
               <Text weight="semibold" color="primaryText">
                 UI kit (dev only)
               </Text>

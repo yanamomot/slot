@@ -21,7 +21,6 @@ export const SuggestionCard = ({ label, value, selected, onPress }: SuggestionCa
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      android_ripple={{ color: colors.primarySoft }}
       style={{
         flexDirection: 'row',
         alignItems: 'center',

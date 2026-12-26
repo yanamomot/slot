@@ -20,7 +20,6 @@ export const TimeBox = ({ time, accessibilityLabel, invalid = false, onPress }: 
       accessibilityRole="button"
       accessibilityLabel={`${accessibilityLabel}: ${time}`}
       onPress={onPress}
-      android_ripple={{ color: colors.primarySoft }}
       style={{
         flex: 1,
         minHeight: size.control,

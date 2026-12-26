@@ -71,7 +71,6 @@ const SearchVisitRow = ({ visit }: { visit: SearchVisit }) => {
       accessibilityLabel={joinWithDots(date, time, service.name, ...(cancelled ? ['скасовано'] : []))}
       accessibilityHint="Відкриває запис"
       onPress={() => router.push({ pathname: '/visit/[id]', params: { id: appointment.id } })}
-      android_ripple={{ color: colors.primarySoft }}
       style={{
         minHeight: size.control,
         flexDirection: 'row',
