@@ -4,26 +4,28 @@ appId: com.yanamomot.slot
 - runFlow: common/launch.yaml
 - tapOn: 'Налаштування'
 - tapOn: 'Послуги й кабінети.*'
+# The demo's Гастроскопія offers Біопсія and Седація.
+- assertVisible: '.*2 доповнення.*'
 - tapOn: 'Змінити: Гастроскопія'
 - scrollUntilVisible:
     element: 'Додати доповнення'
     direction: DOWN
 - tapOn: 'Додати доповнення'
-- inputText: 'Біопсія'
+- inputText: 'Хромоскопія'
 - scrollUntilVisible:
-    element: 'Доповнення 1: хвилини'
+    element: 'Доповнення 3: хвилини'
     direction: DOWN
-- tapOn: 'Доповнення 1: хвилини'
+- tapOn: 'Доповнення 3: хвилини'
 - inputText: '10'
 - scrollUntilVisible:
-    element: 'Доповнення 1: ціна'
+    element: 'Доповнення 3: ціна'
     direction: DOWN
-- tapOn: 'Доповнення 1: ціна'
-- inputText: '400'
+- tapOn: 'Доповнення 3: ціна'
+- inputText: '300'
 - hideKeyboard
 - tapOn: 'Зберегти послугу'
-- assertVisible: '.*1 доповнення.*'
+- assertVisible: '.*3 доповнення.*'
 - tapOn: 'Змінити: Гастроскопія'
 - scrollUntilVisible:
-    element: 'Біопсія'
+    element: 'Хромоскопія'
     direction: DOWN

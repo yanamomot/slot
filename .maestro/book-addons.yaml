@@ -3,7 +3,6 @@ appId: com.yanamomot.slot
 tags: [booking]
 ---
 - runFlow: common/launch.yaml
-- runFlow: common/biopsy.yaml
 - tapOn: 'Записати'
 - tapOn: 'Далі — вибрати послугу'
 - tapOn: 'Гастроскопія.*'

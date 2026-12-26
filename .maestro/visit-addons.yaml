@@ -5,7 +5,6 @@ appId: com.yanamomot.slot
 tags: [visit]
 ---
 - runFlow: common/launch.yaml
-- runFlow: common/biopsy.yaml
 - scrollUntilVisible:
     element: 'Гончар Олег'
 - tapOn: 'Гончар Олег'

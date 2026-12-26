@@ -94,6 +94,7 @@ describe('pushOutbox', () => {
       'working_hours',
       'daily_breaks',
       'services',
+      'service_addons',
       'patients',
       'appointments',
     ]);

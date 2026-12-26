@@ -8,6 +8,7 @@ import type {
   ReminderMark,
   Room,
   Service,
+  ServiceAddon,
   Weekday,
   WorkingHours,
 } from './types';
@@ -50,16 +51,24 @@ const hoursRow = ({ room, weekday, start, end }: DemoHours): WorkingHours => ({
 
 export const workingHours: readonly WorkingHours[] = demoHours.map(hoursRow);
 
-// A break of the ultrasound room on each of its working days; the id follows the weekday, as the hours do.
-const breakRow = (weekday: Weekday): DailyBreak => ({
-  id: demoId(`break-us-${weekday}`),
+// A break of the ultrasound room on each of its working days, and a second, short one on Monday; the id
+// follows the weekday, as the hours do.
+type DemoBreak = { name: 'break-us' | 'break-us-short'; weekday: Weekday; start: string; end: string };
+
+const demoBreaks: readonly DemoBreak[] = [
+  ...weekdays.map((weekday) => ({ name: 'break-us' as const, weekday, start: '12:30', end: '13:30' })),
+  { name: 'break-us-short', weekday: 1, start: '15:00', end: '15:15' },
+];
+
+const breakRow = ({ name, weekday, start, end }: DemoBreak): DailyBreak => ({
+  id: demoId(`${name}-${weekday}`),
   roomId: demoId('room-us'),
   weekday,
-  start: '12:30',
-  end: '13:30',
+  start,
+  end,
 });
 
-export const dailyBreaks: readonly DailyBreak[] = weekdays.map(breakRow);
+export const dailyBreaks: readonly DailyBreak[] = demoBreaks.map(breakRow);
 
 // Nothing is closed in the demo; row 11 adds closures.
 export const closures: readonly Closure[] = [];
@@ -116,6 +125,26 @@ export const services: readonly Service[] = [
 ];
 
 // Numbers seen in the prototype are used as shown; the rest are placeholders in an unused range.
+// Гастроскопія offers a biopsy, which takes time and costs, and sedation, which only costs.
+export const serviceAddons: readonly ServiceAddon[] = [
+  {
+    id: demoId('addon-biopsy'),
+    serviceId: demoId('svc-gastro'),
+    name: 'Біопсія',
+    durationMin: 15,
+    priceKop: 40_000,
+    hidden: false,
+  },
+  {
+    id: demoId('addon-sedation'),
+    serviceId: demoId('svc-gastro'),
+    name: 'Седація',
+    durationMin: null,
+    priceKop: 60_000,
+    hidden: false,
+  },
+];
+
 export const patients: readonly Patient[] = [
   { id: demoId('pt-koval'), name: 'Коваль Ірина', phoneE164: '+380999110006' },
   { id: demoId('pt-melnyk'), name: 'Мельник Петро', phoneE164: '+380999110008' },
@@ -445,7 +474,7 @@ export const demoData: StoredData = {
   dailyBreaks,
   closures,
   services,
-  serviceAddons: [],
+  serviceAddons,
   patients,
   appointments,
 };
@@ -466,7 +495,7 @@ export const demoDataOn = (day: DayKey): StoredData => {
   return {
     ...demoData,
     workingHours: demoHours.map((item) => hoursRow({ ...item, weekday: turnWeekday(item.weekday, days) })),
-    dailyBreaks: dailyBreaks.map((item) => breakRow(turnWeekday(item.weekday, days))),
+    dailyBreaks: demoBreaks.map((item) => breakRow({ ...item, weekday: turnWeekday(item.weekday, days) })),
     closures: closures.map((item) =>
       item.kind === 'days'
         ? { ...item, from: addDaysToKey(item.from, days), to: addDaysToKey(item.to, days) }

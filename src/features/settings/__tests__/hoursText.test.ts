@@ -18,12 +18,17 @@ describe('hoursSummary (9.1, 10.1, 10.3)', () => {
     });
   });
 
-  it('shows the break and two days off', () => {
+  it('shows two breaks on one day apart from the rest, and two days off', () => {
     const usBreaks = dailyBreaks.filter(({ roomId }) => roomId === demoId('room-us'));
     expect(hoursSummary(of(demoId('room-us')), usBreaks)).toEqual({
       hours: 'Пн–Пт 09:00–16:00',
-      rest: `Перерва Пн–Пт 12:30–13:30${dot}Сб, Нд вихідні`,
+      rest: `Перерви Пн 12:30–13:30 і 15:00–15:15${dot}Вт–Пт 12:30–13:30${dot}Сб, Нд вихідні`,
     });
+  });
+
+  it('says one break in the singular when every day has the same one', () => {
+    const breaks = ([1, 2, 3, 4, 5] as const).map((weekday) => ({ weekday, start: '12:30', end: '13:30' }));
+    expect(hoursSummary(of(demoId('room-us')), breaks).rest).toBe(`Перерва Пн–Пт 12:30–13:30${dot}Сб, Нд вихідні`);
   });
 
   it('groups the days with the same breaks and lists several breaks of a day', () => {
