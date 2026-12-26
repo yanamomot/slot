@@ -1,6 +1,7 @@
 import type { Table } from '../db/repository';
 import type { CloudCounter, CloudReader } from './pull';
-import type { CloudFailure, CloudWriter, Stamp } from './push';
+import { failureOf } from './failure';
+import type { CloudWriter, Stamp } from './push';
 import { supabase } from './supabase';
 
 const isStampRow = (value: unknown): value is { id: string; version: number; updated_at: string } =>
@@ -12,17 +13,6 @@ const isStampRow = (value: unknown): value is { id: string; version: number; upd
   typeof value.version === 'number' &&
   'updated_at' in value &&
   typeof value.updated_at === 'string';
-
-/** What a failed request means for the queue, from its HTTP status (the client gives 0 when there was
- * no answer at all). */
-const failureOf = (status: number, message: string): CloudFailure => {
-  if (status === 0) return { kind: 'offline', message };
-  // No valid session: the request went as anon, or the token is over.
-  if (status === 401) return { kind: 'signedOut', message };
-  // A paused or broken project answers from its gateway.
-  if (status >= 500) return { kind: 'cloudDown', message };
-  return { kind: 'rejected', message };
-};
 
 /** Upserts through Supabase as the signed-in user; RLS lets only accounts in `app_users` write. */
 export const sendToCloud: CloudWriter = async (table: Table, rows) => {

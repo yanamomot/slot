@@ -11,11 +11,14 @@ import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 
 // "Вхід" (1.1): one button, Google's account picker. Without internet the first sign-in cannot be done
-// (13.2); an account the cloud does not know is turned back (13.3). The gate of the root layout opens
+// (13.2), and neither while the cloud answers with an error; an account the cloud does not know is turned
+// back (13.3). The gate of the root layout opens
 // the permissions (1.2) once she is in.
 const Login = () => {
   const { state, signIn } = useAuth();
   const problem = state.kind === 'signedOut' ? state.problem : null;
+  // No internet or a cloud error: the same tap again is the way on.
+  const retry = problem === 'offline' || problem === 'cloudDown';
   const [busy, setBusy] = useState(false);
   const { colors, size, radius, space } = useTheme();
   const insets = useSafeAreaInsets();
@@ -60,6 +63,17 @@ const Login = () => {
             </Text>
           </Banner>
         )}
+        {problem === 'cloudDown' && (
+          <Banner tone="warning" icon={Cloud}>
+            <Text weight="bold" color="warningText">
+              Хмара тимчасово недоступна
+            </Text>
+            <Text variant="caption" color="warningText">
+              Справа не у вашому телефоні. Зачекайте кілька хвилин і натисніть кнопку ще раз, а якщо не допоможе,
+              напишіть Яні.
+            </Text>
+          </Banner>
+        )}
         {problem === 'noAccess' && (
           <Banner tone="danger" icon={Lock}>
             <Text weight="bold" color="dangerText">
@@ -76,14 +90,8 @@ const Login = () => {
           Відкриється вибір Google-акаунта на цьому телефоні
         </Text>
         <Button
-          label={
-            problem === 'offline'
-              ? 'Спробувати ще раз'
-              : problem === 'noAccess'
-                ? 'Увійти іншим акаунтом'
-                : 'Увійти через Google'
-          }
-          icon={problem === 'offline' ? undefined : User}
+          label={retry ? 'Спробувати ще раз' : problem === 'noAccess' ? 'Увійти іншим акаунтом' : 'Увійти через Google'}
+          icon={retry ? undefined : User}
           variant="primaryOutline"
           size="large"
           disabled={busy}

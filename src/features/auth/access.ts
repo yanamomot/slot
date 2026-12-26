@@ -1,5 +1,6 @@
 import { deleteItemAsync, getItemAsync, setItemAsync } from 'expo-secure-store';
 
+import { isCloudDownStatus } from '@/data/cloud/failure';
 import { supabase } from '@/data/cloud/supabase';
 
 import type { Access } from './start';
@@ -28,9 +29,19 @@ export const saveAccess = (access: Access) => setItemAsync(ACCESS_KEY, JSON.stri
 
 export const forgetAccess = () => deleteItemAsync(ACCESS_KEY);
 
-/** The request never reached the cloud: no internet, or the cloud is down. */
+/** Why the cloud gave no usable answer: no internet on the phone, or the cloud is down, paused or overloaded. */
+export type Unreachable = 'offline' | 'cloudDown';
+
 export class CloudUnreachableError extends Error {
   override name = 'CloudUnreachableError';
+
+  constructor(
+    readonly reason: Unreachable,
+    message: string,
+    options?: ErrorOptions,
+  ) {
+    super(message, options);
+  }
 }
 
 /** Whether the signed-in account is in `app_users`. RLS shows a user only their own row, so no row
@@ -42,9 +53,11 @@ export const isListed = async (userId: string): Promise<boolean> => {
     .eq('user_id', userId)
     .maybeSingle();
   if (error) {
+    const message = `Could not check access: ${error.message}`;
     // The client reports a request that got no response with status 0.
-    const Failure = status === 0 ? CloudUnreachableError : Error;
-    throw new Failure(`Could not check access: ${error.message}`, { cause: error });
+    if (status === 0) throw new CloudUnreachableError('offline', message, { cause: error });
+    if (isCloudDownStatus(status)) throw new CloudUnreachableError('cloudDown', message, { cause: error });
+    throw new Error(message, { cause: error });
   }
   return data !== null;
 };

@@ -409,6 +409,15 @@ const UiKitScreen = () => {
             Увімкніть Wi‑Fi або мобільний інтернет і натисніть кнопку ще раз.
           </Text>
         </Banner>
+        <Banner tone="warning" icon={Cloud}>
+          <Text weight="bold" color="warningText">
+            Хмара тимчасово недоступна
+          </Text>
+          <Text variant="caption" color="warningText">
+            Справа не у вашому телефоні. Зачекайте кілька хвилин і натисніть кнопку ще раз, а якщо не допоможе, напишіть
+            Яні.
+          </Text>
+        </Banner>
         <Banner tone="danger" icon={Lock}>
           <Text weight="bold" color="dangerText">
             Цей акаунт не має доступу

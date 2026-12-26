@@ -1,0 +1,27 @@
+import { describe, expect, it } from '@jest/globals';
+
+import { failureOf, isCloudDownStatus } from '../failure';
+
+describe('failureOf', () => {
+  it.each([
+    [0, 'offline'],
+    [401, 'signedOut'],
+    [408, 'cloudDown'],
+    [429, 'cloudDown'],
+    [500, 'cloudDown'],
+    [503, 'cloudDown'],
+    [400, 'rejected'],
+    [403, 'rejected'],
+    [409, 'rejected'],
+  ] as const)('reads status %i as %s', (status, kind) => {
+    expect(failureOf(status, 'm')).toEqual({ kind, message: 'm' });
+  });
+});
+
+describe('isCloudDownStatus', () => {
+  it('is true only for a cloud that cannot serve now', () => {
+    expect([0, 200, 400, 401, 403, 404, 408, 429, 500, 502, 504].filter(isCloudDownStatus)).toEqual([
+      408, 429, 500, 502, 504,
+    ]);
+  });
+});

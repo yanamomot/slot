@@ -7,14 +7,15 @@ import {
 import { isAuthApiError, isAuthRetryableFetchError, type User } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
+import { isCloudDownStatus } from '@/data/cloud/failure';
 import { GOOGLE_WEB_CLIENT_ID, supabase } from '@/data/cloud/supabase';
 
-import { CloudUnreachableError, forgetAccess, isListed, readAccess, saveAccess } from './access';
+import { CloudUnreachableError, forgetAccess, isListed, readAccess, saveAccess, type Unreachable } from './access';
 import { startFrom, type Access } from './start';
 
-/** Why the sign-in screen shows a banner: no internet for the first sign-in (13.2), or an account the
- * cloud does not know (13.3). */
-export type SignInProblem = 'offline' | 'noAccess';
+/** Why the sign-in screen shows a banner: no internet for the first sign-in (13.2), the cloud answering
+ * with an error (down, paused, overloaded), or an account the cloud does not know (13.3). */
+export type SignInProblem = Unreachable | 'noAccess';
 
 export type AuthState =
   | { kind: 'signedOut'; problem: SignInProblem | null }
@@ -88,10 +89,16 @@ const answer = async (access: Access, welcome: boolean): Promise<AuthState> => {
 
 const toError = (error: unknown) => (error instanceof Error ? error : new Error(String(error)));
 
-const isOffline = (error: unknown) =>
-  error instanceof CloudUnreachableError ||
-  isAuthRetryableFetchError(error) ||
-  (isErrorWithCode(error) && error.code === GOOGLE_NETWORK_ERROR);
+/** No internet, or the cloud cannot answer now (down, paused, overloaded): the records on the phone stay
+ * usable and the cloud is asked again later. Null for any other error. */
+const unreachable = (error: unknown): Unreachable | null => {
+  if (error instanceof CloudUnreachableError) return error.reason;
+  // The auth client reports a request that got no response with status 0.
+  if (isAuthRetryableFetchError(error)) return error.status === 0 ? 'offline' : 'cloudDown';
+  if (isAuthApiError(error) && isCloudDownStatus(error.status)) return 'cloudDown';
+  if (isErrorWithCode(error) && error.code === GOOGLE_NETWORK_ERROR) return 'offline';
+  return null;
+};
 
 /** Who is signed in, for the gate in the root layout. Draws nothing until the stored session is read;
  * the splash covers that. An error it cannot handle goes to the ErrorBoundary. */
@@ -113,15 +120,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         try {
           setState(await answer(start.access, false));
         } catch (error) {
-          if (!isOffline(error)) throw error;
+          if (!unreachable(error)) throw error;
           console.warn('Could not ask the cloud about access, the last answer stays', error);
         }
       } else {
         try {
           setState(await answer(accessOf(start.session.user), false));
         } catch (error) {
-          if (!isOffline(error)) throw error;
-          setState({ kind: 'signedOut', problem: 'offline' });
+          const problem = unreachable(error);
+          if (!problem) throw error;
+          setState({ kind: 'signedOut', problem });
         }
       }
     };
@@ -160,7 +168,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     } catch (error) {
       // A second tap while the picker is open.
       if (isErrorWithCode(error) && error.code === statusCodes.IN_PROGRESS) return;
-      if (isOffline(error)) setState({ kind: 'signedOut', problem: 'offline' });
+      const problem = unreachable(error);
+      // A renewal (13.6) keeps the records on screen with its banner; only a first sign-in shows a banner here.
+      if (problem) setState((current) => (current?.kind === 'signedIn' ? current : { kind: 'signedOut', problem }));
       // A tap's error does not reach the ErrorBoundary by itself: the next draw throws it.
       else setFailure(toError(error));
     }
