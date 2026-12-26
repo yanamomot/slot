@@ -1,5 +1,5 @@
 import { Phone, Plus } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { dial } from '@/features/calls/dial';
 import { formatShortDate, formatTime } from '@/format/date';
@@ -14,6 +14,7 @@ import { RoomChip } from '@/ui/RoomChip';
 import { Text } from '@/ui/Text';
 
 import type { SearchResult, SearchVisit } from './search';
+import { Tappable } from '@/ui/Tappable';
 
 export type SearchResultCardProps = {
   result: SearchResult;
@@ -66,7 +67,7 @@ const SearchVisitRow = ({ visit }: { visit: SearchVisit }) => {
   const struck = cancelled ? ({ textDecorationLine: 'line-through' } as const) : undefined;
 
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="link"
       accessibilityLabel={joinWithDots(date, time, service.name, ...(cancelled ? ['скасовано'] : []))}
       accessibilityHint="Відкриває запис"
@@ -105,6 +106,6 @@ const SearchVisitRow = ({ visit }: { visit: SearchVisit }) => {
       ) : (
         <RoomChip label={service.name} color={room.color} />
       )}
-    </Pressable>
+    </Tappable>
   );
 };

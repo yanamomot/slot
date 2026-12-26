@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react-native';
-import { Pressable, View, type TextLayoutEvent } from 'react-native';
+import { View, type TextLayoutEvent } from 'react-native';
 
 import { SERVICE_NAME_MAX_LINES } from '@/config';
 import type { Service } from '@/data/types';
@@ -10,6 +10,7 @@ import { useTheme } from '@/theme/theme';
 import type { RoomColorKey } from '@/theme/tokens';
 import { hasBrokenWord } from '@/ui/brokenWord';
 import { Text } from '@/ui/Text';
+import { Tappable } from '@/ui/Tappable';
 
 export type ServiceOptionProps = {
   service: Service;
@@ -43,7 +44,7 @@ export const ServiceOption = ({
   };
 
   return (
-    <Pressable
+    <Tappable
       accessibilityRole={single ? 'radio' : 'checkbox'}
       accessibilityState={single ? { selected } : { checked: selected }}
       onPress={onPress}
@@ -93,6 +94,6 @@ export const ServiceOption = ({
           {selected && <Check size={size.iconSmall - space.xs} color={colors.surface} strokeWidth={size.strokeBold} />}
         </View>
       </View>
-    </Pressable>
+    </Tappable>
   );
 };

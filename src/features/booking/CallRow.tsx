@@ -1,11 +1,12 @@
 import { ArrowDownLeft, ArrowUpRight, ChevronRight, createLucideIcon, type LucideIcon } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { CallKind } from '@/data/types';
 import { useTheme } from '@/theme/theme';
 import type { ColorToken } from '@/theme/tokens';
 import { IconCircle } from '@/ui/IconCircle';
 import { Text } from '@/ui/Text';
+import { Tappable } from '@/ui/Tappable';
 
 // The missed-call arrow of the prototype (3.1), which Lucide does not have: down, then back up.
 const MissedCall = createLucideIcon('MissedCall', [['path', { d: 'M6 7l8 8 4-4M18 11V7h-4', key: 'missed' }]]);
@@ -34,7 +35,7 @@ export const CallRow = ({ kind, title, subtitle, when, onLine, onPress }: CallRo
   const look = KIND_LOOK[kind];
 
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="button"
       onPress={onPress}
       style={{
@@ -69,6 +70,6 @@ export const CallRow = ({ kind, title, subtitle, when, onLine, onPress }: CallRo
         </Text>
       </View>
       <ChevronRight size={size.iconSmall} color={colors.textMuted} />
-    </Pressable>
+    </Tappable>
   );
 };

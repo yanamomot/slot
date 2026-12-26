@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { Check, ChevronRight } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
 import { useData } from '@/data/store';
 import type { Appointment, ClinicState } from '@/data/types';
@@ -24,6 +24,7 @@ import { ScreenHeader } from '@/ui/ScreenHeader';
 import { SheetBox } from '@/ui/SheetBox';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
+import { Tappable } from '@/ui/Tappable';
 
 const COLOR_NAMES: Readonly<Record<RoomColorKey, string>> = {
   blue: 'Синій',
@@ -127,7 +128,7 @@ const RoomEdit = () => {
             {ROOM_COLORS.map((color) => {
               const selected = color === draft.color;
               return (
-                <Pressable
+                <Tappable
                   key={color}
                   accessibilityRole="radio"
                   accessibilityLabel={COLOR_NAMES[color]}
@@ -153,7 +154,7 @@ const RoomEdit = () => {
             Години роботи
           </Text>
           <Card>
-            <Pressable
+            <Tappable
               accessibilityRole="button"
               accessibilityHint="Відкриває години роботи"
               onPress={() => router.push({ pathname: '/clinic/room/hours', params: { id } })}
@@ -178,7 +179,7 @@ const RoomEdit = () => {
                 </Text>
                 <ChevronRight size={size.iconSmall} color={colors.primaryText} />
               </View>
-            </Pressable>
+            </Tappable>
           </Card>
         </View>
         {room &&

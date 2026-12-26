@@ -1,5 +1,5 @@
 import { Check, Phone } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { dial } from '@/features/calls/dial';
 import { serviceLabel } from '@/format/addons';
@@ -14,6 +14,7 @@ import { RoomChip } from '@/ui/RoomChip';
 import { Text } from '@/ui/Text';
 
 import type { DayRow } from './dayView';
+import { Tappable } from '@/ui/Tappable';
 
 export type PastVisitCardProps = {
   row: DayRow;
@@ -50,7 +51,7 @@ export const PastVisitCard = ({ row, today, onChangeMark, onSetAttended }: PastV
             onOpen={() => router.push({ pathname: '/visit/[id]', params: { id: appointment.id } })}
             action={
               attended !== null && (
-                <Pressable
+                <Tappable
                   accessibilityRole="button"
                   accessibilityLabel={`Змінити позначку: ${attended ? 'прийшов' : 'не прийшов'}`}
                   onPress={() => onChangeMark(row)}
@@ -69,7 +70,7 @@ export const PastVisitCard = ({ row, today, onChangeMark, onSetAttended }: PastV
                   <Text variant="caption" weight="bold" color={attended ? 'primaryText' : 'dangerText'}>
                     {attended ? 'Прийшов ▾' : 'Не прийшов ▾'}
                   </Text>
-                </Pressable>
+                </Tappable>
               )
             }
           />

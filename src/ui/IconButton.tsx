@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react-native';
-import { Pressable } from 'react-native';
 
 import { useTheme } from '@/theme/theme';
+import { Tappable } from './Tappable';
 
 export type IconButtonVariant = 'soft' | 'plain' | 'muted';
 
@@ -21,7 +21,7 @@ export const IconButton = ({ icon: Icon, accessibilityLabel, onPress, variant = 
   const side = round ? size.controlCompact : size.control;
 
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
@@ -38,6 +38,6 @@ export const IconButton = ({ icon: Icon, accessibilityLabel, onPress, variant = 
       }}
     >
       <Icon size={round ? size.iconSmall : size.icon} color={round ? colors.primaryText : colors.text} />
-    </Pressable>
+    </Tappable>
   );
 };

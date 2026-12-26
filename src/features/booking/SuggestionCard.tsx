@@ -1,7 +1,8 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useTheme } from '@/theme/theme';
 import { Text } from '@/ui/Text';
+import { Tappable } from '@/ui/Tappable';
 
 export type SuggestionCardProps = {
   /** "Найближче вільне", "Зручно — одразу після гастроскопії" */
@@ -17,7 +18,7 @@ export const SuggestionCard = ({ label, value, selected, onPress }: SuggestionCa
   const { colors, radius, space } = useTheme();
 
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
@@ -45,6 +46,6 @@ export const SuggestionCard = ({ label, value, selected, onPress }: SuggestionCa
       <Text weight="bold" color="primaryText">
         {selected ? 'Вибрано' : 'Вибрати'}
       </Text>
-    </Pressable>
+    </Tappable>
   );
 };

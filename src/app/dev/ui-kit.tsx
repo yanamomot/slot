@@ -2,7 +2,7 @@ import { isWeekend } from 'date-fns';
 import { Redirect } from 'expo-router';
 import { Calendar, Clock, Cloud, Lock, Phone, Search, Settings, User } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { UNDO_TOAST_SEC } from '@/config';
@@ -51,6 +51,7 @@ import type { AddonDraft } from '@/features/settings/addonDraft';
 import type { RoomDraft } from '@/features/settings/room';
 import { ServiceAddons } from '@/features/settings/ServiceAddons';
 import { ServiceRow } from '@/features/settings/ServiceRow';
+import { Tappable } from '@/ui/Tappable';
 
 // Development-only UI kit: tokens and every shared block in all its variants, in both themes.
 // Opened from Settings in a dev build; a release build redirects to the day screen.
@@ -193,7 +194,7 @@ const UiKitScreen = () => {
         {THEME_OPTIONS.map((option) => {
           const selected = option.value === preference;
           return (
-            <Pressable
+            <Tappable
               key={option.value}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
@@ -218,7 +219,7 @@ const UiKitScreen = () => {
               >
                 {option.label}
               </Text>
-            </Pressable>
+            </Tappable>
           );
         })}
       </View>

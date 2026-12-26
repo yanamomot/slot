@@ -1,7 +1,6 @@
-import { Pressable } from 'react-native';
-
 import { useTheme } from '@/theme/theme';
 import { Text } from '@/ui/Text';
+import { Tappable } from '@/ui/Tappable';
 
 export type TimeBoxProps = {
   time: string;
@@ -16,7 +15,7 @@ export type TimeBoxProps = {
 export const TimeBox = ({ time, accessibilityLabel, invalid = false, onPress }: TimeBoxProps) => {
   const { colors, size, radius, space } = useTheme();
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="button"
       accessibilityLabel={`${accessibilityLabel}: ${time}`}
       onPress={onPress}
@@ -35,6 +34,6 @@ export const TimeBox = ({ time, accessibilityLabel, invalid = false, onPress }: 
       <Text variant="emphasis" weight="bold" style={{ fontVariant: ['tabular-nums'] }}>
         {time}
       </Text>
-    </Pressable>
+    </Tappable>
   );
 };

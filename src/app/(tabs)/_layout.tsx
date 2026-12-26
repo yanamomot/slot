@@ -1,6 +1,6 @@
 import { Tabs } from 'expo-router';
 import { Calendar, Search, Settings, type LucideIcon } from 'lucide-react-native';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { UNDO_TOAST_SEC } from '@/config';
@@ -42,6 +42,10 @@ const TabsLayout = () => {
             paddingHorizontal: space.sm,
           },
           tabBarItemStyle: { height: size.tabBar, gap: space.xs },
+          // No ripple and no shade: the tab turning teal and bold is the feedback (the default ripple read as a black blot).
+          // The tab bar hands its button a ripple; it is left out. The ref is typed for a View, not a
+          // Pressable, and the tab bar does not need it.
+          tabBarButton: ({ ref: _viewRef, android_ripple: _ripple, ...props }) => <Pressable {...props} />,
         }}
       >
         {TABS.map(({ name, title, Icon }) => (

@@ -1,6 +1,6 @@
 import { Link } from 'expo-router';
 import { Lock, Stethoscope, UserRound } from 'lucide-react-native';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useData } from '@/data/store';
@@ -13,6 +13,7 @@ import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { NavRow } from '@/ui/NavRow';
 import { Text } from '@/ui/Text';
+import { Tappable } from '@/ui/Tappable';
 
 // Settings (9.1): closing time, the rooms with their procedures (their own screen, clinic/services) and
 // the account.
@@ -88,11 +89,11 @@ const SettingsScreen = () => {
 
         {__DEV__ && (
           <Link href="/dev/ui-kit" asChild>
-            <Pressable style={{ minHeight: size.control, justifyContent: 'center' }}>
+            <Tappable style={{ minHeight: size.control, justifyContent: 'center' }}>
               <Text weight="semibold" color="primaryText">
                 UI kit (dev only)
               </Text>
-            </Pressable>
+            </Tappable>
           </Link>
         )}
       </ScrollView>

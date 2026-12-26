@@ -1,9 +1,10 @@
 import { ChevronRight, type LucideIcon } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useTheme } from '@/theme/theme';
 
 import { Text } from './Text';
+import { Tappable } from './Tappable';
 
 export type NavRowProps = {
   icon: LucideIcon;
@@ -17,7 +18,7 @@ export type NavRowProps = {
 export const NavRow = ({ icon: Icon, title, detail, onPress }: NavRowProps) => {
   const { colors, size, space } = useTheme();
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="button"
       onPress={onPress}
       style={{
@@ -37,6 +38,6 @@ export const NavRow = ({ icon: Icon, title, detail, onPress }: NavRowProps) => {
         </Text>
       </View>
       <ChevronRight size={size.iconSmall} color={colors.textMuted} />
-    </Pressable>
+    </Tappable>
   );
 };

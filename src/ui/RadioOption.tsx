@@ -1,8 +1,9 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useTheme } from '@/theme/theme';
 
 import { Text } from './Text';
+import { Tappable } from './Tappable';
 
 export type RadioOptionProps = {
   label: string;
@@ -18,7 +19,7 @@ export const RadioOption = ({ label, hint, selected, onPress }: RadioOptionProps
   const mark = size.iconSmall + space.xs;
 
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       onPress={onPress}
@@ -54,6 +55,6 @@ export const RadioOption = ({ label, hint, selected, onPress }: RadioOptionProps
           </Text>
         )}
       </View>
-    </Pressable>
+    </Tappable>
   );
 };

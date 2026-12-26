@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react-native';
 import { useRef } from 'react';
-import { Pressable, ScrollView, View, type ViewInstance } from 'react-native';
+import { ScrollView, View, type ViewInstance } from 'react-native';
 
 import { useData } from '@/data/store';
 import { useHint } from '@/features/hints/useHint';
@@ -12,6 +12,7 @@ import { Button } from '@/ui/Button';
 import { Hint } from '@/ui/Hint';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
+import { Tappable } from '@/ui/Tappable';
 
 // The rooms with their procedures (9.1), opened from Settings. A hidden room or procedure stays in the
 // list, in full colour with the label "Приховано", so it can be shown again from its editor.
@@ -38,7 +39,7 @@ const ServicesScreen = () => {
           return (
             <View key={room.id} style={{ gap: space.sm }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingTop: space.xs }}>
-                <Pressable
+                <Tappable
                   accessibilityRole="button"
                   accessibilityLabel={`Змінити кабінет: ${room.name}`}
                   onPress={() => router.push({ pathname: '/clinic/room/[id]', params: { id: room.id } })}
@@ -48,7 +49,7 @@ const ServicesScreen = () => {
                   <Text variant="caption" weight={room.hidden ? 'bold' : undefined} color="textMuted">
                     {room.hidden ? 'Приховано' : summary.hours}
                   </Text>
-                </Pressable>
+                </Tappable>
                 {!room.hidden && (
                   <Button
                     label="+ послуга"

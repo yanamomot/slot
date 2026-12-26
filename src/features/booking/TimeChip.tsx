@@ -1,8 +1,7 @@
-import { Pressable } from 'react-native';
-
 import type { ClockTime } from '@/data/types';
 import { useTheme } from '@/theme/theme';
 import { Text } from '@/ui/Text';
+import { Tappable } from '@/ui/Tappable';
 
 export type TimeChipProps = {
   time: ClockTime;
@@ -15,7 +14,7 @@ export const TimeChip = ({ time, selected, onPress }: TimeChipProps) => {
   const { colors, size, radius, space } = useTheme();
 
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       onPress={onPress}
@@ -34,6 +33,6 @@ export const TimeChip = ({ time, selected, onPress }: TimeChipProps) => {
       <Text variant="emphasis" weight="bold" color={selected ? 'onPrimary' : 'primaryText'}>
         {time}
       </Text>
-    </Pressable>
+    </Tappable>
   );
 };

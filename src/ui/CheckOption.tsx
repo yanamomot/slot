@@ -1,9 +1,10 @@
 import { Check } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useTheme } from '@/theme/theme';
 
 import { Text } from './Text';
+import { Tappable } from './Tappable';
 
 export type CheckOptionProps = {
   label: string;
@@ -31,7 +32,7 @@ export const CheckOption = ({
   const mark = size.iconSmall + space.xs;
 
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="checkbox"
       accessibilityState={{ checked, disabled }}
       accessibilityLabel={accessibilityLabel}
@@ -76,6 +77,6 @@ export const CheckOption = ({
           </Text>
         )}
       </View>
-    </Pressable>
+    </Tappable>
   );
 };

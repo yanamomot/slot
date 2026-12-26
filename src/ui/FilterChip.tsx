@@ -1,9 +1,10 @@
 import { Check } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useTheme } from '@/theme/theme';
 
 import { Text } from './Text';
+import { Tappable } from './Tappable';
 
 export type FilterChipProps = {
   label: string;
@@ -17,7 +18,7 @@ export type FilterChipProps = {
 export const FilterChip = ({ label, selected, onPress, checkWhenSelected = false }: FilterChipProps) => {
   const { colors, size, radius, space } = useTheme();
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       onPress={onPress}
@@ -38,6 +39,6 @@ export const FilterChip = ({ label, selected, onPress, checkWhenSelected = false
           {label}
         </Text>
       </View>
-    </Pressable>
+    </Tappable>
   );
 };

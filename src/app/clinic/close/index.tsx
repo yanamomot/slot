@@ -1,6 +1,6 @@
 import { Lock } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { lookup } from '@/data/lookup';
 import { useData } from '@/data/store';
@@ -35,6 +35,7 @@ import { FilterChip } from '@/ui/FilterChip';
 import { RadioOption } from '@/ui/RadioOption';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
+import { Tappable } from '@/ui/Tappable';
 
 const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -205,7 +206,7 @@ const CloseTime = () => {
                 <View key={edge} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
                   {index === 1 && <Text color="textMuted">—</Text>}
                   <Card style={{ flex: 1, borderColor: colors.borderInput }}>
-                    <Pressable
+                    <Tappable
                       accessibilityRole="button"
                       accessibilityLabel={`${edge === 'from' ? 'З' : 'По'}: ${formatShortDate(draft[edge])}`}
                       onPress={() => openCalendar(edge)}
@@ -220,7 +221,7 @@ const CloseTime = () => {
                         {edge === 'from' ? 'з' : 'по'}
                       </Text>
                       <Text weight="bold">{formatShortDate(draft[edge])}</Text>
-                    </Pressable>
+                    </Tappable>
                   </Card>
                 </View>
               ))}

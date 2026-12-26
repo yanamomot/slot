@@ -36,6 +36,7 @@ const light = {
   successHalo: 'rgba(21,128,61,0.2)', // the ring round the "on the line" dot; decorative, no contrast
   scrim: 'rgba(28,31,30,0.55)',
   hintScrim: 'rgba(28,31,30,0.35)', // under a one-time hint (14.1–14.3): the screen stays readable
+  pressed: 'rgba(28,31,30,0.14)', // laid over a button or a card while a finger is on it
 } as const;
 
 export type ColorToken = keyof typeof light;
@@ -72,6 +73,7 @@ const dark: Palette = {
   successHalo: 'rgba(74,222,128,0.25)',
   scrim: 'rgba(0,0,0,0.65)',
   hintScrim: 'rgba(0,0,0,0.42)',
+  pressed: 'rgba(255,255,255,0.12)', // lighter, not darker: a dark shade would not show here
 };
 
 export const palettes: Readonly<Record<ColorScheme, Palette>> = { light, dark };

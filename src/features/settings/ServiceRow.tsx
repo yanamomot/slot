@@ -1,4 +1,4 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { Service } from '@/data/types';
 import { formatDuration } from '@/format/date';
@@ -8,6 +8,7 @@ import { joinWithDots } from '@/format/text';
 import { useTheme } from '@/theme/theme';
 import type { RoomColorKey } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
+import { Tappable } from '@/ui/Tappable';
 
 export type ServiceRowProps = {
   service: Service;
@@ -26,7 +27,7 @@ export const ServiceRow = ({ service, color, addonCount, onPress }: ServiceRowPr
     ...(addonCount > 0 ? [countAddons(addonCount)] : []),
   );
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="button"
       accessibilityLabel={`Змінити: ${service.name}`}
       onPress={onPress}
@@ -71,6 +72,6 @@ export const ServiceRow = ({ service, color, addonCount, onPress }: ServiceRowPr
       <Text variant="caption" weight="semibold" color="primaryText">
         Змінити
       </Text>
-    </Pressable>
+    </Tappable>
   );
 };

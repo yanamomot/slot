@@ -1,6 +1,7 @@
 # Stack — how UI is built
 
-- React Native views (`View`, `Text`, `Pressable`, `ScrollView`), styles as
+- React Native views (`View`, `Text`, `ScrollView`; anything tapped is `Tappable` from `src/ui/Tappable.tsx`, a
+  `Pressable` that shades itself while held, no ripple), styles as
   plain objects or `StyleSheet.create`; flexbox, column by default.
 - React Compiler is on: no manual `useMemo` / `useCallback` / `memo` unless a
   measured need.

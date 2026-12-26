@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, View, type TextLayoutEvent } from 'react-native';
+import { View, type TextLayoutEvent } from 'react-native';
 
 import { useTheme } from '@/theme/theme';
 
 import { hasBrokenWord } from './brokenWord';
 import { Text } from './Text';
+import { Tappable } from './Tappable';
 
 type TextLine = TextLayoutEvent['nativeEvent']['lines'][number];
 
@@ -52,7 +53,7 @@ export const NameRow = ({ name, action, onOpen, size = 'regular' }: NameRowProps
       }
     >
       {onOpen ? (
-        <Pressable
+        <Tappable
           accessibilityRole="link"
           accessibilityHint="Відкриває запис"
           onPress={onOpen}
@@ -77,7 +78,7 @@ export const NameRow = ({ name, action, onOpen, size = 'regular' }: NameRowProps
               />
             ))}
           </View>
-        </Pressable>
+        </Tappable>
       ) : (
         <Text variant={variant} weight={weight} style={stacked ? undefined : { flex: 1 }} onTextLayout={onTextLayout}>
           {name}

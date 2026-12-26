@@ -1,4 +1,4 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { formatShortDate, formatTime } from '@/format/date';
 import { joinWithDots } from '@/format/text';
@@ -7,6 +7,7 @@ import { RoomChip } from '@/ui/RoomChip';
 import { Text } from '@/ui/Text';
 
 import type { PersonRecord } from './person';
+import { Tappable } from '@/ui/Tappable';
 
 export type PersonRecordRowProps = {
   record: PersonRecord;
@@ -20,7 +21,7 @@ export const PersonRecordRow = ({ record, onOpen }: PersonRecordRowProps) => {
   const tone = past ? 'textMuted' : 'text';
 
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="button"
       onPress={() => onOpen(record)}
       style={{
@@ -47,6 +48,6 @@ export const PersonRecordRow = ({ record, onOpen }: PersonRecordRowProps) => {
       <Text variant="caption" weight="bold" color="primaryText">
         Відкрити ›
       </Text>
-    </Pressable>
+    </Tappable>
   );
 };

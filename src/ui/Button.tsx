@@ -1,10 +1,11 @@
 import type { LucideIcon } from 'lucide-react-native';
-import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useTheme } from '@/theme/theme';
 import type { ColorToken } from '@/theme/tokens';
 
 import { Text } from './Text';
+import { Tappable } from './Tappable';
 
 export type ButtonVariant =
   | 'primary'
@@ -92,7 +93,7 @@ export const Button = ({
   const large = size === 'large';
 
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
@@ -124,6 +125,6 @@ export const Button = ({
           {label}
         </Text>
       </View>
-    </Pressable>
+    </Tappable>
   );
 };

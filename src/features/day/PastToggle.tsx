@@ -1,9 +1,9 @@
 import { ChevronDown, ChevronUp } from 'lucide-react-native';
-import { Pressable } from 'react-native';
 
 import { joinWithDots } from '@/format/text';
 import { useTheme } from '@/theme/theme';
 import { Text } from '@/ui/Text';
+import { Tappable } from '@/ui/Tappable';
 
 export type PastToggleProps = {
   /** Visits of today that are over. */
@@ -16,7 +16,7 @@ export type PastToggleProps = {
 export const PastToggle = ({ count, open, onToggle }: PastToggleProps) => {
   const { colors, size, radius, space } = useTheme();
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="button"
       accessibilityState={{ expanded: open }}
       onPress={onToggle}
@@ -44,6 +44,6 @@ export const PastToggle = ({ count, open, onToggle }: PastToggleProps) => {
       ) : (
         <ChevronDown size={size.iconSmall} color={colors.textMuted} />
       )}
-    </Pressable>
+    </Tappable>
   );
 };

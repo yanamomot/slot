@@ -1,9 +1,10 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { formatDayMonth, formatDayOfMonth, formatWeekdayShort, type DayKey } from '@/format/date';
 import { useTheme } from '@/theme/theme';
 import type { ColorToken } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
+import { Tappable } from '@/ui/Tappable';
 
 export type DayCellState = {
   selected: boolean;
@@ -84,7 +85,7 @@ export const DayCell = ({
   // in its basis, so a ringed cell would otherwise come out wider than a plain one.
   return (
     <View style={{ flex: 1 }}>
-      <Pressable
+      <Tappable
         accessibilityRole="button"
         accessibilityLabel={`${formatDayMonth(day)}${status}`}
         accessibilityState={{ selected, disabled: closed || disabled }}
@@ -118,7 +119,7 @@ export const DayCell = ({
         >
           {formatDayOfMonth(day)}
         </Text>
-      </Pressable>
+      </Tappable>
     </View>
   );
 };
