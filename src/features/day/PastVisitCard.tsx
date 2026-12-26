@@ -2,6 +2,7 @@ import { Check, Phone } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 
 import { dial } from '@/features/calls/dial';
+import { serviceLabel } from '@/format/addons';
 import { formatTime, type DayKey } from '@/format/date';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
@@ -72,7 +73,7 @@ export const PastVisitCard = ({ row, today, onChangeMark, onSetAttended }: PastV
               )
             }
           />
-          <RoomChip label={service.name} color={room.color} />
+          <RoomChip label={serviceLabel(service.name, appointment.addons)} color={room.color} />
         </View>
       </View>
 

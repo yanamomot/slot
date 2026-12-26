@@ -43,7 +43,7 @@ const TimeStep = () => {
   const { space } = useTheme();
   const { index: indexParam } = useLocalSearchParams<{ index?: string }>();
 
-  const procedures = proceduresOf(draft, data.services);
+  const procedures = proceduresOf(draft, data.services, data.serviceAddons);
   const index = Number(indexParam ?? '0');
   const service = procedures[index];
   if (!service) {

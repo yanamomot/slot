@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useData } from '@/data/store';
 import { doneView, sayOnPhone } from '@/features/booking/done';
 import { useBookingDraft } from '@/features/booking/draft';
+import { serviceLabel } from '@/format/addons';
 import { formatMinutes, formatShortDate, formatTime, type DayKey } from '@/format/date';
 import { formatPrice } from '@/format/money';
 import { formatPhone } from '@/format/phone';
@@ -99,7 +100,10 @@ const Done = () => {
                       {formatTime(appointment.startsAt)}
                     </Text>
                     <RoomChip
-                      label={joinWithDots(service.name, formatMinutes(appointment.durationMin))}
+                      label={joinWithDots(
+                        serviceLabel(service.name, appointment.addons),
+                        formatMinutes(appointment.durationMin),
+                      )}
                       color={room.color}
                     />
                   </View>

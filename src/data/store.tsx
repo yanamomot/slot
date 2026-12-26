@@ -23,7 +23,9 @@ import {
 import { applyRetention, lastCleanup } from './db/retention';
 import { useClock } from './clock';
 import { demoDataOn } from './demo';
+import { addonMinutes, addonPriceKop } from './addons';
 import type {
+  AddonPick,
   Appointment,
   ClinicState,
   Closure,
@@ -32,6 +34,7 @@ import type {
   ReminderMark,
   Room,
   Service,
+  ServiceAddon,
   WorkingHours,
 } from './types';
 import { canChange, movedVisit, withReplaced } from './visit';
@@ -44,7 +47,8 @@ const CLOUD = { send: sendToCloud, read: readFromCloud, count: countInCloud };
 /** Who a booking is for: someone already in the records, or a new person. */
 export type BookingPatient = { id: string } | { name: string; phoneE164: string };
 
-export type BookingItem = { serviceId: string; startsAt: string };
+/** One procedure of a booking: its time and the add-ons ticked for it, kept on the visit as they are now. */
+export type BookingItem = { serviceId: string; startsAt: string; addons: readonly AddonPick[] };
 
 /** What "Записано!" shows and "Щось не так? Виправити" takes back. */
 export type Booking = { patientId: string; appointmentIds: readonly string[]; newPatient: boolean };
@@ -71,6 +75,7 @@ type DataContextValue = {
   dailyBreaks: readonly DailyBreak[];
   closures: readonly Closure[];
   services: readonly Service[];
+  serviceAddons: readonly ServiceAddon[];
   patients: readonly Patient[];
   appointments: readonly Appointment[];
   // Every change below resolves once the database took it: to its result, or to null / false when it
@@ -251,7 +256,7 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     const patientId = 'id' in patient ? patient.id : newId();
     const appointmentIds = items.map(() => newId());
     const saved = await commit((state) => {
-      const created = items.map(({ serviceId, startsAt }, index): Appointment => {
+      const created = items.map(({ serviceId, startsAt, addons }, index): Appointment => {
         const service = serviceOf(state, serviceId);
         return {
           id: appointmentIds[index] ?? newId(),
@@ -259,9 +264,9 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
           serviceId,
           roomId: service.roomId,
           startsAt,
-          durationMin: service.durationMin,
-          priceKop: service.priceKop,
-          addons: [],
+          durationMin: service.durationMin + addonMinutes(addons),
+          priceKop: service.priceKop + addonPriceKop(addons),
+          addons,
           status: 'active',
           attended: null,
           reminder: null,

@@ -30,7 +30,7 @@ const ManualTime = () => {
   // at: the time chosen on the step-3 screen for this day, if any.
   const { index: indexParam, at } = useLocalSearchParams<{ index?: string; at?: string }>();
   const index = Number(indexParam ?? '0');
-  const service = proceduresOf(draft, data.services)[index];
+  const service = proceduresOf(draft, data.services, data.serviceAddons)[index];
   const day = draft.browseDay;
   const [start, setStart] = useState(
     at ?? (service && hoursOf(data, service.roomId, day)?.start) ?? `${CLOCK_HOURS[0]}:${CLOCK_MINUTES[0]}`,
@@ -52,7 +52,7 @@ const ManualTime = () => {
     return `${surnameOf(patient.name)} (${lowerFirst(other.name)}, ${from}–${addMinutesToClock(from, appointment.durationMin)})`;
   };
   // The patient's own other procedures that day: a person cannot be in two rooms at once.
-  const own = proceduresOf(draft, data.services).flatMap((other) => {
+  const own = proceduresOf(draft, data.services, data.serviceAddons).flatMap((other) => {
     const slot = draft.picks[other.id];
     if (other.id === service.id || slot?.day !== day) return [];
     const otherEnd = addMinutesToClock(slot.time, other.durationMin);

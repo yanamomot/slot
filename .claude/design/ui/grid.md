@@ -8,7 +8,7 @@ sections "ServicePicker (Grid)" and "FreeTimes (Grid)".
 ## Use
 
 ```tsx
-<ServicePicker mode="several" selectedIds={draft.serviceIds} onPress={toggle} />
+<ServicePicker mode="several" selectedIds={draft.serviceIds} onPress={toggle} addonIds={draft.addonIds} onToggleAddon={toggleAddon} />
 <ServicePicker mode="one" selectedIds={[serviceId]} currentId={visit.serviceId} onPress={chooseService} />
 <FreeTimes day={day} times={free} selected={chosen} onPick={pick} />
 ```
@@ -18,7 +18,7 @@ sections "ServicePicker (Grid)" and "FreeTimes (Grid)".
 | Block | Path | API that matters | Role |
 | ----- | ---- | ---------------- | ---- |
 | Grid | `src/ui/Grid.tsx` | `items`, `columns`, `keyOf`, `renderItem`, `gap` (a space key) | equal cells in rows, a short last row filled |
-| ServicePicker | `src/features/booking/ServicePicker.tsx` | `mode`: `several` (checkboxes) · `one` (radio); `selectedIds`; `currentId` («зараз») | the clinic's procedures by room, 2 a row |
+| ServicePicker | `src/features/booking/ServicePicker.tsx` | `mode`: `several` (checkboxes) · `one` (radio); `selectedIds`; `currentId` («зараз»); `addonIds` + `onToggleAddon` (ticks of a picked procedure's add-ons under its room, cards show the totals) | the clinic's procedures by room, 2 a row |
 | FreeTimes | `src/features/booking/FreeTimes.tsx` | `day`, `times`, `selected`, `onPick` | «Вільний час у …» and its times, 3 a row |
 | NoFreeTimeCard | `src/features/booking/NoFreeTimeCard.tsx` | `day`, `roomName`, `closed` | in place of `FreeTimes` on a full or closed day (4.3, 5.3) |
 

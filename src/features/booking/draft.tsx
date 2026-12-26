@@ -42,6 +42,8 @@ export type BookingDraft = {
   serviceIds: readonly string[];
   /** The time picked on step 3 for each procedure, by service id. */
   picks: Readonly<Record<string, Slot>>;
+  /** The add-ons ticked for each procedure, by service id. */
+  addonIds: Readonly<Record<string, readonly string[]>>;
   /** The day whose free time step 3 shows; the calendar (4.1) changes it. */
   browseDay: DayKey;
   /** What was saved, for "Записано!" and for taking it back with "Щось не так? Виправити". */
@@ -58,6 +60,7 @@ type BookingDraftValue = {
   /** A number from a call or the call log: the name of whoever is on it fills the name field. */
   takeNumber: (phoneE164: string, source: NumberSource, contactName: string | null) => void;
   toggleService: (serviceId: string) => void;
+  toggleAddon: (serviceId: string, addonId: string) => void;
   pick: (serviceId: string, slot: Slot) => void;
   browse: (day: DayKey) => void;
   saved: (booking: Booking | null) => void;
@@ -124,6 +127,7 @@ export const BookingDraftProvider = ({ day, start, children }: BookingDraftProvi
     day,
     serviceIds: missedServiceIds,
     picks: {},
+    addonIds: {},
     browseDay: day,
     booking: null,
     anotherPerson: false,
@@ -149,7 +153,18 @@ export const BookingDraftProvider = ({ day, start, children }: BookingDraftProvi
         else picked.add(serviceId);
         const serviceIds = services.filter(({ id }) => picked.has(id)).map(({ id }) => id);
         const picks = Object.fromEntries(Object.entries(current.picks).filter(([id]) => picked.has(id)));
-        return { ...current, serviceIds, picks };
+        // An unpicked procedure takes its ticks with it.
+        const addonIds = Object.fromEntries(Object.entries(current.addonIds).filter(([id]) => picked.has(id)));
+        return { ...current, serviceIds, picks, addonIds };
+      }),
+    // Other ticks change the length, so the time picked for this procedure and those after it goes.
+    toggleAddon: (serviceId, addonId) =>
+      setDraft((current) => {
+        const ticked = current.addonIds[serviceId] ?? [];
+        const next = ticked.includes(addonId) ? ticked.filter((id) => id !== addonId) : [...ticked, addonId];
+        const from = new Set(current.serviceIds.slice(current.serviceIds.indexOf(serviceId)));
+        const picks = Object.fromEntries(Object.entries(current.picks).filter(([id]) => !from.has(id)));
+        return { ...current, addonIds: { ...current.addonIds, [serviceId]: next }, picks };
       }),
     // A new time for one procedure drops the times of the ones after it: they were offered from it.
     pick: (serviceId, slot) =>

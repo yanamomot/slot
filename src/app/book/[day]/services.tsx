@@ -16,7 +16,7 @@ import { Text } from '@/ui/Text';
 // Step 2 of a new booking, "Які процедури?" (2.3): one or several procedures, grouped by room.
 const ServicesStep = () => {
   const router = useGuardedRouter();
-  const { draft, toggleService } = useBookingDraft();
+  const { draft, toggleService, toggleAddon } = useBookingDraft();
   const { space } = useTheme();
   const count = draft.serviceIds.length;
 
@@ -32,7 +32,13 @@ const ServicesStep = () => {
         <Text variant="caption" color="textMuted">
           Можна вибрати одну або кілька
         </Text>
-        <ServicePicker selectedIds={draft.serviceIds} onPress={toggleService} mode="several" />
+        <ServicePicker
+          selectedIds={draft.serviceIds}
+          onPress={toggleService}
+          mode="several"
+          addonIds={draft.addonIds}
+          onToggleAddon={toggleAddon}
+        />
       </ScrollView>
       <BottomBar>
         <Button

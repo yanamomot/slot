@@ -1,17 +1,26 @@
 import { useRef } from 'react';
 
 import { useData } from '@/data/store';
-import type { Service } from '@/data/types';
+import type { Service, ServiceAddon } from '@/data/types';
 import { isoAt } from '@/format/date';
 import { checkPhone } from '@/format/phone';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 
+import { picksOf, withPicks } from './addons';
 import { knownPatient, useBookingDraft, type BookingDraft } from './draft';
 import type { Slot } from './slots';
 
-/** The procedures picked on step 2, in their order. */
-export const proceduresOf = (draft: BookingDraft, services: readonly Service[]): Service[] =>
-  draft.serviceIds.flatMap((id) => services.filter((service) => service.id === id));
+/** The procedures picked on step 2, in their order, each with the length and price of its ticked add-ons. */
+export const proceduresOf = (
+  draft: BookingDraft,
+  services: readonly Service[],
+  addons: readonly ServiceAddon[],
+): Service[] =>
+  draft.serviceIds.flatMap((id) =>
+    services
+      .filter((service) => service.id === id)
+      .map((service) => withPicks(service, picksOf(addons, draft.addonIds[id] ?? []))),
+  );
 
 /**
  * Takes the time of procedure `index` and moves on: to the time of the next procedure, or, after the
@@ -26,7 +35,7 @@ export const useTakeTime = () => {
   const booking = useRef(false);
 
   return async (index: number, slot: Slot, how: 'push' | 'replace') => {
-    const procedures = proceduresOf(draft, data.services);
+    const procedures = proceduresOf(draft, data.services, data.serviceAddons);
     const service = procedures[index];
     if (!service) {
       throw new Error(`No procedure ${index} in the booking`);
@@ -49,7 +58,8 @@ export const useTakeTime = () => {
       if (!picked) {
         throw new Error(`No time picked for ${item.id}`);
       }
-      return { serviceId: item.id, startsAt: isoAt(picked.day, picked.time) };
+      const addons = picksOf(data.serviceAddons, draft.addonIds[item.id] ?? []);
+      return { serviceId: item.id, startsAt: isoAt(picked.day, picked.time), addons };
     });
     const patient = knownPatient(draft, data.patients);
     const done = await data.book(

@@ -3,6 +3,7 @@ import { Fragment } from 'react';
 import { View } from 'react-native';
 
 import { dial } from '@/features/calls/dial';
+import { serviceLabel } from '@/format/addons';
 import { formatMinutes, formatTime } from '@/format/date';
 import { joinWithDots } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
@@ -99,7 +100,10 @@ export const TimeGroupCard = ({ group, now, justAdded }: TimeGroupCardProps) => 
                   }
                 />
                 <RoomChip
-                  label={joinWithDots(service.name, formatMinutes(appointment.durationMin))}
+                  label={joinWithDots(
+                    serviceLabel(service.name, appointment.addons),
+                    formatMinutes(appointment.durationMin),
+                  )}
                   color={room.color}
                 />
                 {justAdded.has(appointment.id) && (

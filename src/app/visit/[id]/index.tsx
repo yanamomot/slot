@@ -8,6 +8,7 @@ import { canChange } from '@/data/visit';
 import { dial } from '@/features/calls/dial';
 import { visitRow } from '@/features/day/dayView';
 import { useHint } from '@/features/hints/useHint';
+import { serviceLabel } from '@/format/addons';
 import { dayKeyOf, formatMinutes, formatShortDate, formatTime } from '@/format/date';
 import { formatPhone } from '@/format/phone';
 import { joinWithDots, surnameOf } from '@/format/text';
@@ -74,7 +75,10 @@ const VisitCard = () => {
           <Text variant="title" style={{ fontVariant: ['tabular-nums'] }}>
             {when}
           </Text>
-          <RoomChip label={joinWithDots(service.name, formatMinutes(appointment.durationMin))} color={room.color} />
+          <RoomChip
+            label={joinWithDots(serviceLabel(service.name, appointment.addons), formatMinutes(appointment.durationMin))}
+            color={room.color}
+          />
         </Card>
         <Card style={{ padding: space.lg, gap: space.sm }}>
           <NameRow
@@ -133,7 +137,7 @@ const VisitCard = () => {
           </Text>
           <Text>{joinWithDots(formatShortDate(day), formatTime(appointment.startsAt))}</Text>
           <Text variant="caption" color="textMuted">
-            {service.name}
+            {serviceLabel(service.name, appointment.addons)}
           </Text>
         </SheetBox>
         <Button label="Так, скасувати" variant="danger" size="large" onPress={cancel} />

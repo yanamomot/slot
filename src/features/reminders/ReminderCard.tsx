@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { dial } from '@/features/calls/dial';
 import type { DayRow } from '@/features/day/dayView';
 import type { ReminderMark } from '@/data/types';
+import { serviceLabel } from '@/format/addons';
 import { formatTime } from '@/format/date';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
@@ -66,7 +67,7 @@ export const ReminderCard = ({ row, onSetReminder }: ReminderCardProps) => {
               )
             }
           />
-          <RoomChip label={service.name} color={room.color} />
+          <RoomChip label={serviceLabel(service.name, appointment.addons)} color={room.color} />
           {reminder === 'no_answer' && (
             <Text variant="caption" weight="bold" color="warningText">
               Не взяв слухавку
