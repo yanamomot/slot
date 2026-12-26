@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { dailyBreaks, workingHours } from '@/data/demo';
+import type { DailyBreak } from '@/data/types';
 import { NBSP } from '@/format/text';
 
 import { hoursSummary } from '../hoursText';
@@ -11,22 +12,33 @@ const of = (roomId: string) => workingHours.filter((item) => item.roomId === roo
 
 describe('hoursSummary (9.1, 10.1, 10.3)', () => {
   it('groups days with the same hours and names the days off', () => {
-    expect(hoursSummary(of(demoId('room-endo')), undefined)).toEqual({
+    expect(hoursSummary(of(demoId('room-endo')), [])).toEqual({
       hours: `Пн–Пт 08:00–14:00${dot}Сб 09:00–12:00`,
       rest: `Без перерви${dot}Нд вихідний`,
     });
   });
 
   it('shows the break and two days off', () => {
-    const usBreak = dailyBreaks.find(({ roomId }) => roomId === demoId('room-us'));
-    expect(hoursSummary(of(demoId('room-us')), usBreak)).toEqual({
+    const usBreaks = dailyBreaks.filter(({ roomId }) => roomId === demoId('room-us'));
+    expect(hoursSummary(of(demoId('room-us')), usBreaks)).toEqual({
       hours: 'Пн–Пт 09:00–16:00',
-      rest: `Обід 12:30–13:30${dot}Сб, Нд вихідні`,
+      rest: `Перерва Пн–Пт 12:30–13:30${dot}Сб, Нд вихідні`,
     });
+  });
+
+  it('groups the days with the same breaks and lists several breaks of a day', () => {
+    const breaks: Pick<DailyBreak, 'weekday' | 'start' | 'end'>[] = [
+      ...([1, 2, 3] as const).map((weekday) => ({ weekday, start: '12:30', end: '13:30' })),
+      { weekday: 4, start: '13:00', end: '13:30' },
+      { weekday: 4, start: '10:00', end: '10:15' },
+    ];
+    expect(hoursSummary(of(demoId('room-us')), breaks).rest).toBe(
+      `Перерви Пн–Ср 12:30–13:30${dot}Чт 10:00–10:15, 13:00–13:30${dot}Сб, Нд вихідні`,
+    );
   });
 
   it('lists days apart one by one', () => {
     const hours = of(demoId('room-us')).filter(({ weekday }) => weekday === 1 || weekday === 3);
-    expect(hoursSummary(hours, undefined).hours).toBe('Пн, Ср 09:00–16:00');
+    expect(hoursSummary(hours, []).hours).toBe('Пн, Ср 09:00–16:00');
   });
 });

@@ -58,7 +58,7 @@ const RoomEdit = () => {
       const hours = draft.hours[weekday];
       return hours ? [{ weekday, ...hours }] : [];
     }),
-    draft.dailyBreak ?? undefined,
+    WEEKDAYS.flatMap((weekday) => (draft.breaks[weekday] ?? []).map((item) => ({ weekday, ...item }))),
   );
   const ready = draft.name.trim() !== '';
   const roomId = isNew ? null : id;

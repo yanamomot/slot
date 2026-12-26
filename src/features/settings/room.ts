@@ -1,12 +1,13 @@
 import { NEW_ROOM_BREAK, NEW_ROOM_HOURS } from '@/config';
 import { lookup } from '@/data/lookup';
+import { addMinutesToClock, minutesOf } from '@/features/booking/slots';
 import type { ClinicState, ClockTime, Room, Weekday } from '@/data/types';
 import type { RoomColorKey } from '@/theme/tokens';
 
 import { WEEKDAYS } from '@/data/types';
 
-// A room while it is edited (10.1–10.4): its name, colour, hours of each weekday and the daily break,
-// saved into the settings at once.
+// A room while it is edited (10.1–10.4): its name, colour, hours of each weekday and the breaks of
+// each working day, saved into the settings at once.
 
 export type DayHours = { start: ClockTime; end: ClockTime };
 
@@ -15,50 +16,168 @@ export type RoomDraft = {
   color: RoomColorKey;
   /** A weekday missing here is a day off. */
   hours: Readonly<Partial<Record<Weekday, DayHours>>>;
-  dailyBreak: DayHours | null;
+  /** The breaks of each working day, earliest first; a weekday missing here has none. */
+  breaks: Readonly<Partial<Record<Weekday, readonly DayHours[]>>>;
 };
+
+/** What a copy of one day takes to the other days. */
+export type CopyWhat = { hours: boolean; breaks: boolean };
 
 export const ROOM_COLORS: readonly RoomColorKey[] = ['blue', 'teal', 'purple', 'orange', 'pink', 'green'];
 
 const WORKDAYS: readonly Weekday[] = [1, 2, 3, 4, 5];
 
-/** The draft of a room as it is saved now. */
+const byStart = (a: DayHours, b: DayHours) => a.start.localeCompare(b.start);
+
+/** The draft of a room as it is saved now. Breaks of a day off mean nothing, so they are left out. */
 export const roomDraftOf = (clinic: ClinicState, room: Room): RoomDraft => {
   const hours: Partial<Record<Weekday, DayHours>> = {};
   for (const item of clinic.workingHours) {
     if (item.roomId === room.id) hours[item.weekday] = { start: item.start, end: item.end };
   }
-  const found = clinic.dailyBreaks.find(({ roomId }) => roomId === room.id);
-  return {
-    name: room.name,
-    color: room.color,
-    hours,
-    dailyBreak: found ? { start: found.start, end: found.end } : null,
-  };
+  const breaks: Partial<Record<Weekday, DayHours[]>> = {};
+  for (const item of clinic.dailyBreaks) {
+    if (item.roomId !== room.id || !hours[item.weekday]) continue;
+    breaks[item.weekday] = [...(breaks[item.weekday] ?? []), { start: item.start, end: item.end }].sort(byStart);
+  }
+  return { name: room.name, color: room.color, hours, breaks };
 };
 
-/** A new room: the first colour no room has yet, and the usual hours of the prototype (10.1). */
+/** A new room: the first colour no room has yet, and the usual hours and break of the prototype (10.1). */
 export const newRoomDraft = (rooms: readonly Room[]): RoomDraft => ({
   name: '',
   color: ROOM_COLORS.find((color) => !rooms.some((room) => room.color === color)) ?? 'blue',
   hours: Object.fromEntries(WORKDAYS.map((day) => [day, { ...NEW_ROOM_HOURS }])),
-  dailyBreak: { ...NEW_ROOM_BREAK },
+  breaks: Object.fromEntries(WORKDAYS.map((day) => [day, [{ ...NEW_ROOM_BREAK }]])),
 });
 
 const ordered = ({ start, end }: DayHours): boolean => start < end;
 
-/** Every working day and the break end after they start. */
-export const hoursValid = (draft: RoomDraft): boolean =>
-  WEEKDAYS.every((day) => {
-    const hours = draft.hours[day];
-    return hours === undefined || ordered(hours);
-  }) &&
-  (draft.dailyBreak === null || ordered(draft.dailyBreak));
+/** Which breaks of a day cannot stay, in the order of the draft: one that ends before it starts, falls
+ * outside the day's hours or overlaps another. Every break of a day off is wrong. */
+export const breakFaults = (draft: RoomDraft, day: Weekday): boolean[] => {
+  const hours = draft.hours[day];
+  const breaks = draft.breaks[day] ?? [];
+  return breaks.map(
+    (item, index) =>
+      !hours ||
+      !ordered(item) ||
+      item.start < hours.start ||
+      item.end > hours.end ||
+      breaks.some((other, at) => at !== index && other.start < item.end && item.start < other.end),
+  );
+};
 
-/** Whether the hours or the break differ from the saved ones. */
-export const hoursChanged = (before: RoomDraft, after: RoomDraft): boolean =>
-  JSON.stringify([WEEKDAYS.map((day) => before.hours[day] ?? null), before.dailyBreak]) !==
-  JSON.stringify([WEEKDAYS.map((day) => after.hours[day] ?? null), after.dailyBreak]);
+/** A day's hours end after they start, and none of its breaks is wrong (`breakFaults`). */
+export const dayValid = (draft: RoomDraft, day: Weekday): boolean => {
+  const hours = draft.hours[day];
+  return (hours === undefined || ordered(hours)) && !breakFaults(draft, day).some(Boolean);
+};
+
+/** Every day of the week is valid: the room can be saved. */
+export const hoursValid = (draft: RoomDraft): boolean => WEEKDAYS.every((day) => dayValid(draft, day));
+
+const weekOf = (draft: RoomDraft) =>
+  JSON.stringify(WEEKDAYS.map((day) => [draft.hours[day] ?? null, draft.breaks[day] ?? []]));
+
+/** Whether the hours or the breaks differ from the saved ones. */
+export const hoursChanged = (before: RoomDraft, after: RoomDraft): boolean => weekOf(before) !== weekOf(after);
+
+const withDay = (
+  draft: RoomDraft,
+  day: Weekday,
+  hours: DayHours | undefined,
+  breaks: readonly DayHours[] | undefined,
+): RoomDraft => {
+  const nextHours = { ...draft.hours };
+  const nextBreaks = { ...draft.breaks };
+  if (hours) nextHours[day] = hours;
+  else delete nextHours[day];
+  if (hours && breaks && breaks.length > 0) nextBreaks[day] = breaks;
+  else delete nextBreaks[day];
+  return { ...draft, hours: nextHours, breaks: nextBreaks };
+};
+
+/** The day with new hours; its breaks stay, and may then fall outside them (`dayValid`). */
+export const setHours = (draft: RoomDraft, day: Weekday, hours: DayHours): RoomDraft =>
+  withDay(draft, day, hours, draft.breaks[day]);
+
+/** The day with one break changed. The list keeps its order while the break is edited, so the row being
+ * changed does not jump away; it is put in time order when saved. */
+export const setBreak = (draft: RoomDraft, day: Weekday, index: number, item: DayHours): RoomDraft =>
+  withDay(
+    draft,
+    day,
+    draft.hours[day],
+    (draft.breaks[day] ?? []).map((old, at) => (at === index ? item : old)),
+  );
+
+/** A day off: its hours and breaks go. */
+export const setDayOff = (draft: RoomDraft, day: Weekday): RoomDraft => withDay(draft, day, undefined, undefined);
+
+/** A day off made a working day ("+ Години"): the hours and breaks of the working day before it, or the
+ * usual hours with no break. */
+export const openDay = (draft: RoomDraft, day: Weekday): RoomDraft => {
+  const before = [...WEEKDAYS].reverse().find((item) => item < day && draft.hours[item]);
+  const hours = before === undefined ? undefined : draft.hours[before];
+  return hours
+    ? withDay(draft, day, hours, before === undefined ? undefined : draft.breaks[before])
+    : withDay(draft, day, { ...NEW_ROOM_HOURS }, undefined);
+};
+
+const BREAK_MINUTES = minutesOf(NEW_ROOM_BREAK.end) - minutesOf(NEW_ROOM_BREAK.start);
+
+/** A new break of the usual length: at the usual time if it is free, else right after the last break,
+ * else in the first gap of the day. A day with no room for one is left as it is. */
+export const addBreak = (draft: RoomDraft, day: Weekday): RoomDraft => {
+  const hours = draft.hours[day];
+  if (!hours) return draft;
+  const breaks = draft.breaks[day] ?? [];
+  const fits = (start: ClockTime) => {
+    const end = addMinutesToClock(start, BREAK_MINUTES);
+    return (
+      start >= hours.start &&
+      end <= hours.end &&
+      // A break must not run past midnight, where the clock starts again from 00:00.
+      minutesOf(start) + BREAK_MINUTES === minutesOf(end) &&
+      breaks.every((item) => end <= item.start || item.end <= start)
+    );
+  };
+  const last = breaks.at(-1);
+  const gaps = [hours.start, ...breaks.map((item) => item.end)].sort();
+  const start = [NEW_ROOM_BREAK.start, ...(last ? [last.end] : []), ...gaps].find(fits);
+  return start === undefined
+    ? draft
+    : withDay(draft, day, hours, [...breaks, { start, end: addMinutesToClock(start, BREAK_MINUTES) }].sort(byStart));
+};
+
+export const removeBreak = (draft: RoomDraft, day: Weekday, index: number): RoomDraft =>
+  withDay(
+    draft,
+    day,
+    draft.hours[day],
+    (draft.breaks[day] ?? []).filter((_, at) => at !== index),
+  );
+
+/** Whether a day can take a copy: breaks alone need a working day to go to. */
+export const copyAllowed = (draft: RoomDraft, to: Weekday, what: CopyWhat): boolean =>
+  what.hours || draft.hours[to] !== undefined;
+
+/** One day's hours and/or breaks put in place of those of the days picked (not added to them). A day off
+ * that gets breaks alone stays off. */
+export const copyDay = (draft: RoomDraft, from: Weekday, to: readonly Weekday[], what: CopyWhat): RoomDraft =>
+  to
+    .filter((day) => day !== from && copyAllowed(draft, day, what))
+    .reduce(
+      (next, day) =>
+        withDay(
+          next,
+          day,
+          what.hours ? draft.hours[from] : next.hours[day],
+          what.breaks ? draft.breaks[from] : next.breaks[day],
+        ),
+      draft,
+    );
 
 /** The settings with the room saved from its draft (a new room is added at the end). A day or a break
  * the room already has keeps its row id; a new one gets an id from `newId`. */
@@ -79,10 +198,16 @@ export const withRoom = (clinic: ClinicState, roomId: string, draft: RoomDraft, 
     dailyBreaks: [
       ...clinic.dailyBreaks.filter((item) => item.roomId !== roomId),
       ...WEEKDAYS.flatMap((weekday) => {
-        const kept = clinic.dailyBreaks.find((item) => item.roomId === roomId && item.weekday === weekday);
-        return draft.dailyBreak && draft.hours[weekday]
-          ? [{ id: kept?.id ?? newId(), roomId, weekday, ...draft.dailyBreak }]
-          : [];
+        // The rows a weekday already has are used again in their order, so an unchanged day sends nothing.
+        const kept = clinic.dailyBreaks
+          .filter((item) => item.roomId === roomId && item.weekday === weekday)
+          .sort(byStart);
+        return (draft.hours[weekday] ? [...(draft.breaks[weekday] ?? [])].sort(byStart) : []).map((item, index) => ({
+          id: kept[index]?.id ?? newId(),
+          roomId,
+          weekday,
+          ...item,
+        }));
       }),
     ],
   };

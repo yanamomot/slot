@@ -3,7 +3,23 @@ import { describe, expect, it } from '@jest/globals';
 import { appointments, closures, dailyBreaks, rooms, services, workingHours } from '@/data/demo';
 import type { ClinicState } from '@/data/types';
 
-import { hoursChanged, hoursValid, newRoomDraft, roomDraftOf, withRoom } from '../room';
+import {
+  addBreak,
+  breakFaults,
+  copyAllowed,
+  copyDay,
+  dayValid,
+  hoursChanged,
+  hoursValid,
+  newRoomDraft,
+  openDay,
+  removeBreak,
+  roomDraftOf,
+  setBreak,
+  setDayOff,
+  withRoom,
+  type RoomDraft,
+} from '../room';
 
 let serial = 0;
 const newId = () => `new-${++serial}`;
@@ -16,7 +32,7 @@ describe('room drafts (10.1–10.4)', () => {
     const draft = roomDraftOf(clinic, endo);
     expect(draft.hours[6]).toEqual({ start: '09:00', end: '12:00' });
     expect(draft.hours[7]).toBeUndefined();
-    expect(draft.dailyBreak).toBeNull();
+    expect(draft.breaks).toEqual({});
     const saved = withRoom(clinic, endo.id, draft, newId);
     expect(roomDraftOf(saved, endo)).toEqual(draft);
     // Saved again, every day keeps its row: nothing new to send to the cloud.
@@ -31,10 +47,12 @@ describe('room drafts (10.1–10.4)', () => {
     expect(Object.keys(draft.hours)).toEqual(['1', '2', '3', '4', '5']);
     const saved = withRoom(clinic, 'room-new', { ...draft, name: ' Гінекологія ' }, newId);
     expect(saved.rooms.at(-1)).toEqual({ id: 'room-new', name: 'Гінекологія', color: 'teal', hidden: false });
-    expect(saved.dailyBreaks.at(-1)).toEqual({
+    const newBreaks = saved.dailyBreaks.filter(({ roomId }) => roomId === 'room-new');
+    expect(newBreaks.map(({ weekday }) => weekday)).toEqual([1, 2, 3, 4, 5]);
+    expect(newBreaks[0]).toEqual({
       id: expect.stringMatching(/^new-/),
       roomId: 'room-new',
-      weekday: 5,
+      weekday: 1,
       start: '12:00',
       end: '12:30',
     });
@@ -46,6 +64,111 @@ describe('room drafts (10.1–10.4)', () => {
     expect(hoursChanged(draft, later)).toBe(true);
     expect(hoursChanged(draft, { ...draft, name: 'Інша' })).toBe(false);
     expect(hoursValid(later)).toBe(true);
-    expect(hoursValid({ ...draft, dailyBreak: { start: '13:00', end: '12:00' } })).toBe(false);
+    expect(hoursValid({ ...draft, breaks: { 1: [{ start: '13:00', end: '12:00' }] } })).toBe(false);
+  });
+});
+
+const HOURS = { start: '09:00', end: '15:00' };
+const LUNCH = { start: '12:00', end: '12:30' };
+const TEA = { start: '10:00', end: '10:15' };
+/** Monday and Tuesday at work, Monday with two breaks; the rest of the week off. */
+const week: RoomDraft = {
+  name: 'Тест',
+  color: 'blue',
+  hours: { 1: HOURS, 2: { start: '08:00', end: '11:00' } },
+  breaks: { 1: [TEA, LUNCH] },
+};
+
+describe('breaks of each day', () => {
+  it('reads every break of a weekday and saves each as its own row, keeping their ids', () => {
+    const us = rooms[1];
+    if (!us) throw new Error('No second demo room');
+    const draft = roomDraftOf(clinic, us);
+    expect(draft.breaks[2]).toEqual([{ start: '12:30', end: '13:30' }]);
+    const twice = { ...draft, breaks: { ...draft.breaks, 2: [TEA, { start: '12:30', end: '13:30' }] } };
+    const saved = withRoom(clinic, us.id, twice, newId);
+    const tuesday = saved.dailyBreaks.filter(({ roomId, weekday }) => roomId === us.id && weekday === 2);
+    expect(tuesday.map(({ start }) => start)).toEqual(['10:00', '12:30']);
+    expect(tuesday[0]?.id).toBe(dailyBreaks.find(({ weekday }) => weekday === 2)?.id);
+    expect(roomDraftOf(saved, us).breaks[2]).toEqual([TEA, { start: '12:30', end: '13:30' }]);
+    expect(hoursChanged(draft, twice)).toBe(true);
+  });
+
+  it('adds a break at the usual time, or in the first gap that fits, and refuses a full day', () => {
+    expect(addBreak({ ...week, breaks: {} }, 1).breaks[1]).toEqual([LUNCH]);
+    expect(addBreak(week, 1).breaks[1]).toEqual([TEA, LUNCH, { start: '12:30', end: '13:00' }]);
+    const tuesday = addBreak(week, 2);
+    expect(tuesday.breaks[2]).toEqual([{ start: '08:00', end: '08:30' }]);
+    const full = { ...week, hours: { 3: { start: '12:00', end: '12:30' } }, breaks: { 3: [LUNCH] } };
+    expect(addBreak(full, 3)).toBe(full);
+    expect(addBreak(week, 7)).toBe(week);
+  });
+
+  it('removes one break and takes all of them with a day off', () => {
+    expect(removeBreak(week, 1, 0).breaks[1]).toEqual([LUNCH]);
+    const off = setDayOff(week, 1);
+    expect(off.hours[1]).toBeUndefined();
+    expect(off.breaks[1]).toBeUndefined();
+  });
+
+  it('opens a day off with the hours and breaks of the working day before it', () => {
+    const wednesday = openDay(week, 3);
+    expect(wednesday.hours[3]).toEqual(week.hours[2]);
+    expect(wednesday.breaks[3]).toBeUndefined();
+    const tuesday = openDay(setDayOff(week, 2), 2);
+    expect(tuesday.hours[2]).toEqual(HOURS);
+    expect(tuesday.breaks[2]).toEqual([TEA, LUNCH]);
+  });
+
+  it('refuses breaks that overlap, end before they start, or fall outside the hours', () => {
+    expect(dayValid(week, 1)).toBe(true);
+    expect(dayValid({ ...week, breaks: { 1: [LUNCH, { start: '12:15', end: '12:45' }] } }, 1)).toBe(false);
+    expect(dayValid({ ...week, breaks: { 1: [{ start: '12:30', end: '12:00' }] } }, 1)).toBe(false);
+    expect(dayValid({ ...week, breaks: { 1: [{ start: '14:45', end: '15:15' }] } }, 1)).toBe(false);
+    expect(dayValid(week, 7)).toBe(true);
+    const overlapping = { ...week, breaks: { 1: [TEA, LUNCH, { start: '12:15', end: '12:45' }] } };
+    expect(breakFaults(overlapping, 1)).toEqual([false, true, true]);
+  });
+
+  it('keeps the order of breaks while one is edited, and saves them in time order', () => {
+    const edited = setBreak(week, 1, 0, { start: '13:00', end: '13:15' });
+    expect(edited.breaks[1]).toEqual([{ start: '13:00', end: '13:15' }, LUNCH]);
+    const saved = withRoom(clinic, 'room-new', edited, newId).dailyBreaks.filter(({ roomId }) => roomId === 'room-new');
+    expect(saved.map(({ start }) => start)).toEqual(['12:00', '13:00']);
+  });
+});
+
+describe('copyDay', () => {
+  const both = { hours: true, breaks: true };
+
+  it('gives every break of the day to each day picked', () => {
+    const copied = copyDay(week, 1, [3, 4], both);
+    expect(copied.hours[3]).toEqual(HOURS);
+    expect(copied.breaks[4]).toEqual([TEA, LUNCH]);
+    expect(copied.hours[1]).toEqual(HOURS);
+  });
+
+  it('replaces what a picked day had instead of adding to it', () => {
+    const withOwn = { ...week, breaks: { ...week.breaks, 2: [{ start: '09:00', end: '09:30' }] } };
+    expect(copyDay(withOwn, 1, [2], both).breaks[2]).toEqual([TEA, LUNCH]);
+    expect(copyDay(withOwn, 1, [2], { hours: true, breaks: false }).breaks[2]).toEqual([
+      { start: '09:00', end: '09:30' },
+    ]);
+  });
+
+  it('copied breaks outside the day hours make it invalid', () => {
+    const copied = copyDay(week, 1, [2], { hours: false, breaks: true });
+    expect(copied.hours[2]).toEqual({ start: '08:00', end: '11:00' });
+    expect(dayValid(copied, 2)).toBe(false);
+    expect(hoursValid(copied)).toBe(false);
+  });
+
+  it('leaves a day off as it is when only breaks are copied, and says it cannot take them', () => {
+    const copied = copyDay(week, 1, [6], { hours: false, breaks: true });
+    expect(copied.hours[6]).toBeUndefined();
+    expect(copied.breaks[6]).toBeUndefined();
+    expect(copyAllowed(week, 6, { hours: false, breaks: true })).toBe(false);
+    expect(copyAllowed(week, 6, both)).toBe(true);
+    expect(copyAllowed(week, 2, { hours: false, breaks: true })).toBe(true);
   });
 });

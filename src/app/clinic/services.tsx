@@ -33,7 +33,7 @@ const ServicesScreen = () => {
         {data.rooms.map((room) => {
           const summary = hoursSummary(
             data.workingHours.filter(({ roomId }) => roomId === room.id),
-            data.dailyBreaks.find(({ roomId }) => roomId === room.id),
+            data.dailyBreaks.filter(({ roomId }) => roomId === room.id),
           );
           return (
             <View key={room.id} style={{ gap: space.sm }}>
