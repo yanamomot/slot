@@ -50,9 +50,16 @@ const hoursRow = ({ room, weekday, start, end }: DemoHours): WorkingHours => ({
 
 export const workingHours: readonly WorkingHours[] = demoHours.map(hoursRow);
 
-export const dailyBreaks: readonly DailyBreak[] = [
-  { id: demoId('break-us'), roomId: demoId('room-us'), start: '12:30', end: '13:30' },
-];
+// A break of the ultrasound room on each of its working days; the id follows the weekday, as the hours do.
+const breakRow = (weekday: Weekday): DailyBreak => ({
+  id: demoId(`break-us-${weekday}`),
+  roomId: demoId('room-us'),
+  weekday,
+  start: '12:30',
+  end: '13:30',
+});
+
+export const dailyBreaks: readonly DailyBreak[] = weekdays.map(breakRow);
 
 // Nothing is closed in the demo; row 11 adds closures.
 export const closures: readonly Closure[] = [];
@@ -169,6 +176,7 @@ const appointment = ({
     startsAt: `${day}T${time}:00+02:00`,
     durationMin: service.durationMin,
     priceKop: service.priceKop,
+    addons: [],
     status: cancelled === true ? 'cancelled' : 'active',
     attended: attended ?? null,
     reminder: reminder ?? null,
@@ -431,7 +439,16 @@ const demoAppointments: readonly DemoAppointment[] = [
 
 export const appointments: readonly Appointment[] = demoAppointments.map(appointment);
 
-export const demoData: StoredData = { rooms, workingHours, dailyBreaks, closures, services, patients, appointments };
+export const demoData: StoredData = {
+  rooms,
+  workingHours,
+  dailyBreaks,
+  closures,
+  services,
+  serviceAddons: [],
+  patients,
+  appointments,
+};
 
 const DEMO_DAY: DayKey = dayKeyOf(DEMO_NOW);
 
@@ -449,6 +466,7 @@ export const demoDataOn = (day: DayKey): StoredData => {
   return {
     ...demoData,
     workingHours: demoHours.map((item) => hoursRow({ ...item, weekday: turnWeekday(item.weekday, days) })),
+    dailyBreaks: dailyBreaks.map((item) => breakRow(turnWeekday(item.weekday, days))),
     closures: closures.map((item) =>
       item.kind === 'days'
         ? { ...item, from: addDaysToKey(item.from, days), to: addDaysToKey(item.to, days) }

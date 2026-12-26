@@ -6,7 +6,7 @@ import type { ClinicState } from '@/data/types';
 import { withLengthForBooked, withService } from '../service';
 import { demoId } from '@/data/demoIds';
 
-const clinic: ClinicState = { rooms, services, workingHours, dailyBreaks, closures, appointments };
+const clinic: ClinicState = { rooms, services, serviceAddons: [], workingHours, dailyBreaks, closures, appointments };
 const gastro = services.find(({ id }) => id === demoId('svc-gastro'));
 if (!gastro) throw new Error('No demo gastroscopy');
 const booked = appointments.filter(({ serviceId }) => serviceId === gastro.id);

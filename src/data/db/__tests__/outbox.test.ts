@@ -12,6 +12,7 @@ const EMPTY: StoredData = {
   workingHours: [],
   dailyBreaks: [],
   closures: [],
+  serviceAddons: [],
   services: [],
   patients: [],
   appointments: [],
@@ -55,6 +56,39 @@ describe('the outbox', () => {
     old.close();
   });
 
+  it('drops the breaks of the third version and reads the cloud from the start again', async () => {
+    const old = nodeDb();
+    await old.execAsync(`${MIGRATIONS.slice(0, 3).join('\n')} PRAGMA user_version = 3;`);
+    await old.runAsync(
+      "INSERT INTO daily_breaks (id, room_id, start, \"end\") VALUES ('b-1', 'room-1', '12:00', '13:00')",
+      [],
+    );
+    await old.runAsync(
+      "INSERT INTO outbox (table_name, row_id) VALUES ('daily_breaks', 'b-1'), ('rooms', 'room-1')",
+      [],
+    );
+    await old.runAsync("INSERT INTO sync_state (key, value) VALUES ('last_version', '812')", []);
+    await old.runAsync(
+      `INSERT INTO appointments (id, patient_id, service_id, room_id, starts_at, duration_min, price_kop, status)
+       VALUES ('v-1', 'p-1', 's-1', 'room-1', '2026-12-15T09:00:00+02:00', 30, 0, 'active')`,
+      [],
+    );
+    await migrate(old);
+    expect(await old.getAllAsync('SELECT * FROM daily_breaks', [])).toEqual([]);
+    expect(await old.getAllAsync('SELECT table_name, row_id FROM outbox', [])).toEqual([
+      { table_name: 'rooms', row_id: 'room-1' },
+    ]);
+    expect(await old.getFirstAsync('SELECT value FROM sync_state WHERE key = ?', ['last_version'])).toEqual({
+      value: '0',
+    });
+    expect(await old.getFirstAsync('SELECT addons FROM appointments', [])).toEqual({ addons: '[]' });
+    old.close();
+  });
+
+  it('leaves a phone that never read the cloud as one that never did', async () => {
+    expect(await db.getAllAsync('SELECT * FROM sync_state', [])).toEqual([]);
+  });
+
   it('gets every row of a first save', async () => {
     await saveChanges(db, EMPTY, demoData);
     const queued = await entries();
@@ -63,6 +97,7 @@ describe('the outbox', () => {
       demoData.workingHours.length +
       demoData.dailyBreaks.length +
       demoData.services.length +
+      demoData.serviceAddons.length +
       demoData.patients.length +
       demoData.appointments.length +
       demoData.closures.length;

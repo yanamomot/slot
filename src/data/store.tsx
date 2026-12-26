@@ -261,6 +261,7 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
           startsAt,
           durationMin: service.durationMin,
           priceKop: service.priceKop,
+          addons: [],
           status: 'active',
           attended: null,
           reminder: null,
@@ -309,6 +310,7 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     clinic: {
       rooms: data.rooms,
       services: data.services,
+      serviceAddons: data.serviceAddons,
       workingHours: data.workingHours,
       dailyBreaks: data.dailyBreaks,
       closures: data.closures,

@@ -13,5 +13,5 @@ begin
 end
 $$;
 
-truncate public.appointments, public.closures, public.daily_breaks, public.working_hours, public.services,
+truncate public.appointments, public.closures, public.daily_breaks, public.working_hours, public.service_addons, public.services,
   public.patients, public.rooms;

@@ -14,6 +14,7 @@ const visit = (startsAt: string): Appointment => ({
   startsAt,
   durationMin: 30,
   priceKop: 180_000,
+  addons: [],
   status: 'active',
   attended: null,
   reminder: null,

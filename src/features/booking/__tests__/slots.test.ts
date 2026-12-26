@@ -69,6 +69,31 @@ describe('free time', () => {
   });
 });
 
+describe('breaks by weekday', () => {
+  const MONDAY = '2026-12-21';
+  const TUESDAY = '2026-12-22';
+  const endo = demoId('room-endo');
+  const breaks = [
+    { id: 'b1', roomId: endo, weekday: 1, start: '10:00', end: '10:30' },
+    { id: 'b2', roomId: endo, weekday: 1, start: '12:00', end: '12:30' },
+  ] as const;
+  const withBreaks = { ...data, appointments: [], dailyBreaks: breaks };
+
+  it('keeps every break of a weekday busy, and free time resumes at a break end', () => {
+    const monday = freeTimes(withBreaks, endo, MONDAY, 30, DEMO_NOW);
+    expect(monday).not.toContain('10:00');
+    expect(monday).not.toContain('12:00');
+    expect(monday).toContain('10:30');
+    expect(monday).toContain('12:30');
+  });
+
+  it('leaves another weekday free', () => {
+    const tuesday = freeTimes(withBreaks, endo, TUESDAY, 30, DEMO_NOW);
+    expect(tuesday).toContain('10:00');
+    expect(tuesday).toContain('12:00');
+  });
+});
+
 describe('nearest free time', () => {
   it('finds the first time from now on', () => {
     expect(nearestFree(data, demoId('room-endo'), 30, TODAY, DEMO_NOW)).toEqual({ day: TODAY, time: '11:00' });

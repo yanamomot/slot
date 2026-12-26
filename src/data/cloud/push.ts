@@ -1,10 +1,13 @@
 import { SYNC_BATCH_ROWS } from '@/config';
 
+import { parseAddonPicks } from '../addons';
+import type { AddonPick } from '../types';
 import type { LocalDb } from '../db/local';
 import { COLUMNS, queueWrite, TABLES, type Table } from '../db/repository';
 
-/** A row as the cloud takes it: the columns of the phone, booleans as booleans. */
-export type CloudRow = Record<string, string | number | boolean | null>;
+/** A row as the cloud takes it: the columns of the phone, booleans as booleans, a visit's add-ons as a
+ * list for its jsonb column. */
+export type CloudRow = Record<string, string | number | boolean | null | AddonPick[]>;
 
 /** What the cloud set on a row it took (docs: data, the server's trigger). */
 export type Stamp = { id: string; version: number; updatedAt: string };
@@ -28,6 +31,7 @@ const BOOLEANS: { [T in Table]: readonly string[] } = {
   working_hours: [],
   daily_breaks: [],
   services: ['hidden'],
+  service_addons: ['hidden'],
   patients: [],
   appointments: ['attended'],
   closures: [],
@@ -42,6 +46,11 @@ const toCloud = (table: Table, row: Record<string, LocalValue>): CloudRow => {
   const cloud: CloudRow = {};
   for (const column of [...COLUMNS[table], 'created_at', 'deleted']) {
     const value = row[column] ?? null;
+    if (table === 'appointments' && column === 'addons') {
+      if (typeof value !== 'string') throw new Error(`Queued appointments ${String(row.id)} has no add-ons list`);
+      cloud[column] = parseAddonPicks(value);
+      continue;
+    }
     cloud[column] = (column === 'deleted' || BOOLEANS[table].includes(column)) && value !== null ? value === 1 : value;
   }
   return cloud;

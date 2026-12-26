@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(12);
+select plan(14);
 
 -- Old stamps: the stamp trigger would set updated_at to now.
 set local session_replication_role = replica;
@@ -33,6 +33,13 @@ insert into public.appointments
 insert into public.closures (id, room_id, date_from, date_to) values
   ('00000000-0000-4000-8000-0000000d0401', null, current_date - 400, current_date - 399),
   ('00000000-0000-4000-8000-0000000d0402', null, current_date + 10, current_date + 11);
+insert into public.services (id, room_id, name, duration_min, price_kop, deleted, updated_at) values
+  ('00000000-0000-4000-8000-0000000d0103', '00000000-0000-4000-8000-0000000d0001', 'Слід з доповненням', 30, 0, true,
+   now() - interval '40 days');
+insert into public.service_addons (id, service_id, name, deleted, updated_at) values
+  ('00000000-0000-4000-8000-0000000d0501', '00000000-0000-4000-8000-0000000d0101', 'Слід', true,
+   now() - interval '40 days'),
+  ('00000000-0000-4000-8000-0000000d0502', '00000000-0000-4000-8000-0000000d0103', 'Живе', false, now());
 set local session_replication_role = origin;
 
 select lives_ok('select private.apply_retention()', 'the retention runs');
@@ -53,6 +60,10 @@ select isnt_empty($$ select 1 from public.patients where id = '00000000-0000-400
   'a person with a future visit stays');
 select isnt_empty($$ select 1 from public.services where id = '00000000-0000-4000-8000-0000000d0102' $$,
   'a trace of a service a visit still points to stays');
+select is_empty($$ select 1 from public.service_addons where id = '00000000-0000-4000-8000-0000000d0501' $$,
+  'a trace of an add-on older than 30 days goes');
+select isnt_empty($$ select 1 from public.services where id = '00000000-0000-4000-8000-0000000d0103' $$,
+  'a trace of a service an add-on still points to stays');
 select is_empty($$ select 1 from public.closures where id = '00000000-0000-4000-8000-0000000d0401' $$,
   'a closure that ended before the window goes');
 select isnt_empty($$ select 1 from public.closures where id = '00000000-0000-4000-8000-0000000d0402' $$,

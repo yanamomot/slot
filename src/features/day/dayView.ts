@@ -3,7 +3,7 @@ import type { Appointment, ClockTime, Closure, DailyBreak, Patient, Room, Servic
 import { appointmentsOfDay, endOf, startOf } from '@/data/visit';
 import { hoursOf } from '@/features/booking/slots';
 import { NEAREST_FREE_SEARCH_DAYS } from '@/config';
-import { addDaysToKey, dayKeyOf, MS_PER_MINUTE, momentOf, type DayKey } from '@/format/date';
+import { addDaysToKey, dayKeyOf, isoWeekdayOf, MS_PER_MINUTE, momentOf, type DayKey } from '@/format/date';
 
 // How a day is shown: which visits are over, which are on now, what comes next and when the
 // rooms are on a break. This is display logic only; free slots are the schedule logic of stage 5.
@@ -137,6 +137,7 @@ export const buildDayView = (data: DayData, day: DayKey, roomId: string | null):
 
   const breaks: UpcomingItem[] = data.dailyBreaks
     .filter((item) => (roomId === null ? !lookup(data.rooms, item.roomId, 'room').hidden : item.roomId === roomId))
+    .filter((item) => item.weekday === isoWeekdayOf(day))
     .filter((item) => hoursOf(data, item.roomId, day) !== undefined)
     .filter((item) => kind === 'future' || momentOf(day, item.end).getTime() > now)
     .map((item) => ({

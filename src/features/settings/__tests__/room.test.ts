@@ -7,7 +7,7 @@ import { hoursChanged, hoursValid, newRoomDraft, roomDraftOf, withRoom } from '.
 
 let serial = 0;
 const newId = () => `new-${++serial}`;
-const clinic: ClinicState = { rooms, services, workingHours, dailyBreaks, closures, appointments };
+const clinic: ClinicState = { rooms, services, serviceAddons: [], workingHours, dailyBreaks, closures, appointments };
 const endo = rooms[0];
 if (!endo) throw new Error('No demo room');
 
@@ -34,6 +34,7 @@ describe('room drafts (10.1–10.4)', () => {
     expect(saved.dailyBreaks.at(-1)).toEqual({
       id: expect.stringMatching(/^new-/),
       roomId: 'room-new',
+      weekday: 5,
       start: '12:00',
       end: '12:30',
     });

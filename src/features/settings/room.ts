@@ -78,15 +78,12 @@ export const withRoom = (clinic: ClinicState, roomId: string, draft: RoomDraft, 
     ],
     dailyBreaks: [
       ...clinic.dailyBreaks.filter((item) => item.roomId !== roomId),
-      ...(draft.dailyBreak
-        ? [
-            {
-              id: clinic.dailyBreaks.find((item) => item.roomId === roomId)?.id ?? newId(),
-              roomId,
-              ...draft.dailyBreak,
-            },
-          ]
-        : []),
+      ...WEEKDAYS.flatMap((weekday) => {
+        const kept = clinic.dailyBreaks.find((item) => item.roomId === roomId && item.weekday === weekday);
+        return draft.dailyBreak && draft.hours[weekday]
+          ? [{ id: kept?.id ?? newId(), roomId, weekday, ...draft.dailyBreak }]
+          : [];
+      }),
     ],
   };
 };

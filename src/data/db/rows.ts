@@ -1,6 +1,7 @@
 import { isDayKey } from '@/format/date';
 import { roomPalettes, type RoomColorKey } from '@/theme/tokens';
 
+import { parseAddonPicks } from '../addons';
 import type {
   Appointment,
   AppointmentStatus,
@@ -10,6 +11,8 @@ import type {
   ReminderMark,
   Room,
   Service,
+  ServiceAddon,
+  Weekday,
   WorkingHours,
 } from '../types';
 import { WEEKDAYS } from '../types';
@@ -20,13 +23,21 @@ import { WEEKDAYS } from '../types';
 
 export type RoomRow = { id: string; name: string; color: string; hidden: number };
 export type WorkingHoursRow = { id: string; room_id: string; weekday: number; start: string; end: string };
-export type DailyBreakRow = { id: string; room_id: string; start: string; end: string };
+export type DailyBreakRow = { id: string; room_id: string; weekday: number; start: string; end: string };
 export type ServiceRow = {
   id: string;
   room_id: string;
   name: string;
   duration_min: number;
   price_kop: number;
+  hidden: number;
+};
+export type ServiceAddonRow = {
+  id: string;
+  service_id: string;
+  name: string;
+  duration_min: number | null;
+  price_kop: number | null;
   hidden: number;
 };
 export type PatientRow = { id: string; name: string; phone_e164: string };
@@ -38,6 +49,8 @@ export type AppointmentRow = {
   starts_at: string;
   duration_min: number;
   price_kop: number;
+  /** The picked add-ons as JSON text (`parseAddonPicks`). */
+  addons: string;
   status: string;
   attended: number | null;
   reminder: string | null;
@@ -75,11 +88,19 @@ export const roomOf = (row: RoomRow): Room => {
 };
 export const roomRow = (room: Room): RoomRow => ({ ...room, hidden: room.hidden ? 1 : 0 });
 
-export const workingHoursOf = (row: WorkingHoursRow): WorkingHours => {
-  const weekday = WEEKDAYS.find((item) => item === row.weekday);
-  if (!weekday) throw bad('working_hours', row.id, 'weekday', row.weekday);
-  return { id: row.id, roomId: row.room_id, weekday, start: row.start, end: row.end };
+const weekdayOf = (table: string, id: string, value: number): Weekday => {
+  const weekday = WEEKDAYS.find((item) => item === value);
+  if (!weekday) throw bad(table, id, 'weekday', value);
+  return weekday;
 };
+
+export const workingHoursOf = (row: WorkingHoursRow): WorkingHours => ({
+  id: row.id,
+  roomId: row.room_id,
+  weekday: weekdayOf('working_hours', row.id, row.weekday),
+  start: row.start,
+  end: row.end,
+});
 export const workingHoursRow = (hours: WorkingHours): WorkingHoursRow => ({
   id: hours.id,
   room_id: hours.roomId,
@@ -91,12 +112,14 @@ export const workingHoursRow = (hours: WorkingHours): WorkingHoursRow => ({
 export const dailyBreakOf = (row: DailyBreakRow): DailyBreak => ({
   id: row.id,
   roomId: row.room_id,
+  weekday: weekdayOf('daily_breaks', row.id, row.weekday),
   start: row.start,
   end: row.end,
 });
 export const dailyBreakRow = (item: DailyBreak): DailyBreakRow => ({
   id: item.id,
   room_id: item.roomId,
+  weekday: item.weekday,
   start: item.start,
   end: item.end,
 });
@@ -116,6 +139,23 @@ export const serviceRow = (service: Service): ServiceRow => ({
   duration_min: service.durationMin,
   price_kop: service.priceKop,
   hidden: service.hidden ? 1 : 0,
+});
+
+export const serviceAddonOf = (row: ServiceAddonRow): ServiceAddon => ({
+  id: row.id,
+  serviceId: row.service_id,
+  name: row.name,
+  durationMin: row.duration_min,
+  priceKop: row.price_kop,
+  hidden: flag('service_addons', row.id, 'hidden', row.hidden),
+});
+export const serviceAddonRow = (addon: ServiceAddon): ServiceAddonRow => ({
+  id: addon.id,
+  service_id: addon.serviceId,
+  name: addon.name,
+  duration_min: addon.durationMin,
+  price_kop: addon.priceKop,
+  hidden: addon.hidden ? 1 : 0,
 });
 
 export const patientOf = (row: PatientRow): Patient => ({ id: row.id, name: row.name, phoneE164: row.phone_e164 });
@@ -141,6 +181,7 @@ export const appointmentOf = (row: AppointmentRow): Appointment => {
     startsAt: row.starts_at,
     durationMin: row.duration_min,
     priceKop: row.price_kop,
+    addons: parseAddonPicks(row.addons),
     status,
     attended: row.attended === null ? null : flag('appointments', row.id, 'attended', row.attended),
     reminder,
@@ -155,6 +196,7 @@ export const appointmentRow = (item: Appointment): AppointmentRow => ({
   starts_at: item.startsAt,
   duration_min: item.durationMin,
   price_kop: item.priceKop,
+  addons: JSON.stringify(item.addons),
   status: item.status,
   attended: item.attended === null ? null : item.attended ? 1 : 0,
   reminder: item.reminder,

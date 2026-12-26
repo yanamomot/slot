@@ -97,6 +97,23 @@ describe('applyRetention', () => {
       expect(await ids('rooms')).toEqual(['room']);
     });
 
+    it('deletes the old trace of an add-on, and keeps a service an add-on still points to', async () => {
+      await db.runAsync(
+        `INSERT INTO services (id, room_id, name, duration_min, price_kop, hidden, updated_at, deleted) VALUES
+          ('svc-kept', 'room', 'Тест', 30, 0, 0, ?, 1), ('svc-gone', 'room', 'Тест', 30, 0, 0, ?, 1)`,
+        [FORTY_DAYS_AGO, FORTY_DAYS_AGO],
+      );
+      await db.runAsync(
+        `INSERT INTO service_addons (id, service_id, name, hidden, updated_at, deleted) VALUES
+          ('addon-live', 'svc-kept', 'Наркоз', 0, ?, 0), ('addon-trace', 'svc-gone', 'Біопсія', 0, ?, 1)`,
+        [FORTY_DAYS_AGO, FORTY_DAYS_AGO],
+      );
+
+      await applyRetention(db, NOW);
+      expect(await ids('service_addons')).toEqual(['addon-live']);
+      expect(await ids('services')).toEqual(['svc-kept']);
+    });
+
     it('never deletes a row still queued for the cloud, and queues nothing itself', async () => {
       await visit('old-queued', 'p', PAST_VISIT);
       await patient('person-queued', LONG_AGO);

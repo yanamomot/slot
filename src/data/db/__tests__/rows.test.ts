@@ -14,6 +14,8 @@ import {
   patientRow,
   roomOf,
   roomRow,
+  serviceAddonOf,
+  serviceAddonRow,
   serviceOf,
   serviceRow,
   workingHoursOf,
@@ -37,13 +39,38 @@ describe('table rows', () => {
     expect(closureOf(closureRow(part))).toEqual(part);
   });
 
+  it('maps the weekday of a break, an add-on and the add-ons of a visit both ways', () => {
+    const lunch = { id: 'b', roomId: 'r', weekday: 2, start: '12:00', end: '12:30' } as const;
+    expect(dailyBreakRow(lunch)).toMatchObject({ room_id: 'r', weekday: 2 });
+    expect(dailyBreakOf(dailyBreakRow(lunch))).toEqual(lunch);
+    const sedation = { id: 'a', serviceId: 's', name: 'Наркоз', durationMin: null, priceKop: 120_000, hidden: true };
+    expect(serviceAddonRow(sedation)).toEqual({
+      id: 'a',
+      service_id: 's',
+      name: 'Наркоз',
+      duration_min: null,
+      price_kop: 120_000,
+      hidden: 1,
+    });
+    expect(serviceAddonOf(serviceAddonRow(sedation))).toEqual(sedation);
+    const first = appointments[0];
+    if (!first) throw new Error('The demo has no visits');
+    const visit = { ...first, addons: [{ id: 'a', name: 'Наркоз', minutes: null, priceKop: 120_000 }] };
+    expect(appointmentRow(visit).addons).toBe('[{"id":"a","name":"Наркоз","minutes":null,"priceKop":120000}]');
+    expect(appointmentOf(appointmentRow(visit))).toEqual(visit);
+  });
+
   it('refuses values the app never writes', () => {
+    expect(() => dailyBreakOf({ id: 'b', room_id: 'r', weekday: 0, start: '12:00', end: '13:00' })).toThrow(
+      'Bad weekday 0',
+    );
     expect(() => roomOf({ id: 'r', name: 'X', color: 'yellow', hidden: 0 })).toThrow('Bad color yellow');
     expect(() => roomOf({ id: 'r', name: 'X', color: 'blue', hidden: 2 })).toThrow('Bad hidden 2');
     const first = appointments[0];
     if (!first) throw new Error('The demo has no visits');
     const row = appointmentRow(first);
     expect(() => appointmentOf({ ...row, status: 'lost' })).toThrow('Bad status lost');
+    expect(() => appointmentOf({ ...row, addons: '{}' })).toThrow('Bad add-ons');
     expect(() =>
       closureOf({
         id: 'c',

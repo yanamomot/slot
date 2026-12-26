@@ -14,6 +14,7 @@ const EMPTY: StoredData = {
   workingHours: [],
   dailyBreaks: [],
   closures: [],
+  serviceAddons: [],
   services: [],
   patients: [],
   appointments: [],
@@ -114,7 +115,17 @@ describe('pushOutbox', () => {
       created_at: expect.any(String),
       deleted: false,
     });
-    expect(cloud.stored.get(first.id)).toMatchObject({ attended: first.attended, deleted: false });
+    expect(cloud.stored.get(first.id)).toMatchObject({ attended: first.attended, deleted: false, addons: [] });
+  });
+
+  it('sends the add-ons of a visit as a list', async () => {
+    const addons = [{ id: 'a1', name: 'Біопсія', minutes: 10, priceKop: 50_000 }];
+    await saveChanges(db, demoData, {
+      ...demoData,
+      appointments: demoData.appointments.map((item) => (item.id === first.id ? { ...item, addons } : item)),
+    });
+    await pushOutbox(db, cloud.send);
+    expect(cloud.stored.get(first.id)).toMatchObject({ addons });
   });
 
   it('sends a removal as the row marked deleted', async () => {

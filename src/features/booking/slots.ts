@@ -1,14 +1,7 @@
 import { NEAREST_FREE_SEARCH_DAYS } from '@/config';
 import type { Appointment, ClockTime, Closure, DailyBreak, WorkingHours } from '@/data/types';
 import { appointmentsOfDay } from '@/data/visit';
-import {
-  addDaysToKey,
-  formatTime,
-  isoWeekdayOf,
-  MINUTES_PER_HOUR,
-  momentOf,
-  type DayKey,
-} from '@/format/date';
+import { addDaysToKey, formatTime, isoWeekdayOf, MINUTES_PER_HOUR, momentOf, type DayKey } from '@/format/date';
 
 // Free time of a room (specification, "Правила розкладу"): working hours minus the daily break,
 // the closures and the room's active visits. There is no grid: from the opening and from the end of every busy span,
@@ -52,13 +45,17 @@ export const hoursOf = (data: ScheduleData, roomId: string, day: DayKey): Workin
     ? undefined
     : data.workingHours.find((hours) => hours.roomId === roomId && hours.weekday === isoWeekdayOf(day));
 
-/** The break, the closed time and the active visits of a room on a day, as wall-clock spans. */
+/** The breaks of a room on the weekday of a day. */
+export const breaksOf = (data: Pick<ScheduleData, 'dailyBreaks'>, roomId: string, day: DayKey): DailyBreak[] =>
+  data.dailyBreaks.filter((item) => item.roomId === roomId && item.weekday === isoWeekdayOf(day));
+
+/** The breaks, the closed time and the active visits of a room on a day, as wall-clock spans. */
 export const busyOf = (
   data: ScheduleData,
   roomId: string,
   day: DayKey,
 ): (ClockSpan & { appointment?: Appointment })[] => [
-  ...data.dailyBreaks.filter((item) => item.roomId === roomId).map(({ start, end }) => ({ start, end })),
+  ...breaksOf(data, roomId, day).map(({ start, end }) => ({ start, end })),
   ...closuresOf(data, roomId, day).flatMap((closure) =>
     closure.kind === 'time' ? [{ start: closure.start, end: closure.end }] : [],
   ),

@@ -43,6 +43,7 @@ const visit = (version: number): CloudRecord => ({
   starts_at: '2026-12-15T07:00:00+00:00',
   duration_min: 30,
   price_kop: 120000,
+  addons: [{ id: 'a1', name: 'Біопсія', minutes: 10, priceKop: null }],
   status: 'active',
   attended: true,
   reminder: 'confirmed',
@@ -127,6 +128,7 @@ describe('pullChanges', () => {
       startsAt: '2026-12-15T09:00:00+02:00',
       attended: true,
       reminderAt: '2026-12-14T15:30:00+02:00',
+      addons: [{ id: 'a1', name: 'Біопсія', minutes: 10, priceKop: null }],
     });
     expect(await db.getFirstAsync('SELECT value FROM settings WHERE key = ?', ['retention_months'])).toEqual({
       value: '6',

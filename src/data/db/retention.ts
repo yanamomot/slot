@@ -39,9 +39,13 @@ const RULES: readonly Rule[] = [
       AND (julianday(updated_at) < julianday(?) OR ${OLD_TRACE})`,
     params: ({ cutoff, trace }) => [cutoff, trace],
   },
+  // A visit keeps its add-ons as a copy, so an add-on's trace never waits for visits.
+  { table: 'service_addons', where: OLD_TRACE, params: ({ trace }) => [trace] },
   {
     table: 'services',
-    where: `${OLD_TRACE} AND NOT EXISTS (SELECT 1 FROM appointments a WHERE a.service_id = services.id)`,
+    where: `${OLD_TRACE}
+      AND NOT EXISTS (SELECT 1 FROM appointments a WHERE a.service_id = services.id)
+      AND NOT EXISTS (SELECT 1 FROM service_addons s WHERE s.service_id = services.id)`,
     params: ({ trace }) => [trace],
   },
   {

@@ -14,6 +14,8 @@ import {
   patientRow,
   roomOf,
   roomRow,
+  serviceAddonOf,
+  serviceAddonRow,
   serviceOf,
   serviceRow,
   workingHoursOf,
@@ -23,6 +25,7 @@ import {
   type DailyBreakRow,
   type PatientRow,
   type RoomRow,
+  type ServiceAddonRow,
   type ServiceRow,
   type WorkingHoursRow,
 } from './rows';
@@ -37,17 +40,20 @@ export const EMPTY_DATA: StoredData = {
   dailyBreaks: [],
   closures: [],
   services: [],
+  serviceAddons: [],
   patients: [],
   appointments: [],
 };
 
-export type Table = 'rooms' | 'working_hours' | 'daily_breaks' | 'services' | 'patients' | 'appointments' | 'closures';
+export type Table =
+  'rooms' | 'working_hours' | 'daily_breaks' | 'services' | 'service_addons' | 'patients' | 'appointments' | 'closures';
 
 type RowOf = {
   rooms: RoomRow;
   working_hours: WorkingHoursRow;
   daily_breaks: DailyBreakRow;
   services: ServiceRow;
+  service_addons: ServiceAddonRow;
   patients: PatientRow;
   appointments: AppointmentRow;
   closures: ClosureRow;
@@ -63,6 +69,7 @@ export const TABLES: readonly Table[] = [
   'working_hours',
   'daily_breaks',
   'services',
+  'service_addons',
   'patients',
   'appointments',
   'closures',
@@ -72,8 +79,9 @@ export const TABLES: readonly Table[] = [
 export const COLUMNS = {
   rooms: ['id', 'name', 'color', 'hidden'],
   working_hours: ['id', 'room_id', 'weekday', 'start', 'end'],
-  daily_breaks: ['id', 'room_id', 'start', 'end'],
+  daily_breaks: ['id', 'room_id', 'weekday', 'start', 'end'],
   services: ['id', 'room_id', 'name', 'duration_min', 'price_kop', 'hidden'],
+  service_addons: ['id', 'service_id', 'name', 'duration_min', 'price_kop', 'hidden'],
   patients: ['id', 'name', 'phone_e164'],
   appointments: [
     'id',
@@ -83,6 +91,7 @@ export const COLUMNS = {
     'starts_at',
     'duration_min',
     'price_kop',
+    'addons',
     'status',
     'attended',
     'reminder',
@@ -101,20 +110,23 @@ const readAll = <T extends Table>(db: LocalDb, table: T) =>
   );
 
 export const loadAll = async (db: LocalDb): Promise<StoredData> => {
-  const [rooms, workingHours, dailyBreaks, services, patients, appointments, closures] = await Promise.all([
-    readAll(db, 'rooms'),
-    readAll(db, 'working_hours'),
-    readAll(db, 'daily_breaks'),
-    readAll(db, 'services'),
-    readAll(db, 'patients'),
-    readAll(db, 'appointments'),
-    readAll(db, 'closures'),
-  ]);
+  const [rooms, workingHours, dailyBreaks, services, serviceAddons, patients, appointments, closures] =
+    await Promise.all([
+      readAll(db, 'rooms'),
+      readAll(db, 'working_hours'),
+      readAll(db, 'daily_breaks'),
+      readAll(db, 'services'),
+      readAll(db, 'service_addons'),
+      readAll(db, 'patients'),
+      readAll(db, 'appointments'),
+      readAll(db, 'closures'),
+    ]);
   return {
     rooms: rooms.map(roomOf),
     workingHours: workingHours.map(workingHoursOf),
     dailyBreaks: dailyBreaks.map(dailyBreakOf),
     services: services.map(serviceOf),
+    serviceAddons: serviceAddons.map(serviceAddonOf),
     patients: patients.map(patientOf),
     appointments: appointments.map(appointmentOf),
     closures: closures.map(closureOf),
@@ -202,6 +214,7 @@ export const saveChanges = (db: LocalDb, before: StoredData, after: StoredData) 
     await write('working_hours', (data) => data.workingHours, workingHoursRow);
     await write('daily_breaks', (data) => data.dailyBreaks, dailyBreakRow);
     await write('services', (data) => data.services, serviceRow);
+    await write('service_addons', (data) => data.serviceAddons, serviceAddonRow);
     await write('patients', (data) => data.patients, patientRow);
     await write('appointments', (data) => data.appointments, appointmentRow);
     await write('closures', (data) => data.closures, closureRow);

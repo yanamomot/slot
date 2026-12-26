@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { SYNC_BATCH_ROWS, SYNC_PULL_OVERLAP } from '@/config';
 import { clinicIso } from '@/format/date';
 
+import { ADDON_PICKS } from '../addons';
 import type { LocalDb } from '../db/local';
 import { COLUMNS, queueWrite, TABLES, type Table } from '../db/repository';
 import { isRoomColor } from '../db/rows';
@@ -76,13 +77,29 @@ const SCHEMAS = {
     end: clock,
     ...sync,
   }),
-  daily_breaks: z.object({ id: z.uuid(), room_id: z.uuid(), start: clock, end: clock, ...sync }),
+  daily_breaks: z.object({
+    id: z.uuid(),
+    room_id: z.uuid(),
+    weekday: z.number().int().min(1).max(7),
+    start: clock,
+    end: clock,
+    ...sync,
+  }),
   services: z.object({
     id: z.uuid(),
     room_id: z.uuid(),
     name: z.string().min(1),
     duration_min: minutes,
     price_kop: kopecks,
+    hidden: flag,
+    ...sync,
+  }),
+  service_addons: z.object({
+    id: z.uuid(),
+    service_id: z.uuid(),
+    name: z.string().min(1),
+    duration_min: minutes.nullable(),
+    price_kop: kopecks.nullable(),
     hidden: flag,
     ...sync,
   }),
@@ -100,6 +117,7 @@ const SCHEMAS = {
     starts_at: moment,
     duration_min: minutes,
     price_kop: kopecks,
+    addons: ADDON_PICKS.transform((picks) => JSON.stringify(picks)),
     status: z.enum(['active', 'cancelled']),
     attended: flag.nullable(),
     reminder: z.enum(['confirmed', 'no_answer']).nullable(),

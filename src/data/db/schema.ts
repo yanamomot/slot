@@ -105,4 +105,29 @@ const THIRD = `
 ALTER TABLE outbox ADD COLUMN rejected TEXT;
 `;
 
-export const MIGRATIONS: readonly string[] = [FIRST, SECOND, THIRD];
+// Breaks by weekday, and the add-ons of the procedures (docs: the add-ons design). The cloud turned
+// each old break into one per working weekday, so the phone drops its own breaks, with what it had
+// queued for them, and reads the cloud from the start again; a phone not yet synced has nothing to read.
+const FOURTH = `
+DELETE FROM outbox WHERE table_name = 'daily_breaks';
+DROP TABLE daily_breaks;
+CREATE TABLE daily_breaks (
+  id TEXT PRIMARY KEY NOT NULL,
+  room_id TEXT NOT NULL,
+  weekday INTEGER NOT NULL CHECK (weekday BETWEEN 1 AND 7),
+  "start" TEXT NOT NULL,
+  "end" TEXT NOT NULL,${SYNC}
+);
+UPDATE sync_state SET value = '0' WHERE key = 'last_version';
+CREATE TABLE service_addons (
+  id TEXT PRIMARY KEY NOT NULL,
+  service_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  duration_min INTEGER CHECK (duration_min > 0),
+  price_kop INTEGER CHECK (price_kop >= 0),
+  hidden INTEGER NOT NULL CHECK (hidden IN (0, 1)),${SYNC}
+);
+ALTER TABLE appointments ADD COLUMN addons TEXT NOT NULL DEFAULT '[]';
+`;
+
+export const MIGRATIONS: readonly string[] = [FIRST, SECOND, THIRD, FOURTH];

@@ -27,9 +27,11 @@ export type WorkingHours = {
   end: ClockTime;
 };
 
+/** A break of one room on one weekday; a weekday may have any number of them. */
 export type DailyBreak = {
   id: string;
   roomId: string;
+  weekday: Weekday;
   start: ClockTime;
   end: ClockTime;
 };
@@ -46,6 +48,26 @@ export type Service = {
   durationMin: number;
   priceKop: number;
   hidden: boolean;
+};
+
+/** An extra a procedure may come with (biopsy, sedation): its minutes and price are added to the
+ * procedure's, and either may be absent. */
+export type ServiceAddon = {
+  id: string;
+  serviceId: string;
+  name: string;
+  durationMin: number | null;
+  priceKop: number | null;
+  hidden: boolean;
+};
+
+/** An add-on as a visit keeps it, copied when picked: a later change of the catalogue leaves the visit
+ * as it was booked. */
+export type AddonPick = {
+  id: string;
+  name: string;
+  minutes: number | null;
+  priceKop: number | null;
 };
 
 export type Patient = {
@@ -66,8 +88,12 @@ export type Appointment = {
   roomId: string;
   /** ISO 8601 with the Europe/Kyiv offset. */
   startsAt: string;
+  /** The total: the procedure's own minutes and those of its add-ons. */
   durationMin: number;
+  /** The total: the procedure's own price and those of its add-ons. */
   priceKop: number;
+  /** In the order picked. */
+  addons: readonly AddonPick[];
   status: AppointmentStatus;
   /** null until marked as came or did not come. */
   attended: boolean | null;
@@ -81,6 +107,7 @@ export type Appointment = {
 export type ClinicState = {
   rooms: readonly Room[];
   services: readonly Service[];
+  serviceAddons: readonly ServiceAddon[];
   workingHours: readonly WorkingHours[];
   dailyBreaks: readonly DailyBreak[];
   closures: readonly Closure[];

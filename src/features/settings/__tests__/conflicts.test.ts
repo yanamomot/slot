@@ -18,6 +18,7 @@ const visit = (id: string, startsAt: string, extra: Partial<Appointment> = {}): 
   startsAt,
   durationMin: 30,
   priceKop: 180_000,
+  addons: [],
   status: 'active',
   attended: null,
   reminder: null,
@@ -28,6 +29,7 @@ const visit = (id: string, startsAt: string, extra: Partial<Appointment> = {}): 
 const state = (appointments: Appointment[], hours: readonly WorkingHours[] = workingHours): ClinicState => ({
   rooms,
   services,
+  serviceAddons: [],
   workingHours: hours,
   dailyBreaks: [],
   closures: [],
@@ -37,6 +39,12 @@ const state = (appointments: Appointment[], hours: readonly WorkingHours[] = wor
 const ids = (list: readonly Appointment[]) => list.map(({ id }) => id);
 
 describe('conflictsOf (rows 9–11)', () => {
+  it('finds a visit a new break covers on its weekday only', () => {
+    const visits = [visit('tue', '2026-12-22T10:00:00+02:00'), visit('wed', `${WEDNESDAY}T10:00:00+02:00`)];
+    const lunch = { id: 'b', roomId: demoId('room-endo'), weekday: 2, start: '10:00', end: '10:30' } as const;
+    expect(ids(conflictsOf(state(visits), { ...state(visits), dailyBreaks: [lunch] }, NOW))).toEqual(['tue']);
+  });
+
   it('finds the visits that shorter hours leave outside, and only those', () => {
     const visits = [visit('early', `${WEDNESDAY}T09:00:00+02:00`), visit('late', `${WEDNESDAY}T12:30:00+02:00`)];
     const shorter = workingHours.map((item) => (item.id === demoId('wh-endo-3') ? { ...item, end: '12:00' } : item));
