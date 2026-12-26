@@ -2,17 +2,8 @@ import Storage from 'expo-sqlite/kv-store';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 
-import {
-  font,
-  minHitArea,
-  palettes,
-  radius,
-  roomPalettes,
-  shadow,
-  size,
-  space,
-  type ColorScheme,
-} from './tokens';
+import { font, minHitArea, palettes, radius, roomPalettes, shadow, size, space, type ColorScheme } from './tokens';
+import { overlays } from './overlays';
 
 /** What the user picked in Account: light (the default), dark, or follow the phone. */
 export type ThemePreference = ColorScheme | 'system';
@@ -21,6 +12,7 @@ const buildTheme = (scheme: ColorScheme) => ({
   scheme,
   colors: palettes[scheme],
   roomColors: roomPalettes[scheme],
+  overlays: overlays[scheme],
   font,
   space,
   radius,
@@ -82,8 +74,7 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
     }
   };
   const systemScheme = useColorScheme();
-  const scheme: ColorScheme =
-    preference === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : preference;
+  const scheme: ColorScheme = preference === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : preference;
 
   return (
     <ThemeContext.Provider value={{ theme: themes[scheme], preference, setPreference }}>

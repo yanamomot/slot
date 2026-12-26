@@ -23,7 +23,7 @@ themes — `src/theme/__tests__/contrast.test.ts` checks them.
 | warning, "did not answer" | `warningSoft`, `warningBorder`, `warningText` | |
 | success ("on the line") | `success`, `successSoft`, `successHalo` | `success` on `successSoft` only for icons; `successHalo` is the ring round the dot, decorative |
 | sheet backdrop | `scrim` | |
-| a finger on a control | `pressed` | laid over it by `Tappable`; darker in light, lighter in dark |
+| a finger on a control | `overlays.pressed` | laid over it by `Tappable`; darker in light, lighter in dark. In `src/theme/overlays.ts`, not `tokens.ts`: `app.config.ts` imports `tokens.ts`, so any change there needs a new APK |
 
 Room colours are data: `roomColors[key]` gives `dot`, `chipBg`, `chipText`
 for the six keys, the only room colours: there is no "Інший колір…" (decided 24.12).
