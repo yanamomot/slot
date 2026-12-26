@@ -71,6 +71,9 @@ const ServicesScreen = () => {
                     <ServiceRow
                       service={service}
                       color={room.color}
+                      addonCount={
+                        data.clinic.serviceAddons.filter((item) => item.serviceId === service.id && !item.hidden).length
+                      }
                       onPress={() => router.push({ pathname: '/clinic/service/[id]', params: { id: service.id } })}
                     />
                   </View>

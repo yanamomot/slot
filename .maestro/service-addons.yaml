@@ -1,0 +1,29 @@
+appId: com.yanamomot.slot
+---
+# A procedure's add-ons are saved with it and counted on its row (9.1–9.3).
+- runFlow: common/launch.yaml
+- tapOn: 'Налаштування'
+- tapOn: 'Послуги й кабінети.*'
+- tapOn: 'Змінити: Гастроскопія'
+- scrollUntilVisible:
+    element: 'Додати доповнення'
+    direction: DOWN
+- tapOn: 'Додати доповнення'
+- inputText: 'Біопсія'
+- scrollUntilVisible:
+    element: 'Доповнення 1: хвилини'
+    direction: DOWN
+- tapOn: 'Доповнення 1: хвилини'
+- inputText: '10'
+- scrollUntilVisible:
+    element: 'Доповнення 1: ціна'
+    direction: DOWN
+- tapOn: 'Доповнення 1: ціна'
+- inputText: '400'
+- hideKeyboard
+- tapOn: 'Зберегти послугу'
+- assertVisible: '.*1 доповнення.*'
+- tapOn: 'Змінити: Гастроскопія'
+- scrollUntilVisible:
+    element: 'Біопсія'
+    direction: DOWN

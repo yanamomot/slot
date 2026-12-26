@@ -4,7 +4,8 @@ Default for new code: **TextField** for any typed value, **SearchField** for
 a search box, **RadioOption** for
 one answer of a short list, **CheckOption** for answers picked together, **Wheel** for a value picked from a fixed list
 (hours, minutes). UI kit: `/dev/ui-kit`, sections "TextField", "SearchField",
-"RadioOption", "CheckOption", "Wheel", "DayBreaks, CopyDaySheet".
+"RadioOption", "CheckOption", "Wheel", "DayBreaks, CopyDaySheet",
+"ServiceAddons, ServiceRow".
 
 ## Use
 
@@ -23,7 +24,7 @@ one answer of a short list, **CheckOption** for answers picked together, **Wheel
 
 | Block | Path | API that matters | Role |
 | ----- | ---- | ---------------- | ---- |
-| TextField | `src/ui/TextField.tsx` | `label`, `phone` (big digits, keypad), `numeric` (digits keypad: a price), `capitalize` (`words` · `sentences`), `prefilled` (grey until focus), `note` (teal), `error` (red, replaces the note) | every typed value |
+| TextField | `src/ui/TextField.tsx` | `label`, `accessibilityLabel` (when the label repeats another field's), `phone` (big digits, keypad), `numeric` (digits keypad: a price), `capitalize` (`words` · `sentences`), `prefilled` (grey until focus), `note` (teal), `error` (red, replaces the note) | every typed value |
 | SearchField | `src/ui/SearchField.tsx` | `value`, `onChangeText`, `placeholder`, `accessibilityLabel`, `autoFocus`; "×" clears and keeps the keyboard | the search box (8.1) |
 | RadioOption | `src/ui/RadioOption.tsx` | `label`, `hint`, `selected`, `onPress` | one answer; the options go in a `radiogroup` |
 | CheckOption | `src/ui/CheckOption.tsx` | `label`, `hint`, `checked`, `onPress`, `disabled` (muted, no tap), `accessibilityLabel` (full name for a short label) | several answers at once: what and where to copy a day (10.2); in a `Grid` for short labels |
@@ -33,6 +34,7 @@ one answer of a short list, **CheckOption** for answers picked together, **Wheel
 | TimeBox | `src/features/settings/TimeBox.tsx` | `time`, `accessibilityLabel` ("Пн з: 08:00"), `invalid`, `onPress` | a time in settings that opens a TimeSheet (10.2, 11.1) |
 | DayBreaks | `src/features/settings/DayBreaks.tsx` | `dayName`, `breaks`, `faults` (per break), `onEdit`, `onRemove` | the breaks of one day on "Години роботи"; nothing for none |
 | CopyDaySheet | `src/features/settings/CopyDaySheet.tsx` | `visible`, `draft`, `from`, `onCopy(to, what)`, `onClose` | copy one day's hours and/or breaks to other days (10.2) |
+| ServiceAddons | `src/features/settings/ServiceAddons.tsx` | `addons` (drafts), `onChange(index, draft)`, `onAdd`, `onRemove` | a procedure's add-ons on its settings screen: a card each with name, minutes, price, "Прибрати"; "+ Доповнення" |
 | TimeSheet | `src/features/settings/TimeSheet.tsx` | `visible`, `title`, `value`, `onChange`, `onClose`, `extra` | ClockWheels in a BottomSheet with "Готово" |
 
 ## Usage rules

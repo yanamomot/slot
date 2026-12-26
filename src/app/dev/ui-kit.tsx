@@ -47,7 +47,10 @@ import { Wheel } from '@/ui/Wheel';
 import { demoId } from '@/data/demoIds';
 import { CopyDaySheet } from '@/features/settings/CopyDaySheet';
 import { DayBreaks } from '@/features/settings/DayBreaks';
+import type { AddonDraft } from '@/features/settings/addonDraft';
 import type { RoomDraft } from '@/features/settings/room';
+import { ServiceAddons } from '@/features/settings/ServiceAddons';
+import { ServiceRow } from '@/features/settings/ServiceRow';
 
 // Development-only UI kit: tokens and every shared block in all its variants, in both themes.
 // Opened from Settings in a dev build; a release build redirects to the day screen.
@@ -126,6 +129,20 @@ const KIT_ROOM: RoomDraft = {
   breaks: { 1: KIT_BREAKS },
 };
 
+// The second one has a price but no name: it shows the error.
+const KIT_ADDONS: readonly AddonDraft[] = [
+  { id: 'kit-biopsy', name: 'Біопсія', minutes: '10', price: '400' },
+  { id: 'kit-noname', name: '', minutes: '', price: '900' },
+];
+const KIT_SERVICE = {
+  id: 'kit-service',
+  roomId: 'kit-room',
+  name: LONG_SERVICE,
+  durationMin: 30,
+  priceKop: 180_000,
+  hidden: false,
+};
+
 const Section = ({ title, children }: { title: string; children: ReactNode }) => {
   const { space } = useTheme();
   return (
@@ -144,6 +161,7 @@ const UiKitScreen = () => {
   const { sendReport } = useSync();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [copyOpen, setCopyOpen] = useState(false);
+  const [kitAddons, setKitAddons] = useState<readonly AddonDraft[]>(KIT_ADDONS);
   const [kitChecks, setKitChecks] = useState({ hours: true, breaks: false });
   const [filter, setFilter] = useState('Усі');
   const [name, setName] = useState('');
@@ -513,6 +531,19 @@ const UiKitScreen = () => {
         </Card>
         <Button label="Відкрити CopyDaySheet" variant="outline" onPress={() => setCopyOpen(true)} />
         <CopyDaySheet visible={copyOpen} draft={KIT_ROOM} from={1} onCopy={noop} onClose={() => setCopyOpen(false)} />
+      </Section>
+      <Section title="ServiceAddons, ServiceRow">
+        <ServiceAddons
+          addons={kitAddons}
+          addedId={null}
+          onChange={(index, next) => setKitAddons(kitAddons.map((item, at) => (at === index ? next : item)))}
+          onAdd={() =>
+            setKitAddons([...kitAddons, { id: `kit-${kitAddons.length}`, name: '', minutes: '', price: '' }])
+          }
+          onRemove={(index) => setKitAddons(kitAddons.filter((_, at) => at !== index))}
+        />
+        <ServiceRow service={KIT_SERVICE} color="purple" addonCount={2} onPress={noop} />
+        <ServiceRow service={{ ...KIT_SERVICE, hidden: true }} color="purple" addonCount={5} onPress={noop} />
       </Section>
 
       <Section title="Wheel">

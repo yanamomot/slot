@@ -9,7 +9,9 @@ import { useData } from '@/data/store';
 import type { ClinicState, Service } from '@/data/types';
 import { useChange } from '@/features/settings/change';
 import { comingVisits, conflictsOf } from '@/features/settings/conflicts';
-import { withLengthForBooked, withService } from '@/features/settings/service';
+import { addonDraftsOf, addonNameMissing, addonsOfDrafts, type AddonDraft } from '@/features/settings/addonDraft';
+import { withAddons, withLengthForBooked, withService } from '@/features/settings/service';
+import { ServiceAddons } from '@/features/settings/ServiceAddons';
 import { formatDuration, MINUTES_PER_HOUR } from '@/format/date';
 import { KOPECKS_PER_HRYVNIA } from '@/format/money';
 import { countAppointments, pluralUk } from '@/format/plural';
@@ -45,17 +47,22 @@ const ServiceEdit = () => {
   const [minutes, setMinutes] = useState(existing?.durationMin ?? NEW_SERVICE_DURATION_MIN);
   const [price, setPrice] = useState(existing ? String(existing.priceKop / KOPECKS_PER_HRYVNIA) : '');
   const [sheet, setSheet] = useState<'duration' | 'hide' | null>(null);
+  // A new procedure gets its id once: its add-ons point to it.
+  const [serviceId] = useState(() => existing?.id ?? data.newId());
+  const [addons, setAddons] = useState<AddonDraft[]>(() => addonDraftsOf(data.clinic.serviceAddons, serviceId));
+  const [addedId, setAddedId] = useState<string | null>(null);
 
   const hours = Math.floor(minutes / MINUTES_PER_HOUR);
   const rest = minutes % MINUTES_PER_HOUR;
-  const ready = roomId !== null && name.trim() !== '' && minutes > 0 && /^\d+$/.test(price);
+  const ready =
+    roomId !== null && name.trim() !== '' && minutes > 0 && /^\d+$/.test(price) && !addons.some(addonNameMissing);
   const rooms = data.rooms.filter((item) => !item.hidden || item.id === roomId);
   const coming = existing ? comingVisits(data, data.now, ({ serviceId }) => serviceId === existing.id) : [];
 
   const edited = (): Service => {
     if (roomId === null) throw new Error('Save is enabled only with a room');
     return {
-      id: existing?.id ?? data.newId(),
+      id: serviceId,
       roomId,
       name: name.trim(),
       durationMin: minutes,
@@ -63,9 +70,16 @@ const ServiceEdit = () => {
       hidden: existing?.hidden ?? false,
     };
   };
+  /** The procedure as typed, with its add-ons. */
+  const asTyped = (): ClinicState =>
+    withAddons(withService(data.clinic, edited()), serviceId, addonsOfDrafts(addons, serviceId));
   /** The change for the booked visits too: each of them takes the new length. */
   const forBooked = (): ClinicState =>
-    withLengthForBooked(data.clinic, edited(), new Set(coming.map(({ id: visitId }) => visitId)));
+    withAddons(
+      withLengthForBooked(data.clinic, edited(), new Set(coming.map(({ id: visitId }) => visitId))),
+      serviceId,
+      addonsOfDrafts(addons, serviceId),
+    );
   const overlapping = sheet === 'duration' ? conflictsOf(data.clinic, forBooked(), data.now) : [];
 
   /** Leaves the screen only once the change is saved; otherwise «Не вдалося зберегти на телефоні» shows over it. */
@@ -77,7 +91,7 @@ const ServiceEdit = () => {
       setSheet('duration');
       return;
     }
-    await saveAndClose(withService(data.clinic, edited()));
+    await saveAndClose(asTyped());
   };
   const saveForBooked = async () => {
     setSheet(null);
@@ -169,6 +183,17 @@ const ServiceEdit = () => {
           onChangeText={(text) => setPrice(onlyDigits(text))}
           numeric
         />
+        <ServiceAddons
+          addons={addons}
+          addedId={addedId}
+          onChange={(index, next) => setAddons(addons.map((item, at) => (at === index ? next : item)))}
+          onAdd={() => {
+            const added = data.newId();
+            setAddons([...addons, { id: added, name: '', minutes: '', price: '' }]);
+            setAddedId(added);
+          }}
+          onRemove={(index) => setAddons(addons.filter((_, at) => at !== index))}
+        />
         {existing && (
           <View style={{ gap: space.xs }}>
             {existing.hidden ? (
@@ -211,7 +236,7 @@ const ServiceEdit = () => {
             size="large"
             onPress={async () => {
               setSheet(null);
-              await saveAndClose(withService(data.clinic, edited()));
+              await saveAndClose(asTyped());
             }}
           />
           <Button

@@ -7,6 +7,8 @@ import { Text } from './Text';
 
 export type TextFieldProps = {
   label: string;
+  /** What TalkBack reads when the label alone repeats another field's ("Доповнення 1: назва"). */
+  accessibilityLabel?: string;
   value: string;
   onChangeText: (text: string) => void;
   placeholder?: string;
@@ -30,6 +32,7 @@ export type TextFieldProps = {
 /** A labelled input: the name and the phone of a patient, and every other typed value. */
 export const TextField = ({
   label,
+  accessibilityLabel,
   value,
   onChangeText,
   placeholder,
@@ -55,7 +58,7 @@ export const TextField = ({
       </Text>
       <TextInput
         ref={ref}
-        accessibilityLabel={label}
+        accessibilityLabel={accessibilityLabel ?? label}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}

@@ -24,6 +24,10 @@ export const countPeople = (count: number): string =>
 export const countProcedures = (count: number): string =>
   `${count} ${pluralUk(count, ['процедура', 'процедури', 'процедур'])}`;
 
+/** "2 доповнення", "5 доповнень", as in a procedure's row in settings (9.1). */
+export const countAddons = (count: number): string =>
+  `${count} ${pluralUk(count, ['доповнення', 'доповнення', 'доповнень'])}`;
+
 /** "2 пацієнти", as in "Знайдено 2 пацієнти" (8.1). */
 export const countPatients = (count: number): string =>
   `${count} ${pluralUk(count, ['пацієнта', 'пацієнти', 'пацієнтів'])}`;

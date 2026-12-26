@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import type { Service } from '@/data/types';
 import { formatDuration } from '@/format/date';
 import { formatPrice } from '@/format/money';
+import { countAddons } from '@/format/plural';
 import { joinWithDots } from '@/format/text';
 import { useTheme } from '@/theme/theme';
 import type { RoomColorKey } from '@/theme/tokens';
@@ -11,13 +12,19 @@ import { Text } from '@/ui/Text';
 export type ServiceRowProps = {
   service: Service;
   color: RoomColorKey;
+  /** How many add-ons it offers; shown when there are any. */
+  addonCount: number;
   onPress: () => void;
 };
 
-/** A procedure in the settings list (9.1): its room colour, length and price; opens its editor. */
-export const ServiceRow = ({ service, color, onPress }: ServiceRowProps) => {
+/** A procedure in the settings list (9.1): its room colour, length, price and add-ons; opens its editor. */
+export const ServiceRow = ({ service, color, addonCount, onPress }: ServiceRowProps) => {
   const { colors, roomColors, radius, size, space } = useTheme();
-  const detail = joinWithDots(formatDuration(service.durationMin), formatPrice(service.priceKop));
+  const detail = joinWithDots(
+    formatDuration(service.durationMin),
+    formatPrice(service.priceKop),
+    ...(addonCount > 0 ? [countAddons(addonCount)] : []),
+  );
   return (
     <Pressable
       accessibilityRole="button"
