@@ -24,3 +24,12 @@
 ## Conflicts
 
 - `conflictsOf` (`src/features/settings/conflicts.ts`) compares the clinic before and after; it must see breaks per weekday. Visits that a new or longer break now covers go through the existing "перенесення конфліктів" flow (10.5): a new nearest time, or cancelled.
+
+## Copy a day to other days (Yana, 26.12)
+
+- Each working day on "Години роботи" has a copy action (label to be approved). It opens a sheet: the other weekdays as ticks, and what to copy as two ticks, hours and breaks (with their count), both on by default.
+- Every break of the day is copied: two breaks give two breaks on each picked day.
+- A picked day is replaced, not merged: its old hours and/or breaks go, the copied ones take their place.
+- Copying only breaks to a day off: the day stays off and gets none (breaks need hours); such days are shown disabled in the sheet.
+- A day where a copied break no longer fits its hours is marked invalid, and save is blocked, as for invalid hours.
+- Nothing is saved until the room screen saves; conflicts with booked visits go through the usual flow (10.5).

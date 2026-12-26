@@ -16,7 +16,7 @@
 
 ## Texts for Yana to approve
 
-"+ Перерва"; the hours summary with breaks; "+ Доповнення"; the add-on form (title, field names, remove, the hint that minutes and price may stay empty); how a procedure with add-ons reads on cards; the visit action to change add-ons; the message when the new length does not fit; any invalid-break message.
+"+ Перерва"; the copy action and its sheet (title, ticks, button); the hours summary with breaks; "+ Доповнення"; the add-on form (title, field names, remove, the hint that minutes and price may stay empty); how a procedure with add-ons reads on cards; the visit action to change add-ons; the message when the new length does not fit; any invalid-break message.
 
 ## Left to the builder
 

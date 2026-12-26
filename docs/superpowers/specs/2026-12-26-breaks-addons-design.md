@@ -8,7 +8,7 @@ The clinic's real schedule does not fit the current model, and the administrator
 
 ## Goals
 
-- Each room has any number of breaks on each weekday, repeated every week.
+- Each room has any number of breaks on each weekday, repeated every week; a filled day can be copied to other days.
 - Each service has any number of add-ons. An add-on has a name and, optionally, extra minutes and an extra price.
 - When booking, any add-ons of each picked procedure can be ticked; the free-time search uses the total length.
 - Add-ons of an existing visit can be changed later.
