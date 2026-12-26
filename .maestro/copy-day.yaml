@@ -1,0 +1,26 @@
+# Adds a second break on Monday for "УЗІ" and copies Monday, hours and breaks, to its day off on Saturday:
+# the room now works Monday to Saturday with the same two breaks (10.2).
+appId: com.yanamomot.slot
+tags: [settings]
+---
+- runFlow: common/launch.yaml
+- tapOn: 'Налаштування'
+- tapOn: 'Послуги й кабінети.*'
+- tapOn: 'Змінити кабінет: УЗІ'
+- tapOn: 'Змінити'
+- tapOn: 'Пн: додати перерву'
+- assertVisible: 'Пн перерва з: 13:30'
+- tapOn: 'Пн: копіювати на інші дні'
+- tapOn: 'Субота'
+- tapOn:
+    text: 'Копіювати'
+    index: 0
+    below: 'Субота'
+- tapOn: 'Зберегти години'
+- assertVisible: 'Пн–Сб 09:00–16:00'
+- assertVisible: '.*Пн, Сб 12:30–13:30 і 13:30–14:00.*'
+- tapOn: 'Зберегти'
+# No visit falls into the new break or onto Saturday, so the question has nothing to move.
+- tapOn: 'Так, змінити'
+- assertVisible: 'Послуги й кабінети'
+- assertVisible: 'Пн–Сб 09:00–16:00'

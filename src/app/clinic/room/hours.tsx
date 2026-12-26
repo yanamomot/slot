@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { Check } from 'lucide-react-native';
+import { Check, Copy, Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
@@ -7,10 +7,12 @@ import { useData } from '@/data/store';
 import type { Weekday } from '@/data/types';
 import { WEEKDAYS } from '@/data/types';
 import { WEEKDAY_SHORT } from '@/features/settings/hoursText';
+import { CopyDaySheet } from '@/features/settings/CopyDaySheet';
 import { DayBreaks } from '@/features/settings/DayBreaks';
 import {
   addBreak,
   breakFaults,
+  copyDay,
   hoursValid,
   initialRoomDraft,
   openDay,
@@ -28,6 +30,7 @@ import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
+import { ButtonRow } from '@/ui/ButtonRow';
 import { Card } from '@/ui/Card';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
@@ -48,6 +51,9 @@ const RoomHours = () => {
   const [editing, setEditing] = useState<Editing | null>(null);
   // The sheet stays mounted after it closes, so it can fade out; editing keeps what it showed.
   const [sheetOpen, setSheetOpen] = useState(false);
+  // The same for the copy of a day: the day stays while the sheet fades out.
+  const [copyFrom, setCopyFrom] = useState<Weekday | null>(null);
+  const [copyOpen, setCopyOpen] = useState(false);
   const edit = (next: Editing) => {
     setEditing(next);
     setSheetOpen(true);
@@ -112,14 +118,36 @@ const RoomHours = () => {
                 )}
               </View>
               {hours && (
-                <DayBreaks
-                  dayName={WEEKDAY_SHORT[day]}
-                  breaks={draft.breaks[day] ?? []}
-                  faults={breakFaults(draft, day)}
-                  onEdit={(index, edge) => edit({ day, edge, breakIndex: index })}
-                  onRemove={(index) => setDraft(removeBreak(draft, day, index))}
-                  onAdd={added === draft ? undefined : () => setDraft(added)}
-                />
+                <>
+                  <DayBreaks
+                    dayName={WEEKDAY_SHORT[day]}
+                    breaks={draft.breaks[day] ?? []}
+                    faults={breakFaults(draft, day)}
+                    onEdit={(index, edge) => edit({ day, edge, breakIndex: index })}
+                    onRemove={(index) => setDraft(removeBreak(draft, day, index))}
+                  />
+                  <ButtonRow>
+                    {added !== draft && (
+                      <Button
+                        label="Перерва"
+                        icon={Plus}
+                        variant="dashed"
+                        accessibilityLabel={`${WEEKDAY_SHORT[day]}: додати перерву`}
+                        onPress={() => setDraft(added)}
+                      />
+                    )}
+                    <Button
+                      label="Копіювати"
+                      icon={Copy}
+                      variant="secondary"
+                      accessibilityLabel={`${WEEKDAY_SHORT[day]}: копіювати на інші дні`}
+                      onPress={() => {
+                        setCopyFrom(day);
+                        setCopyOpen(true);
+                      }}
+                    />
+                  </ButtonRow>
+                </>
               )}
             </Card>
           );
@@ -137,6 +165,16 @@ const RoomHours = () => {
           }}
         />
       </BottomBar>
+
+      {copyFrom !== null && (
+        <CopyDaySheet
+          visible={copyOpen}
+          draft={draft}
+          from={copyFrom}
+          onCopy={(to, what) => setDraft(copyDay(draft, copyFrom, to, what))}
+          onClose={() => setCopyOpen(false)}
+        />
+      )}
 
       {editing && edited && (
         <TimeSheet

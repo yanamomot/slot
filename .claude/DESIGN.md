@@ -31,7 +31,7 @@ there is something to record.
 | name with an action | `NameRow` | [design/ui/name-row.md](design/ui/name-row.md) |
 | sheet, header, progress | `BottomSheet`, `SheetBox`, `ScreenHeader`, `ProgressBar`, `StepProgress` | [design/ui/sheet.md](design/ui/sheet.md) |
 | row with an icon | `NavRow`, `IconCircle` | [design/ui/row.md](design/ui/row.md) |
-| field, choice, wheel | `TextField`, `RadioOption`, `Wheel`, `WheelCard`, `ClockWheels`, `TimeBox` | [design/ui/field.md](design/ui/field.md) |
+| field, choice, wheel | `TextField`, `RadioOption`, `CheckOption`, `Wheel`, `WheelCard`, `ClockWheels`, `TimeBox` | [design/ui/field.md](design/ui/field.md) |
 | notice at the top of a step | `Banner` | [design/ui/banner.md](design/ui/banner.md) |
 | day picker | `WeekStrip`, `MonthCalendar`, `DayPickerScreen` | [design/ui/day-picker.md](design/ui/day-picker.md) |
 | grid of choices | `Grid`, `ServicePicker`, `FreeTimes` | [design/ui/grid.md](design/ui/grid.md) |

@@ -97,6 +97,8 @@ describe('breaks of each day', () => {
   it('adds a break at the usual time, or in the first gap that fits, and refuses a full day', () => {
     expect(addBreak({ ...week, breaks: {} }, 1).breaks[1]).toEqual([LUNCH]);
     expect(addBreak(week, 1).breaks[1]).toEqual([TEA, LUNCH, { start: '12:30', end: '13:00' }]);
+    const onlyTea = { ...week, breaks: { 1: [TEA] } };
+    expect(addBreak(onlyTea, 1).breaks[1]).toEqual([TEA, { start: '10:15', end: '10:45' }]);
     const tuesday = addBreak(week, 2);
     expect(tuesday.breaks[2]).toEqual([{ start: '08:00', end: '08:30' }]);
     const full = { ...week, hours: { 3: { start: '12:00', end: '12:30' } }, breaks: { 3: [LUNCH] } };

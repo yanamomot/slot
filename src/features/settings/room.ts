@@ -127,8 +127,9 @@ export const openDay = (draft: RoomDraft, day: Weekday): RoomDraft => {
 
 const BREAK_MINUTES = minutesOf(NEW_ROOM_BREAK.end) - minutesOf(NEW_ROOM_BREAK.start);
 
-/** A new break of the usual length: at the usual time if it is free, else right after the last break,
- * else in the first gap of the day. A day with no room for one is left as it is. */
+/** A new break of the usual length: the first one of a day at the usual time, a next one right after
+ * the last break, so it shows at the end of the list; else in the first gap of the day. A day with no
+ * room for one is left as it is. */
 export const addBreak = (draft: RoomDraft, day: Weekday): RoomDraft => {
   const hours = draft.hours[day];
   if (!hours) return draft;
@@ -145,7 +146,7 @@ export const addBreak = (draft: RoomDraft, day: Weekday): RoomDraft => {
   };
   const last = breaks.at(-1);
   const gaps = [hours.start, ...breaks.map((item) => item.end)].sort();
-  const start = [NEW_ROOM_BREAK.start, ...(last ? [last.end] : []), ...gaps].find(fits);
+  const start = [...(last ? [last.end] : [NEW_ROOM_BREAK.start]), ...gaps].find(fits);
   return start === undefined
     ? draft
     : withDay(draft, day, hours, [...breaks, { start, end: addMinutesToClock(start, BREAK_MINUTES) }].sort(byStart));

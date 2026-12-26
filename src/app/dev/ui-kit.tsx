@@ -34,6 +34,7 @@ import { NameRow } from '@/ui/NameRow';
 import { NavRow } from '@/ui/NavRow';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { RadioOption } from '@/ui/RadioOption';
+import { CheckOption } from '@/ui/CheckOption';
 import { RoomChip } from '@/ui/RoomChip';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { SheetBox } from '@/ui/SheetBox';
@@ -44,6 +45,9 @@ import { TextField } from '@/ui/TextField';
 import { UndoToast } from '@/ui/UndoToast';
 import { Wheel } from '@/ui/Wheel';
 import { demoId } from '@/data/demoIds';
+import { CopyDaySheet } from '@/features/settings/CopyDaySheet';
+import { DayBreaks } from '@/features/settings/DayBreaks';
+import type { RoomDraft } from '@/features/settings/room';
 
 // Development-only UI kit: tokens and every shared block in all its variants, in both themes.
 // Opened from Settings in a dev build; a release build redirects to the day screen.
@@ -111,6 +115,17 @@ const LONG_SERVICE = 'УЗІ черевної порожнини та заоче
 const WHEEL_HOURS = ['08', '09', '10', '11', '12', '13', '14', '15', '16'];
 const KIT_TIMES = ['08:30', '09:15', '10:00', '12:45'] as const;
 
+const KIT_BREAKS = [
+  { start: '10:00', end: '10:15' },
+  { start: '12:30', end: '13:30' },
+];
+const KIT_ROOM: RoomDraft = {
+  name: 'УЗІ',
+  color: 'purple',
+  hours: { 1: { start: '09:00', end: '16:00' }, 2: { start: '09:00', end: '16:00' } },
+  breaks: { 1: KIT_BREAKS },
+};
+
 const Section = ({ title, children }: { title: string; children: ReactNode }) => {
   const { space } = useTheme();
   return (
@@ -128,6 +143,8 @@ const UiKitScreen = () => {
   // The report buttons open the real share sheet, so it can be checked without a broken sync.
   const { sendReport } = useSync();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [copyOpen, setCopyOpen] = useState(false);
+  const [kitChecks, setKitChecks] = useState({ hours: true, breaks: false });
   const [filter, setFilter] = useState('Усі');
   const [name, setName] = useState('');
   const [searchText, setSearchText] = useState('Бонд');
@@ -472,6 +489,30 @@ const UiKitScreen = () => {
             onPress={() => setRadio('')}
           />
         </View>
+      </Section>
+
+      <Section title="CheckOption">
+        <CheckOption
+          label="Години"
+          hint="09:00–16:00"
+          checked={kitChecks.hours}
+          onPress={() => setKitChecks({ ...kitChecks, hours: !kitChecks.hours })}
+        />
+        <CheckOption
+          label="Перерви (2)"
+          hint="10:00–10:15, 12:30–13:30"
+          checked={kitChecks.breaks}
+          onPress={() => setKitChecks({ ...kitChecks, breaks: !kitChecks.breaks })}
+        />
+        <CheckOption label="Сб" accessibilityLabel="Субота" checked={false} disabled onPress={noop} />
+      </Section>
+
+      <Section title="DayBreaks, CopyDaySheet">
+        <Card style={{ padding: space.md, gap: space.md }}>
+          <DayBreaks dayName="Пн" breaks={KIT_BREAKS} faults={[false, true]} onEdit={noop} onRemove={noop} />
+        </Card>
+        <Button label="Відкрити CopyDaySheet" variant="outline" onPress={() => setCopyOpen(true)} />
+        <CopyDaySheet visible={copyOpen} draft={KIT_ROOM} from={1} onCopy={noop} onClose={() => setCopyOpen(false)} />
       </Section>
 
       <Section title="Wheel">

@@ -14,6 +14,17 @@ export const WEEKDAY_SHORT: Readonly<Record<Weekday, string>> = {
   7: 'Нд',
 };
 
+/** The full names, for TalkBack where the screen shows the short ones. */
+export const WEEKDAY_NAME: Readonly<Record<Weekday, string>> = {
+  1: 'Понеділок',
+  2: 'Вівторок',
+  3: 'Середа',
+  4: 'Четвер',
+  5: 'П’ятниця',
+  6: 'Субота',
+  7: 'Неділя',
+};
+
 /** "Пн–Пт" for three days in a row or more, "Сб, Нд" for two, "Сб" for one. */
 const daysText = (days: readonly Weekday[]): string => {
   const runs: Weekday[][] = [];
@@ -64,7 +75,10 @@ export const hoursSummary = (
     byDay.has(day) ? breaks.filter((item) => item.weekday === day).sort((a, b) => a.start.localeCompare(b.start)) : [];
   const breakGroups = grouped((day) => {
     const list = breaksOf(day);
-    return list.length === 0 ? null : list.map(spanText).join(', ');
+    // "і" before the last one, so the commas between days and between times are not mixed up.
+    const spans = list.map(spanText);
+    const last = spans.pop();
+    return last === undefined ? null : spans.length === 0 ? last : `${spans.join(', ')} і ${last}`;
   });
   const several = WEEKDAYS.some((day) => breaksOf(day).length > 1);
   const off = WEEKDAYS.filter((day) => !byDay.has(day));

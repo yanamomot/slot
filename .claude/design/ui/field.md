@@ -2,9 +2,9 @@
 
 Default for new code: **TextField** for any typed value, **SearchField** for
 a search box, **RadioOption** for
-one answer of a short list, **Wheel** for a value picked from a fixed list
+one answer of a short list, **CheckOption** for answers picked together, **Wheel** for a value picked from a fixed list
 (hours, minutes). UI kit: `/dev/ui-kit`, sections "TextField", "SearchField",
-"RadioOption", "Wheel".
+"RadioOption", "CheckOption", "Wheel", "DayBreaks, CopyDaySheet".
 
 ## Use
 
@@ -26,10 +26,13 @@ one answer of a short list, **Wheel** for a value picked from a fixed list
 | TextField | `src/ui/TextField.tsx` | `label`, `phone` (big digits, keypad), `numeric` (digits keypad: a price), `capitalize` (`words` · `sentences`), `prefilled` (grey until focus), `note` (teal), `error` (red, replaces the note) | every typed value |
 | SearchField | `src/ui/SearchField.tsx` | `value`, `onChangeText`, `placeholder`, `accessibilityLabel`, `autoFocus`; "×" clears and keeps the keyboard | the search box (8.1) |
 | RadioOption | `src/ui/RadioOption.tsx` | `label`, `hint`, `selected`, `onPress` | one answer; the options go in a `radiogroup` |
+| CheckOption | `src/ui/CheckOption.tsx` | `label`, `hint`, `checked`, `onPress`, `disabled` (muted, no tap), `accessibilityLabel` (full name for a short label) | several answers at once: what and where to copy a day (10.2); in a `Grid` for short labels |
 | Wheel | `src/ui/Wheel.tsx` | `values`, `value`, `onChange`, `accessibilityLabel`; rows `size.controlCompact`, 2 around the picked one | hours and minutes of "Інший час" |
 | WheelCard | `src/ui/WheelCard.tsx` | children = wheels and their units; `ClockWheels` already has one | the card with the band behind the picked row (4.2, 9.2) |
 | ClockWheels | `src/ui/ClockWheels.tsx` | `value` "HH:MM", `onChange`; `CLOCK_HOURS`, `CLOCK_MINUTES` | a clock time on two wheels, drawn in its own WheelCard: never wrap it in another |
 | TimeBox | `src/features/settings/TimeBox.tsx` | `time`, `accessibilityLabel` ("Пн з: 08:00"), `invalid`, `onPress` | a time in settings that opens a TimeSheet (10.2, 11.1) |
+| DayBreaks | `src/features/settings/DayBreaks.tsx` | `dayName`, `breaks`, `faults` (per break), `onEdit`, `onRemove` | the breaks of one day on "Години роботи"; nothing for none |
+| CopyDaySheet | `src/features/settings/CopyDaySheet.tsx` | `visible`, `draft`, `from`, `onCopy(to, what)`, `onClose` | copy one day's hours and/or breaks to other days (10.2) |
 | TimeSheet | `src/features/settings/TimeSheet.tsx` | `visible`, `title`, `value`, `onChange`, `onClose`, `extra` | ClockWheels in a BottomSheet with "Готово" |
 
 ## Usage rules
@@ -42,4 +45,4 @@ one answer of a short list, **Wheel** for a value picked from a fixed list
 
 ## Don't
 
-- A bare `TextInput`, or a hand-made radio from `Pressable` + circle.
+- A bare `TextInput`, or a hand-made radio or tick from `Pressable` + a shape.
