@@ -3,7 +3,6 @@ import type { LocalDb } from './db/local';
 import { createContext, useContext, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
-import { RETENTION_CLEANUP_EVERY_MS } from '@/config';
 import { reportError } from '@/features/crashes/reportProblem';
 import { dayKeyOf } from '@/format/date';
 
@@ -23,7 +22,7 @@ import {
   wipeAll,
   type StoredData,
 } from './db/repository';
-import { applyRetention, lastCleanup } from './db/retention';
+import { applyRetention, cleanupDue, lastCleanup } from './db/retention';
 import { useClock } from './clock';
 import { demoDataOn } from './demo';
 import { addonMinutes, addonPriceKop } from './addons';
@@ -220,8 +219,7 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
   // The sliding window on the phone (docs: data rules): on start and on a return to the app, at most once
   // a day. A failed cleanup changes nothing and is tried at the next chance; the day goes on without it.
   const cleanUpIfDue = useEffectEvent(async () => {
-    const last = await lastCleanup(db);
-    if (last !== null && Date.now() - last < RETENTION_CLEANUP_EVERY_MS) return;
+    if (!cleanupDue(await lastCleanup(db), Date.now())) return;
     const deleted = await applyRetention(db, new Date());
     if (deleted !== null && deleted > 0) await reload();
   });
@@ -408,6 +406,8 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     syncWithCloud: async (options) => {
       const outcome = await syncOnce(db, CLOUD, options);
       if (outcome.kind === 'done' && outcome.pulled > 0) await reload();
+      // Rows queued again are a change to send: the sync that follows every change takes them.
+      if (outcome.kind === 'done' && outcome.requeued > 0) setSavedCount((count) => count + 1);
       return outcome;
     },
     restored,
