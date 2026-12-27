@@ -13,6 +13,7 @@ import type { PullResult } from './cloud/pull';
 import { restoreFromCloud, type RestoreProgress } from './cloud/restore';
 import { syncOnce, type SyncOptions, type SyncOutcome } from './cloud/sync';
 import {
+  countQueued,
   EMPTY_DATA,
   loadAll,
   queueEverything,
@@ -25,6 +26,7 @@ import { applyRetention, lastCleanup } from './db/retention';
 import { useClock } from './clock';
 import { demoDataOn } from './demo';
 import { addonMinutes, addonPriceKop } from './addons';
+import type { QueuedCount } from './queue';
 import type {
   AddonPick,
   Appointment,
@@ -134,11 +136,12 @@ type DataContextValue = {
   /** The rows waiting for the cloud, and those of them the cloud refused. */
   countQueued: () => Promise<QueuedCount>;
   refusedChanges: () => Promise<RefusedChange[]>;
-  /** Takes every record off the phone after a sign-out; refuses while changes wait for the cloud. */
+  /** Takes the records off the phone after a sign-out, all but those the cloud refused; refuses while
+   * changes wait for the cloud. */
   wipeLocal: () => Promise<void>;
 };
 
-export type QueuedCount = { pending: number; refused: number };
+export type { QueuedCount };
 
 /** A change the cloud refused, as the report to Yana names it: no names or numbers of patients, only
  * where it is and the database's error code (docs: code, the error log). */
@@ -415,14 +418,7 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
       return result;
     },
     savedCount,
-    countQueued: () =>
-      queueWrite(async () => {
-        const row = await db.getFirstAsync<QueuedCount>(
-          'SELECT count(*) AS pending, count(rejected) AS refused FROM outbox',
-          [],
-        );
-        return row ?? { pending: 0, refused: 0 };
-      }),
+    countQueued: () => queueWrite(() => countQueued(db)),
     refusedChanges: () =>
       queueWrite(async () => {
         const rows = await db.getAllAsync<{ table_name: string; row_id: string; rejected: string }>(

@@ -4,7 +4,8 @@ import { demoData } from '@/data/demo';
 
 import { migrate } from '../migrate';
 import { nodeDb } from '../nodeDb.testing';
-import { EMPTY_DATA, loadAll, saveChanges, wipeAll, type StoredData } from '../repository';
+import { waitingOf } from '../../queue';
+import { countQueued, EMPTY_DATA, loadAll, saveChanges, wipeAll, type StoredData } from '../repository';
 import { MIGRATIONS } from '../schema';
 
 const EMPTY: StoredData = {
@@ -108,7 +109,10 @@ describe('the outbox', () => {
   it('gets only the row a change touched', async () => {
     await sentDemo();
     await saveChanges(db, demoData, withVisit(demoData, { ...first, status: 'cancelled' }));
-    expect(await entries()).toEqual([{ table_name: 'appointments', row_id: first.id, seq: 1 }]);
+    expect(await entries()).toEqual([
+      { table_name: 'appointments', row_id: first.id, seq: 1 },
+      { table_name: 'patients', row_id: first.patientId, seq: 1 },
+    ]);
   });
 
   it('keeps one entry for a row changed again before it was sent', async () => {
@@ -119,7 +123,10 @@ describe('the outbox', () => {
     await saveChanges(db, demoData, once);
     await saveChanges(db, once, twice);
     await saveChanges(db, twice, thrice);
-    expect(await entries()).toEqual([{ table_name: 'appointments', row_id: first.id, seq: 3 }]);
+    expect(await entries()).toEqual([
+      { table_name: 'appointments', row_id: first.id, seq: 3 },
+      { table_name: 'patients', row_id: first.patientId, seq: 3 },
+    ]);
   });
 
   it('gets a removed row, which stays in the table marked deleted', async () => {
@@ -153,5 +160,38 @@ describe('the outbox', () => {
     await saveChanges(db, EMPTY, demoData);
     await expect(wipeAll(db)).rejects.toThrow(/wait for the cloud/);
     expect(await loadAll(db)).toEqual(demoData);
+  });
+
+  it('queues the patient with a visit booked for someone already known', async () => {
+    await sentDemo();
+    const visit = { ...first, id: 'apt-new' };
+    await saveChanges(db, demoData, { ...demoData, appointments: [...demoData.appointments, visit] });
+    expect(await entries()).toEqual([
+      { table_name: 'appointments', row_id: 'apt-new', seq: 1 },
+      { table_name: 'patients', row_id: first.patientId, seq: 1 },
+    ]);
+  });
+
+  it('does not let a refused change count as waiting', async () => {
+    await sentDemo();
+    await saveChanges(db, demoData, withVisit(demoData, { ...first, attended: true }));
+    await db.runAsync("UPDATE outbox SET rejected = '23514' WHERE table_name = 'appointments'", []);
+    const queued = await countQueued(db);
+    expect(queued).toEqual({ pending: 2, refused: 1 });
+    expect(waitingOf(queued)).toBe(1);
+    await expect(wipeAll(db)).rejects.toThrow(/1 changes wait for the cloud/);
+  });
+
+  it('keeps only the refused rows, still queued, after a sign-out', async () => {
+    await sentDemo();
+    const visit = { ...first, attended: true };
+    await saveChanges(db, demoData, withVisit(demoData, visit));
+    await db.runAsync("DELETE FROM outbox WHERE table_name = 'patients'", []);
+    await db.runAsync("UPDATE outbox SET rejected = '23514'", []);
+
+    await wipeAll(db);
+
+    expect(await loadAll(db)).toEqual({ ...EMPTY_DATA, appointments: [visit] });
+    expect(await entries()).toEqual([{ table_name: 'appointments', row_id: first.id, seq: 1 }]);
   });
 });

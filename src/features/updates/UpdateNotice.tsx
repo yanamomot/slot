@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { View } from 'react-native';
 
 import { apkLink, latestRelease } from '@/data/cloud/releases';
+import { waitingOf } from '@/data/queue';
 import { useSync } from '@/features/sync/SyncProvider';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
@@ -18,9 +19,10 @@ import { Text } from '@/ui/Text';
 import { downloadApk, openInstaller, type DownloadProgress } from './installApk';
 import { isNewer, type Release } from './release';
 
-// "Є нова версія застосунку" (13.9) at the top of the day. A new APK waits for an empty send queue, so
-// nothing typed on this phone is lost if the install goes wrong; the first time, a note says that
-// Android will ask to allow installs from this app.
+// "Є нова версія застосунку" (13.9) at the top of the day. A new APK waits until no change is waiting
+// for the cloud, so nothing typed on this phone is lost if the install goes wrong; a change the cloud
+// refused does not hold it, and the update may be its fix. The first time, a note says that Android
+// will ask to allow installs from this app.
 
 type Step =
   | { kind: 'offered' }
@@ -78,7 +80,7 @@ export const UpdateNotice = () => {
 
   // "Оновлення почнеться саме": once every change is in the cloud. The first time the note comes first,
   // so it shows straight from the wait; after that the download starts here.
-  const saved = step.kind === 'waiting' && queued.pending === 0;
+  const saved = step.kind === 'waiting' && waitingOf(queued) === 0;
   const startAfterWait = useEffectEvent(() => {
     if (release !== null) void install(release, setStep);
   });
@@ -106,7 +108,7 @@ export const UpdateNotice = () => {
               <Button
                 label="Оновити"
                 size="large"
-                onPress={() => (queued.pending > 0 ? setStep({ kind: 'waiting' }) : start(release))}
+                onPress={() => (waitingOf(queued) > 0 ? setStep({ kind: 'waiting' }) : start(release))}
               />
               <Button label="Пізніше" variant="outline" size="large" onPress={() => setLater(true)} />
             </ButtonRow>
