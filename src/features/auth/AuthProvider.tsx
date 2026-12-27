@@ -4,13 +4,13 @@ import {
   isErrorWithCode,
   statusCodes,
 } from '@react-native-google-signin/google-signin';
-import { isAuthApiError, isAuthRetryableFetchError, type User } from '@supabase/supabase-js';
+import { isAuthApiError, type User } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-import { isCloudDownStatus } from '@/data/cloud/failure';
 import { GOOGLE_WEB_CLIENT_ID, supabase } from '@/data/cloud/supabase';
 
-import { CloudUnreachableError, forgetAccess, isListed, readAccess, saveAccess, type Unreachable } from './access';
+import { forgetAccess, isListed, readAccess, saveAccess, unreachable, type Unreachable } from './access';
+import { isLeaving, leave } from './leave';
 import { startFrom, type Access } from './start';
 
 /** Why the sign-in screen shows a banner: no internet for the first sign-in (13.2), the cloud answering
@@ -35,9 +35,6 @@ type Auth = {
   finishWelcome: () => void;
 };
 
-// Google's status code for "no network" (CommonStatusCodes.NETWORK_ERROR), as the library passes it on.
-const GOOGLE_NETWORK_ERROR = '7';
-
 // The ID token Google gives must be meant for the web client, the one Supabase checks it against.
 GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID });
 
@@ -51,26 +48,6 @@ const signedIn = (access: Access, welcome: boolean, relogin = false): AuthState 
 });
 
 const NO_PROBLEM: AuthState = { kind: 'signedOut', problem: null };
-
-// Set while the app signs out itself, so its own SIGNED_OUT event is not taken for the cloud ending the session.
-let leaving = false;
-
-/** Leaves the cloud and Google on this phone, so the next sign-in asks which account. */
-const leave = async () => {
-  leaving = true;
-  try {
-    await leaveCloudAndGoogle();
-  } finally {
-    leaving = false;
-  }
-};
-
-const leaveCloudAndGoogle = async () => {
-  const { error } = await supabase.auth.signOut({ scope: 'local' });
-  if (error) throw new Error(`Could not sign out of the cloud: ${error.message}`, { cause: error });
-  await GoogleSignin.signOut();
-  await forgetAccess();
-};
 
 const accessOf = (user: User): Access => {
   if (!user.email) throw new Error('The signed-in account has no e-mail');
@@ -88,17 +65,6 @@ const answer = async (access: Access, welcome: boolean): Promise<AuthState> => {
 };
 
 const toError = (error: unknown) => (error instanceof Error ? error : new Error(String(error)));
-
-/** No internet, or the cloud cannot answer now (down, paused, overloaded): the records on the phone stay
- * usable and the cloud is asked again later. Null for any other error. */
-const unreachable = (error: unknown): Unreachable | null => {
-  if (error instanceof CloudUnreachableError) return error.reason;
-  // The auth client reports a request that got no response with status 0.
-  if (isAuthRetryableFetchError(error)) return error.status === 0 ? 'offline' : 'cloudDown';
-  if (isAuthApiError(error) && isCloudDownStatus(error.status)) return 'cloudDown';
-  if (isErrorWithCode(error) && error.code === GOOGLE_NETWORK_ERROR) return 'offline';
-  return null;
-};
 
 /** Who is signed in, for the gate in the root layout. Draws nothing until the stored session is read;
  * the splash covers that. An error it cannot handle goes to the ErrorBoundary. */
@@ -138,7 +104,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // The cloud ended the session itself (a renewal was refused): the records stay, and the day asks for
     // a new sign-in (13.6). The account stays remembered, so a restart keeps it so.
     const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event !== 'SIGNED_OUT' || leaving) return;
+      if (event !== 'SIGNED_OUT' || isLeaving()) return;
       setState((current) => (current?.kind === 'signedIn' ? { ...current, relogin: true } : current));
     });
     return () => data.subscription.unsubscribe();
