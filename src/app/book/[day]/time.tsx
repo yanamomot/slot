@@ -27,6 +27,7 @@ import { dayKeyOf } from '@/format/date';
 import { joinWithDots, lowerFirst } from '@/format/text';
 import { useBottomSpace } from '@/hooks/useBottomSpace';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
@@ -43,6 +44,7 @@ const TimeStep = () => {
   const { draft, pick, browse } = useBookingDraft();
   const takeTime = useTakeTime();
   const { space } = useTheme();
+  const toastSpace = useToastSpace();
   const bottomSpace = useBottomSpace();
   const { index: indexParam } = useLocalSearchParams<{ index?: string }>();
 
@@ -106,7 +108,7 @@ const TimeStep = () => {
           padding: space.lg,
           paddingTop: space.md,
           // With no bar under it, the scroll itself keeps clear of the system navigation.
-          paddingBottom: hasBar ? space.lg : bottomSpace,
+          paddingBottom: (hasBar ? space.lg : bottomSpace) + toastSpace,
           gap: space.md,
         }}
       >

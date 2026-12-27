@@ -23,6 +23,7 @@ import { dayKeyOf, formatDuration, isDayKey, type DayKey } from '@/format/date';
 import { countAppointments } from '@/format/plural';
 import { joinWithDots } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
 import { FilterChip } from '@/ui/FilterChip';
@@ -43,6 +44,7 @@ const DayScreen = () => {
   const sync = useSync();
   const { signIn } = useAuth();
   const { space } = useTheme();
+  const toastSpace = useToastSpace();
   const params = useLocalSearchParams<{ date?: string }>();
   const today = dayKeyOf(data.now);
   const picked: DayKey = params.date !== undefined && isDayKey(params.date) ? params.date : today;
@@ -97,7 +99,7 @@ const DayScreen = () => {
         bookRef={bookRef}
       />
       {/* Only the header stays put: at a large font the notices and chips would leave the visits no room. */}
-      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: space.md }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: space.md + toastSpace }}>
         <ClockNotice />
         {sync.state.kind !== 'saved' && (
           <View style={{ paddingTop: space.lg, paddingHorizontal: space.lg }}>

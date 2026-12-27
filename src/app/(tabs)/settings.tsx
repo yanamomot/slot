@@ -9,6 +9,7 @@ import { useSignedInEmail } from '@/features/auth/AuthProvider';
 import { useCalls } from '@/features/calls/CallsProvider';
 import { reportError } from '@/features/crashes/reportProblem';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { Button } from '@/ui/Button';
@@ -26,6 +27,7 @@ const SettingsScreen = () => {
   const email = useSignedInEmail();
   const { callerIdOn, allowCallerId } = useCalls();
   const { colors, size, space } = useTheme();
+  const toastSpace = useToastSpace();
   const insets = useSafeAreaInsets();
   const [askFailed, setAskFailed] = useState(false);
 
@@ -45,7 +47,14 @@ const SettingsScreen = () => {
           Налаштування
         </Text>
       </View>
-      <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.sm }}>
+      <ScrollView
+        contentContainerStyle={{
+          padding: space.lg,
+          paddingTop: space.md,
+          paddingBottom: space.lg + toastSpace,
+          gap: space.sm,
+        }}
+      >
         {!callerIdOn && (
           // 13.10: without caller ID the number of the call on the line is not filled in by itself.
           <Banner

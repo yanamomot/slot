@@ -9,6 +9,7 @@ import { visitRow } from '@/features/day/dayView';
 import { useMoveDraft } from '@/features/move/draft';
 import { joinWithDots, shortNameOf } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
@@ -23,6 +24,7 @@ const MoveService = () => {
   const data = useData();
   const { draft, chooseService, setAddons } = useMoveDraft();
   const { space } = useTheme();
+  const toastSpace = useToastSpace();
   const { appointment, patient } = visitRow(data, id);
 
   return (
@@ -32,7 +34,14 @@ const MoveService = () => {
         subtitle={joinWithDots(`Крок 1 з ${MOVE_STEPS}`, shortNameOf(patient.name))}
         onBack={() => router.back()}
       />
-      <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.md }}>
+      <ScrollView
+        contentContainerStyle={{
+          padding: space.lg,
+          paddingTop: space.md,
+          paddingBottom: space.lg + toastSpace,
+          gap: space.md,
+        }}
+      >
         <StepProgress step={1} total={MOVE_STEPS} />
         <Text variant="caption" color="textMuted">
           Залиште як є або виберіть іншу процедуру

@@ -21,7 +21,7 @@ export const WHEEL_ROWS_AROUND = 2;
 export const useWheelRow = (): number => {
   const { size, font, space } = useTheme();
   const { fontScale } = useWindowDimensions();
-  return wheelRowHeight(size.controlCompact, font.size.time * font.lineHeight.tight, space.xs, fontScale);
+  return wheelRowHeight(size.control, font.size.time * font.lineHeight.tight, space.xs, fontScale);
 };
 
 export type WheelProps = {

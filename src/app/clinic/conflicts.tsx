@@ -11,6 +11,7 @@ import { dayKeyOf } from '@/format/date';
 import { countAppointments } from '@/format/plural';
 import { capitalize } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
@@ -31,6 +32,7 @@ const Conflicts = () => {
   const data = useData();
   const { change, resolutions, resolve, browse, finish } = useChange();
   const { space } = useTheme();
+  const toastSpace = useToastSpace();
   if (!change) {
     return <Redirect href="/settings" />;
   }
@@ -52,7 +54,14 @@ const Conflicts = () => {
   return (
     <View style={{ flex: 1 }}>
       <ScreenHeader title="Перенести записи" subtitle={change.subtitle} onBack={() => router.back()} />
-      <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.md }}>
+      <ScrollView
+        contentContainerStyle={{
+          padding: space.lg,
+          paddingTop: space.md,
+          paddingBottom: space.lg + toastSpace,
+          gap: space.md,
+        }}
+      >
         <Text color="textMuted">
           Застосунок підібрав найближчий вільний час. Для кожного можна вибрати інший час або скасувати запис.
         </Text>
