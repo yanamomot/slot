@@ -2,7 +2,7 @@ import * as Application from 'expo-application';
 import Storage from 'expo-sqlite/kv-store';
 import { Download } from 'lucide-react-native';
 import { useEffect, useEffectEvent, useState } from 'react';
-import { View } from 'react-native';
+import { AppState, View } from 'react-native';
 
 import { apkLink, latestRelease } from '@/data/cloud/releases';
 import { waitingOf } from '@/data/queue';
@@ -18,7 +18,7 @@ import { SheetBox } from '@/ui/SheetBox';
 import { Text } from '@/ui/Text';
 
 import { downloadApk, openInstaller, type DownloadProgress } from './installApk';
-import { isNewer, type Release } from './release';
+import { isCheckDue, isNewer, type Release } from './release';
 
 // "Є нова версія застосунку" (13.9) at the top of the day. A new APK waits until no change is waiting
 // for the cloud, so nothing typed on this phone is lost if the install goes wrong; a change the cloud
@@ -58,18 +58,33 @@ export const UpdateNotice = () => {
   const [step, setStep] = useState<Step>({ kind: 'offered' });
   const [later, setLater] = useState(false);
 
-  // Once per start of the app: the day screen stays mounted under the other tabs.
+  // The app can stay in memory for days, so a return to it asks again, though not every time. The day
+  // screen stays mounted under the other tabs.
   useEffect(() => {
-    latestRelease().then(
-      (latest) => {
-        if (latest !== null && isNewer(latest, Application.nativeBuildVersion)) setRelease(latest);
-      },
-      // Offline or the cloud asleep: the next start asks again.
-      (error: unknown) => console.warn('Could not check for a new version', error),
-    );
+    let checkedAt: number | null = null;
+    const check = () => {
+      if (!isCheckDue(checkedAt, Date.now())) return;
+      checkedAt = Date.now();
+      latestRelease().then(
+        (latest) => {
+          if (latest !== null && isNewer(latest, Application.nativeBuildVersion)) setRelease(latest);
+        },
+        // Offline or the cloud asleep: the next return to the app asks again.
+        (error: unknown) => {
+          checkedAt = null;
+          console.warn('Could not check for a new version', error);
+        },
+      );
+    };
+    check();
+    const appState = AppState.addEventListener('change', (next) => {
+      if (next === 'active') check();
+    });
+    return () => appState.remove();
   }, []);
 
-  const explained = Storage.getItemSync(EXPLAINED_KEY) !== null;
+  // Held in state: read once from storage, then changed together with it.
+  const [explained, setExplained] = useState(() => Storage.getItemSync(EXPLAINED_KEY) !== null);
   const start = (next: Release) => {
     if (!explained) {
       setStep({ kind: 'explain' });
@@ -141,6 +156,7 @@ export const UpdateNotice = () => {
           size="large"
           onPress={() => {
             Storage.setItemSync(EXPLAINED_KEY, 'yes');
+            setExplained(true);
             setStep({ kind: 'downloading', progress: null });
             void install(release, setStep);
           }}

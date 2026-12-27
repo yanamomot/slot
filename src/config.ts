@@ -110,6 +110,8 @@ export const RELEASE_MANIFEST = 'version.json';
 /** A signed link to a release file works this long: enough to start the download, short enough that a
  * leaked link soon stops working. */
 export const RELEASE_LINK_SECONDS = 10 * 60;
+/** How long after a check for a new version a return to the app asks again. */
+export const RELEASE_CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 
 /** A request to the cloud (records, sign-in, files) that has not finished in this long is given up, so a
  * stalled connection fails like no internet and the sync tries again: React Native sets no limit. */

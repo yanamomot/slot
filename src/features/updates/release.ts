@@ -1,4 +1,6 @@
-// version.json in the releases bucket: the newest APK and its Android version code. Read at every start;
+import { RELEASE_CHECK_EVERY_MS } from '@/config';
+
+// version.json in the releases bucket: the newest APK and its Android version code. Read at start and on a later return to the app;
 // an APK newer than the installed one is offered (13.9).
 
 export type Release = { versionCode: number; apk: string };
@@ -23,3 +25,7 @@ export const isNewer = (release: Release, installed: string | null): boolean => 
   const code = installed === null ? NaN : Number(installed);
   return Number.isInteger(code) && release.versionCode > code;
 };
+
+/** Whether to ask the cloud for a new version again; `lastCheckedMs` is null before the first check. */
+export const isCheckDue = (lastCheckedMs: number | null, nowMs: number): boolean =>
+  lastCheckedMs === null || nowMs - lastCheckedMs >= RELEASE_CHECK_EVERY_MS;

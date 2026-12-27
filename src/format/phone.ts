@@ -27,6 +27,10 @@ const group = (digits: string, separator: string): string => {
   return parts.join(separator);
 };
 
+/** The national digits of a Ukrainian number: contacts and messages often keep it as 380… without the plus. */
+const nationalDigits = (digits: string): string =>
+  digits.startsWith('380') && digits.length === UA_DIGITS + 2 ? digits.slice(2) : digits;
+
 /** Reads a number typed by hand, picked from contacts or taken from a call. */
 export const checkPhone = (input: string): PhoneCheck => {
   const text = input.trim();
@@ -35,9 +39,7 @@ export const checkPhone = (input: string): PhoneCheck => {
     const parsed = parsePhoneNumberFromString(text);
     return parsed?.isValid() ? { ok: true, e164: parsed.number } : { ok: false, problem: 'international' };
   }
-  const digits = onlyDigits(text);
-  // Contacts often keep a Ukrainian number as 380… without the plus.
-  const national = digits.startsWith('380') && digits.length === UA_DIGITS + 2 ? digits.slice(2) : digits;
+  const national = nationalDigits(onlyDigits(text));
   if (national.length !== UA_DIGITS) return { ok: false, problem: 'ukrainian_length' };
   if (!national.startsWith('0')) return { ok: false, problem: 'ukrainian_start' };
   return { ok: true, e164: `${UA_PREFIX}${national.slice(1)}` };
@@ -58,7 +60,8 @@ export const formatPhone = (e164: string): string => {
 /** What the number field shows while typing: "099 911 0" grows into "099 911 00 06". */
 export const typePhone = (input: string): string => {
   if (input.trimStart().startsWith('+')) return `+${onlyDigits(input)}`;
-  return group(onlyDigits(input).slice(0, UA_DIGITS), ' ');
+  // A pasted 380… number would otherwise lose its last digits.
+  return group(nationalDigits(onlyDigits(input)).slice(0, UA_DIGITS), ' ');
 };
 
 // An example number never breaks across lines.

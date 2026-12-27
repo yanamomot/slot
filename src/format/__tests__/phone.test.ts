@@ -34,5 +34,6 @@ describe('phone numbers', () => {
     expect(typePhone('0999110')).toBe('099 911 0');
     expect(typePhone('099911000699')).toBe('099 911 00 06');
     expect(typePhone('+48 512')).toBe('+48512');
+    expect(typePhone('380999110006')).toBe('099 911 00 06');
   });
 });
