@@ -135,7 +135,7 @@ export const loadAll = async (db: LocalDb): Promise<StoredData> => {
 };
 
 /** Puts a row the database holds into the outbox; one the database no longer has is not queued. */
-const queueRow = (db: LocalDb, table: Table, id: string) =>
+export const queueRow = (db: LocalDb, table: Table, id: string) =>
   db.runAsync(
     // A row changed again may now be fine for the cloud: its refusal is forgotten.
     `INSERT INTO outbox (table_name, row_id) SELECT ?, id FROM ${table} WHERE id = ?
