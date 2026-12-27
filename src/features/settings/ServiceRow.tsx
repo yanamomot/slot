@@ -29,7 +29,7 @@ export const ServiceRow = ({ service, color, addonCount, onPress }: ServiceRowPr
   return (
     <Tappable
       accessibilityRole="button"
-      accessibilityLabel={`Змінити: ${service.name}`}
+      accessibilityLabel={`Змінити: ${service.name}, ${service.hidden ? 'Приховано, ' : ''}${detail}`}
       onPress={onPress}
       style={{
         minHeight: size.control,

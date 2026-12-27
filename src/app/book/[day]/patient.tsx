@@ -147,7 +147,7 @@ const PatientStep = () => {
 
         {records.length > 0 && (
           <Card style={{ paddingTop: space.md, paddingHorizontal: space.lg, paddingBottom: space.xs }}>
-            <Text weight="bold" style={{ paddingBottom: space.sm }}>
+            <Text weight="bold" accessibilityRole="header" style={{ paddingBottom: space.sm }}>
               Записи цієї людини
             </Text>
             {records.map((record) => (

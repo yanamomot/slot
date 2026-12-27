@@ -78,7 +78,8 @@ const SettingsScreen = () => {
             )}
           </Banner>
         )}
-        <Card>
+        {/* Clips a row's press shade to the card's rounded corners. */}
+        <Card style={{ overflow: 'hidden' }}>
           <NavRow
             icon={Lock}
             title="Закрити день або час"

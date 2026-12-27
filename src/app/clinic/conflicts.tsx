@@ -58,24 +58,31 @@ const Conflicts = () => {
           const room = lookup(after.rooms, appointment.roomId, 'room');
           const action = resolutions.find(({ appointmentId }) => appointmentId === appointment.id)?.action;
           const day = dayKeyOf(appointment.startsAt);
+          const oldTime = `${formatWeekdayShort(day)} ${formatTime(appointment.startsAt)}`;
+          const newTime =
+            action?.kind === 'move'
+              ? `${action.slot.day === day ? formatWeekdayShort(day) : formatShortDate(action.slot.day)} ${action.slot.time}`
+              : 'скасовано';
           return (
             <Card key={appointment.id} style={{ padding: space.lg, gap: space.sm }}>
-              <NameRow name={patient.name} action={<RoomChip label={service.name} color={room.color} />} />
+              <NameRow name={patient.name} />
+              <RoomChip label={service.name} color={room.color} />
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
-                <Text color="textMuted" style={{ textDecorationLine: 'line-through' }}>
-                  {formatWeekdayShort(day)} {formatTime(appointment.startsAt)}
+                <Text
+                  color="textMuted"
+                  accessibilityLabel={`Було: ${oldTime}`}
+                  style={{ textDecorationLine: 'line-through' }}
+                >
+                  {oldTime}
                 </Text>
                 <ArrowRight size={size.iconSmall} color={colors.textMuted} />
-                {action?.kind === 'move' ? (
-                  <Text weight="bold">
-                    {action.slot.day === day ? formatWeekdayShort(day) : formatShortDate(action.slot.day)}{' '}
-                    {action.slot.time}
-                  </Text>
-                ) : (
-                  <Text weight="bold" color="dangerText">
-                    скасовано
-                  </Text>
-                )}
+                <Text
+                  weight="bold"
+                  color={action?.kind === 'move' ? 'text' : 'dangerText'}
+                  accessibilityLabel={`Стане: ${newTime}`}
+                >
+                  {newTime}
+                </Text>
               </View>
               <ButtonRow>
                 <Button
@@ -92,6 +99,7 @@ const Conflicts = () => {
                   accessibilityLabel={`Скасувати запис: ${patient.name}`}
                   variant="dangerSoft"
                   disabled={action?.kind === 'cancel'}
+                  disabledOn="surface"
                   onPress={() => resolve({ appointmentId: appointment.id, action: { kind: 'cancel' } })}
                 />
               </ButtonRow>

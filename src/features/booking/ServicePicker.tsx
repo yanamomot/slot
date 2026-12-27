@@ -46,7 +46,7 @@ export const ServicePicker = ({
     addonRowsOf(serviceAddons, serviceId, serviceId === currentId ? keptAddons : []);
   const ticked = (serviceId: string) => rowsOf(serviceId).filter(({ id }) => (addonIds[serviceId] ?? []).includes(id));
 
-  return rooms
+  const groups = rooms
     .filter((room) => !room.hidden)
     .map((room) => {
       const shown = services.filter((service) => service.roomId === room.id && !service.hidden);
@@ -55,8 +55,8 @@ export const ServicePicker = ({
         ? shown.filter(({ id }) => selectedIds.includes(id) && rowsOf(id).length > 0)
         : [];
       return (
-        <View key={room.id} accessibilityRole={mode === 'one' ? 'radiogroup' : undefined} style={{ gap: space.md }}>
-          <Text weight="bold" style={{ paddingTop: space.xs }}>
+        <View key={room.id} style={{ gap: space.md }}>
+          <Text weight="bold" accessibilityRole="header" style={{ paddingTop: space.xs }}>
             {room.name}
           </Text>
           <Grid
@@ -88,7 +88,9 @@ export const ServicePicker = ({
                   hint={addonExtra(addon.minutes, addon.priceKop)}
                   checked={(addonIds[service.id] ?? []).includes(addon.id)}
                   onPress={() => onToggleAddon?.(service.id, addon.id)}
-                  accessibilityLabel={`${service.name}: ${addon.name}`}
+                  accessibilityLabel={[`${service.name}: ${addon.name}`, addonExtra(addon.minutes, addon.priceKop)]
+                    .filter(Boolean)
+                    .join(', ')}
                 />
               ))}
             </View>
@@ -96,4 +98,10 @@ export const ServicePicker = ({
         </View>
       );
     });
+  // One group over all rooms: a single choice is one across them.
+  return (
+    <View accessibilityRole={mode === 'one' ? 'radiogroup' : undefined} style={{ gap: space.md }}>
+      {groups}
+    </View>
+  );
 };

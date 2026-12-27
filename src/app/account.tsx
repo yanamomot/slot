@@ -137,12 +137,12 @@ const Account = () => {
         <CloudBanner state={sync.state} pending={sync.queued.pending} lastSyncedAt={sync.status.lastSyncedAt} />
         <Card style={{ padding: space.lg, gap: space.md }}>
           <Text weight="bold">Тема</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
             {THEMES.map(({ value, label }) => (
               <Button
                 key={value}
                 label={label}
-                accessibilityLabel={preference === value ? `${label}, вибрано` : label}
+                checked={preference === value}
                 icon={preference === value ? Check : undefined}
                 variant={preference === value ? 'picked' : 'outline'}
                 onPress={() => setPreference(value)}

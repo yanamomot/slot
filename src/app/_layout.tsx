@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { TriangleAlert } from 'lucide-react-native';
 import { useEffect, type ReactNode } from 'react';
-import { Modal, View } from 'react-native';
+import { Modal, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { UNDO_TOAST_SEC } from '@/config';
@@ -145,7 +145,8 @@ const GuardedStack = () => {
 const UndoToastHost = () => {
   const { undoOffer, dismissUndo } = useData();
   const { app } = useAppOpen();
-  const { size, space } = useTheme();
+  const { font, size, space } = useTheme();
+  const { fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const segments = useSegments();
   if (!app || !undoOffer) return null;
@@ -155,7 +156,7 @@ const UndoToastHost = () => {
         position: 'absolute',
         left: space.lg,
         right: space.lg,
-        bottom: toastBottom(segments, size, space, insets.bottom),
+        bottom: toastBottom(segments, size, space, insets.bottom, font.size.caption * font.lineHeight.body * fontScale),
       }}
     >
       {/* A new offer restarts its time. */}

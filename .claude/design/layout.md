@@ -6,7 +6,7 @@ One phone width; the prototype frame is 390 × 844.
 
 - Bottom tabs in `src/app/(tabs)/_layout.tsx`: Календар · Пошук ·
   Налаштування, in this order. Bar on `surface` with a 1 px top `border`;
-  items `size.tabBar` high, icon `size.icon` over a `caption` label 4 apart;
+  items `size.tabBar` high (higher only when a very large font needs it, `tabItemHeight`), icon `size.icon` over a `caption` label 4 apart;
   active tab `primaryText` and bold, the others `textMuted` semibold. A
   label that would not fit with a large system font shrinks to fit
   (`adjustsFontSizeToFit`) instead of being cut. The system gesture inset
