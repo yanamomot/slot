@@ -5,6 +5,7 @@ import { ScrollView, View } from 'react-native';
 import { waitingOf } from '@/data/queue';
 import { useData } from '@/data/store';
 import { useAuth, useSignedInEmail } from '@/features/auth/AuthProvider';
+import { reportError } from '@/features/crashes/reportProblem';
 import { useSync } from '@/features/sync/SyncProvider';
 import { TROUBLE_TITLES } from '@/features/sync/SyncNotice';
 import { formatLastSynced, type SyncState } from '@/features/sync/syncView';
@@ -119,7 +120,7 @@ const Account = () => {
   };
 
   const fail = (error: unknown) => {
-    console.error('Could not sign out', error);
+    reportError('Could not sign out and take the records off the phone', error);
   };
 
   return (
