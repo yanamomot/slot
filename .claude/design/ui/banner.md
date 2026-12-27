@@ -20,6 +20,7 @@ section "Banner".
 | Block | Path | API that matters | Role |
 | ----- | ---- | ---------------- | ---- |
 | Banner | `src/ui/Banner.tsx` | `tone`: `call` (green dot) · `repeat` (circular arrow) · `saved` (cloud with a check) · `warning` (triangle) · `danger` (red, triangle) · `info` (soft teal, no icon); `icon`: a lucide icon in place of the tone's own; children = text lines; `action`: a button under the text, across the banner | a tinted block at the top of a step |
+| ClockNotice | `src/features/clock/ClockNotice.tsx` | no props; draws nothing while the clock is right | the warning about a wrong phone clock with a button to Android's date settings, above the sync banner of the day |
 | SyncLine, SyncNotice | `src/features/sync/SyncNotice.tsx` | `state`: a `SyncState`; `onSignIn`, `onReport` | the cloud's state under the day's title and as a banner under the day's header (13.5–13.8) |
 
 ## Usage rules

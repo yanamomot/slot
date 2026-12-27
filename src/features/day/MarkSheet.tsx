@@ -12,7 +12,7 @@ import type { DayRow } from './dayView';
 export type MarkSheetProps = {
   /** The visit whose mark is being changed; null keeps the sheet closed. */
   row: DayRow | null;
-  onSetAttended: (row: DayRow, attended: boolean) => void;
+  onSetAttended: (row: DayRow, attended: boolean | null) => void;
   onClose: () => void;
 };
 
@@ -28,7 +28,7 @@ export const MarkSheet = ({ row, onSetAttended, onClose }: MarkSheetProps) => {
     return null;
   }
   const { appointment, patient, service } = shownRow;
-  const choose = (attended: boolean) => {
+  const choose = (attended: boolean | null) => {
     onSetAttended(shownRow, attended);
     onClose();
   };
@@ -42,6 +42,9 @@ export const MarkSheet = ({ row, onSetAttended, onClose }: MarkSheetProps) => {
     >
       <Button label="Прийшов" icon={Check} size="large" onPress={() => choose(true)} />
       <Button label="Не прийшов" variant="dangerOutline" size="large" onPress={() => choose(false)} />
+      {appointment.attended !== null && (
+        <Button label="Прибрати позначку" variant="soft" onPress={() => choose(null)} />
+      )}
       <Button label="Залишити як є" variant="muted" onPress={onClose} />
     </BottomSheet>
   );

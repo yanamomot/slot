@@ -6,6 +6,7 @@ import { AppState } from 'react-native';
 
 import { NETWORK_TIMEOUT_MS } from '@/config';
 
+import { forgetServerClock, measureServerClock } from './serverClock';
 import { fetchWithTimeout } from './timeout';
 
 // The one client of the cloud (Supabase). Its URL and publishable key come from .env.local in development
@@ -26,7 +27,10 @@ const publishableKey = required(
 );
 
 /** Every request to the cloud goes through this, so none of them can hang for ever. */
-export const networkFetch = fetchWithTimeout((input, init) => fetch(input, init), NETWORK_TIMEOUT_MS);
+export const networkFetch = fetchWithTimeout(
+  measureServerClock((input, init) => fetch(input, init)),
+  NETWORK_TIMEOUT_MS,
+);
 
 export const supabase = createClient(url, publishableKey, {
   global: { fetch: networkFetch },
@@ -41,6 +45,8 @@ export const supabase = createClient(url, publishableKey, {
 // The session is renewed only while the app is on screen (Supabase's advice for React Native); once,
 // for the life of the app.
 AppState.addEventListener('change', (state) => {
+  // Away from the app the clock may have been set: what was measured before says nothing about it.
+  if (state === 'active') forgetServerClock();
   const renewal = state === 'active' ? supabase.auth.startAutoRefresh() : supabase.auth.stopAutoRefresh();
   renewal.catch((error: unknown) => {
     console.error('Could not switch the session renewal', error);

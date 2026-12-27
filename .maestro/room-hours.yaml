@@ -6,7 +6,7 @@ tags: [settings]
 - runFlow: common/launch.yaml
 - tapOn: 'Налаштування'
 - tapOn: 'Послуги й кабінети.*'
-- tapOn: 'Змінити кабінет: Ендоскопія'
+- tapOn: 'Змінити кабінет: Ендоскопія,.*'
 - tapOn: 'Змінити'
 - tapOn: 'Вт з.*'
 - tapOn: 'Зробити вихідним'
@@ -21,6 +21,8 @@ tags: [settings]
 - tapOn: 'Перенести ці записи'
 - assertVisible: 'Перенести записи'
 - tapOn: 'Перенести й змінити години'
+- assertVisible: 'Попередьте пацієнтів'
+- tapOn: 'Готово'
 # Back on the list the change was started from, with the new hours.
 - assertVisible: 'Послуги й кабінети'
 - assertVisible: 'Пн, Ср.*'

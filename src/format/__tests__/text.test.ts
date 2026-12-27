@@ -1,6 +1,16 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { capitalize, joinWithDots, lowerFirst, shortNameOf, surnameOf } from '../text';
+import { capitalize, joinWithDots, lowerFirst, normalizeName, shortNameOf, spokenText, surnameOf } from '../text';
+
+describe('spokenText', () => {
+  it('drops the marks drawn only for the eye and keeps the words', () => {
+    expect(spokenText('+ Години')).toBe('Години');
+    expect(spokenText('Перенести ›')).toBe('Перенести');
+    expect(spokenText('✓ Уже є в записах')).toBe('Уже є в записах');
+    expect(spokenText('⚠ На цей час уже є записи:')).toBe('На цей час уже є записи:');
+    expect(spokenText('Гастроскопія + біопсія')).toBe('Гастроскопія + біопсія');
+  });
+});
 
 describe('joinWithDots', () => {
   it('keeps the dot on the line of the part before it', () => {
@@ -31,5 +41,11 @@ describe('capitalize', () => {
   it('raises the first letter only', () => {
     expect(capitalize('узд і гастро')).toBe('Узд і гастро');
     expect(capitalize('')).toBe('');
+  });
+});
+
+describe('normalizeName', () => {
+  it('reads one name whatever its case, apostrophe or spaces', () => {
+    expect(normalizeName(" Мар'яненко  ОЛЕНА ")).toBe(normalizeName('Мар’яненко Олена'));
   });
 });

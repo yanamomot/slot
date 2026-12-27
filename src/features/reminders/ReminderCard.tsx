@@ -63,7 +63,9 @@ export const ReminderCard = ({ row, onSetReminder }: ReminderCardProps) => {
                   label="Перенести ›"
                   accessibilityLabel={`Перенести: ${patient.name}`}
                   variant="soft"
-                  onPress={() => router.push({ pathname: '/visit/[id]', params: { id: row.appointment.id } })}
+                  onPress={() =>
+                    router.push({ pathname: '/visit/[id]', params: { id: row.appointment.id, from: 'reminders' } })
+                  }
                 />
               )
             }

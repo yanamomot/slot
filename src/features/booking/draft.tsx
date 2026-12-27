@@ -5,6 +5,7 @@ import { useCalls } from '@/features/calls/CallsProvider';
 import type { Patient } from '@/data/types';
 import type { DayKey } from '@/format/date';
 import { checkPhone, formatPhone, typePhone } from '@/format/phone';
+import { normalizeName } from '@/format/text';
 
 import { againTicks } from './again';
 import { nameAfterTyping, patientsOnPhone, type TypedName } from './person';
@@ -19,8 +20,8 @@ export type NumberSource =
   | { kind: 'log'; callId: string }
   /** A person found by search (8.2). */
   | { kind: 'search' }
-  /** "Записати знову" on a visit the person did not come to (7.2). */
-  | { kind: 'noShow'; appointmentId: string }
+  /** "Записати знову" on a visit the person did not come to (7.2), or on a cancelled one. */
+  | { kind: 'again'; appointmentId: string }
   /** Picked in the phone's contacts (step 1, «Контакти»). */
   | { kind: 'contact' }
   | { kind: 'typed' };
@@ -61,6 +62,8 @@ type BookingDraftValue = {
   typePhone: (phoneText: string) => void;
   /** A number from a call or the call log: the name of whoever is on it fills the name field. */
   takeNumber: (phoneE164: string, source: NumberSource, contactName: string | null) => void;
+  /** "Інша людина" on a number with one known person: a relative, asked about as on 3.3. */
+  otherPerson: () => void;
   toggleService: (serviceId: string) => void;
   toggleAddon: (serviceId: string, addonId: string) => void;
   pick: (serviceId: string, slot: Slot) => void;
@@ -81,7 +84,9 @@ const nameForNumber = (patients: readonly Patient[], phoneE164: string, contactN
 /** The patient already in the records that the draft is for: the person on its number with its name. */
 export const knownPatient = (draft: BookingDraft, patients: readonly Patient[]): Patient | undefined => {
   const phone = checkPhone(draft.phoneText);
-  return phone.ok ? patientsOnPhone(patients, phone.e164).find(({ name }) => name === draft.name.trim()) : undefined;
+  if (!phone.ok) return undefined;
+  const typed = normalizeName(draft.name);
+  return patientsOnPhone(patients, phone.e164).find(({ name }) => normalizeName(name) === typed);
 };
 
 type BookingDraftProviderProps = { day: DayKey; start: BookingStart | null; children: ReactNode };
@@ -111,7 +116,7 @@ export const BookingDraftProvider = ({ day, start, children }: BookingDraftProvi
       return {
         name: patient.name,
         phoneText: formatPhone(patient.phoneE164),
-        source: { kind: 'noShow', appointmentId: missed.id },
+        source: { kind: 'again', appointmentId: missed.id },
       };
     }
     if (start?.kind === 'new') {
@@ -139,6 +144,20 @@ export const BookingDraftProvider = ({ day, start, children }: BookingDraftProvi
     ...person(),
   });
   const [draft, setDraft] = useState<BookingDraft>(fresh);
+  // A call that starts while step 1 is still empty fills it, as one already on the line does.
+  const callStart = activeCall?.startedAt ?? null;
+  const [seenCall, setSeenCall] = useState(callStart);
+  if (callStart !== seenCall) {
+    setSeenCall(callStart);
+    if (activeCall && draft.name === '' && draft.phoneText === '') {
+      setDraft({
+        ...draft,
+        name: nameForNumber(patients, activeCall.phoneE164, null),
+        phoneText: formatPhone(activeCall.phoneE164),
+        source: { kind: 'line' },
+      });
+    }
+  }
 
   const value: BookingDraftValue = {
     draft,
@@ -158,6 +177,7 @@ export const BookingDraftProvider = ({ day, start, children }: BookingDraftProvi
         nameFromNumber: false,
         source,
       })),
+    otherPerson: () => setDraft((current) => ({ ...current, name: '', anotherPerson: true })),
     toggleService: (serviceId) =>
       setDraft((current) => {
         const picked = new Set(current.serviceIds);
@@ -193,7 +213,7 @@ export const BookingDraftProvider = ({ day, start, children }: BookingDraftProvi
         ...fresh(),
         phoneText: current.phoneText,
         // The missed visit and its procedure were the first person's, not this one's.
-        source: current.source.kind === 'noShow' ? { kind: 'typed' } : current.source,
+        source: current.source.kind === 'again' ? { kind: 'typed' } : current.source,
         serviceIds: [],
         addonIds: {},
         name: '',
