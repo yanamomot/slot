@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { countAppointments, countRecordsOf } from '../plural';
+import { countAppointments, countProcedures, countRecordsOf } from '../plural';
 import { NBSP } from '../text';
 
 describe('countAppointments', () => {
@@ -26,5 +26,15 @@ describe('countRecordsOf', () => {
     [3100, `3${NBSP}100 записів`],
   ])('з %i → %s', (count, text) => {
     expect(countRecordsOf(count)).toBe(text);
+  });
+});
+
+describe('countProcedures', () => {
+  it.each([
+    [1, '1 послуга'],
+    [2, '2 послуги'],
+    [5, '5 послуг'],
+  ])('%i → %s', (count, text) => {
+    expect(countProcedures(count)).toBe(text);
   });
 });

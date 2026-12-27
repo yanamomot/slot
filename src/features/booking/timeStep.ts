@@ -113,7 +113,7 @@ export const repeatWarning = (
 export const sameSlot = (a: Slot | null, b: Slot | null): boolean =>
   a !== null && b !== null && a.day === b.day && a.time === b.time;
 
-// "після першої процедури": the number, not the name, so the service name needs no case.
+// "після першої послуги": the number, not the name, so the service name needs no case.
 const ORDINALS_GENITIVE = ['першої', 'другої', 'третьої', 'четвертої', 'п’ятої', 'шостої', 'сьомої', 'восьмої'];
 
 /** The words of the suggestion card: what it offers and when. */
@@ -127,7 +127,7 @@ export const suggestionText = (
     if (!ordinal) {
       throw new Error(`No ordinal for procedure ${index}`);
     }
-    return { label: `Найближче після ${ordinal} процедури`, value: suggestion.slot.time };
+    return { label: `Найближче після ${ordinal} послуги`, value: suggestion.slot.time };
   }
   const { day, time } = suggestion.slot;
   return { label: 'Найближче вільне', value: `${day === today ? 'Сьогодні' : formatShortDate(day)} ${formatAt(time)}` };

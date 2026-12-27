@@ -25,7 +25,7 @@ const ServicesStep = () => {
   return (
     <View style={{ flex: 1 }}>
       <ScreenHeader
-        title="Які процедури?"
+        title="Які послуги?"
         subtitle={joinWithDots(`Крок 2 з ${BOOKING_STEPS}`, draft.name.trim())}
         onBack={() => router.back()}
       />

@@ -74,7 +74,7 @@ describe('step 3', () => {
 describe('step 3 texts', () => {
   it('names the suggestion by the procedure number, never by its name', () => {
     expect(suggestionText({ kind: 'after', slot: { day: TODAY, time: '11:45' } }, TODAY, 1)).toEqual({
-      label: 'Найближче після першої процедури',
+      label: 'Найближче після першої послуги',
       value: '11:45',
     });
     expect(suggestionText({ kind: 'nearest', slot: { day: TODAY, time: '11:00' } }, TODAY, 0).value).toBe(

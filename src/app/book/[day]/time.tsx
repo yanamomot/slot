@@ -118,7 +118,7 @@ const TimeStep = () => {
         title={`Коли ${lowerFirst(service.name)}?`}
         subtitle={
           procedures.length > 1
-            ? joinWithDots(`Крок 3 з ${BOOKING_STEPS}`, `процедура ${index + 1} з ${procedures.length}`)
+            ? joinWithDots(`Крок 3 з ${BOOKING_STEPS}`, `послуга ${index + 1} з ${procedures.length}`)
             : `Крок 3 з ${BOOKING_STEPS}`
         }
         onBack={() => router.back()}

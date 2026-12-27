@@ -30,7 +30,7 @@ const MoveService = () => {
   return (
     <View style={{ flex: 1 }}>
       <ScreenHeader
-        title="Перенести · процедура"
+        title="Перенести · послуга"
         subtitle={joinWithDots(`Крок 1 з ${MOVE_STEPS}`, shortNameOf(patient.name))}
         onBack={() => router.back()}
       />
@@ -44,7 +44,7 @@ const MoveService = () => {
       >
         <StepProgress step={1} total={MOVE_STEPS} />
         <Text variant="caption" color="textMuted">
-          Залиште як є або виберіть іншу процедуру
+          Залиште як є або виберіть іншу послугу
         </Text>
         <ServicePicker
           selectedIds={[draft.serviceId]}
