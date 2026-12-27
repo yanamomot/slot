@@ -1,0 +1,30 @@
+# A free time off the 5-minute step (an add-on of 7 minutes) opens "Інший час вручну" on the next
+# mark instead of the crash screen (4.2).
+appId: com.yanamomot.slot
+tags: [booking]
+---
+- runFlow: common/launch.yaml
+- tapOn: 'Налаштування'
+- tapOn: 'Послуги й кабінети.*'
+- tapOn: 'Змінити: Гастроскопія'
+- scrollUntilVisible:
+    element: 'Доповнення 1: хвилини'
+    direction: DOWN
+- tapOn: 'Доповнення 1: хвилини'
+- eraseText
+- inputText: '7'
+- hideKeyboard
+- tapOn: 'Зберегти послугу'
+- back
+- back
+- tapOn: 'Записати'
+- tapOn: 'Далі — вибрати послугу'
+- tapOn: 'Гастроскопія.*'
+- tapOn: 'Гастроскопія: Біопсія'
+- assertVisible: '37.хв.*'
+- tapOn: 'Далі — час.*'
+- tapOn: '13:22'
+- tapOn: 'Інший час вручну…'
+- assertVisible: 'Інший час'
+- assertVisible: '25'
+- takeScreenshot: manual

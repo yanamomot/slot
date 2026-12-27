@@ -3,11 +3,12 @@ import { Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
+import { WHEEL_STEP_MIN } from '@/config';
 import { useData } from '@/data/store';
 import type { Appointment } from '@/data/types';
 import { useBookingDraft } from '@/features/booking/draft';
 import { proceduresOf, useTakeTime } from '@/features/booking/flow';
-import { addMinutesToClock, hoursOf, overlapsWith } from '@/features/booking/slots';
+import { addMinutesToClock, ceilToStep, hoursOf, overlapsWith } from '@/features/booking/slots';
 import { formatMinutes, formatShortDate, formatTime, momentOf } from '@/format/date';
 import { joinWithDots, lowerFirst, surnameOf } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
@@ -32,8 +33,13 @@ const ManualTime = () => {
   const index = Number(indexParam ?? '0');
   const service = proceduresOf(draft, data.services, data.serviceAddons)[index];
   const day = draft.browseDay;
-  const [start, setStart] = useState(
-    at ?? (service && hoursOf(data, service.roomId, day)?.start) ?? `${CLOCK_HOURS[0]}:${CLOCK_MINUTES[0]}`,
+  // A free time can sit off the wheel's step (an add-on of 7 minutes ends a visit at 09:37): the wheels
+  // start on the next mark, which is still free of the visit before.
+  const [start, setStart] = useState(() =>
+    ceilToStep(
+      at ?? (service && hoursOf(data, service.roomId, day)?.start) ?? `${CLOCK_HOURS[0]}:${CLOCK_MINUTES[0]}`,
+      WHEEL_STEP_MIN,
+    ),
   );
   if (!service) {
     return <Redirect href={{ pathname: '/book/[day]/services', params: { day: draft.day } }} />;

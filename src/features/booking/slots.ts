@@ -1,7 +1,15 @@
 import { NEAREST_FREE_SEARCH_DAYS } from '@/config';
 import type { Appointment, ClockTime, Closure, DailyBreak, WorkingHours } from '@/data/types';
 import { appointmentsOfDay } from '@/data/visit';
-import { addDaysToKey, formatTime, isoWeekdayOf, MINUTES_PER_HOUR, momentOf, type DayKey } from '@/format/date';
+import {
+  addDaysToKey,
+  formatTime,
+  HOURS_PER_DAY,
+  isoWeekdayOf,
+  MINUTES_PER_HOUR,
+  momentOf,
+  type DayKey,
+} from '@/format/date';
 
 // Free time of a room (specification, "Правила розкладу"): working hours minus the daily break,
 // the closures and the room's active visits. There is no grid: from the opening and from the end of every busy span,
@@ -30,6 +38,13 @@ const clockOf = (minutes: number): ClockTime =>
   `${String(Math.floor(minutes / MINUTES_PER_HOUR)).padStart(2, '0')}:${String(minutes % MINUTES_PER_HOUR).padStart(2, '0')}`;
 
 export const addMinutesToClock = (time: ClockTime, minutes: number): ClockTime => clockOf(minutesOf(time) + minutes);
+
+/** The time moved up to the next mark of a step of minutes (09:37 → 09:40 for 5), but never past the
+ * day's last mark, for the time wheels that only hold such marks. */
+export const ceilToStep = (time: ClockTime, step: number): ClockTime => {
+  const lastMark = HOURS_PER_DAY * MINUTES_PER_HOUR - step;
+  return clockOf(Math.min(Math.ceil(minutesOf(time) / step) * step, lastMark));
+};
 
 /** The closures of a room (its own and those of all rooms) on a day. */
 export const closuresOf = (data: Pick<ScheduleData, 'closures'>, roomId: string, day: DayKey): Closure[] =>
