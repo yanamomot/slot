@@ -17,7 +17,7 @@ export const TimeBox = ({ time, accessibilityLabel, invalid = false, onPress }: 
   return (
     <Tappable
       accessibilityRole="button"
-      accessibilityLabel={`${accessibilityLabel}: ${time}`}
+      accessibilityLabel={`${accessibilityLabel}: ${time}${invalid ? ', неправильний час' : ''}`}
       onPress={onPress}
       style={{
         flex: 1,

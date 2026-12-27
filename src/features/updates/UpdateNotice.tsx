@@ -120,7 +120,18 @@ export const UpdateNotice = () => {
               total={step.progress?.total ?? 0}
               accessibilityLabel="Завантаження оновлення"
             />
-          ) : step.kind === 'waiting' ? undefined : (
+          ) : step.kind === 'waiting' ? (
+            <Button
+              label="Пізніше"
+              variant="outline"
+              size="large"
+              onPress={() => {
+                // Leaving the wait too, so the update does not start by itself once all is saved.
+                setStep({ kind: 'offered' });
+                setLater(true);
+              }}
+            />
+          ) : (
             <ButtonRow>
               <Button
                 label="Оновити"
@@ -140,7 +151,9 @@ export const UpdateNotice = () => {
             ? 'Спершу дочекайтеся, поки все збережеться в хмарі. Оновлення почнеться саме.'
             : step.kind === 'failed'
               ? 'Не вдалося завантажити оновлення. Застосунок працює як раніше, усі записи на місці. Перевірте інтернет і натисніть «Оновити» ще раз.'
-              : 'Оновлення займе хвилину. Телефон попросить підтвердити встановлення.'}
+              : step.kind === 'downloading'
+                ? 'Завантажуємо оновлення…'
+                : 'Оновлення займе хвилину. Телефон попросить підтвердити встановлення.'}
         </Text>
       </Banner>
 

@@ -10,19 +10,28 @@ import { useData } from '@/data/store';
 import type { Service } from '@/data/types';
 import { useChange } from '@/features/settings/change';
 import { comingVisits, conflictsOf } from '@/features/settings/conflicts';
-import { addonDraftsOf, addonNameMissing, addonsOfDrafts, type AddonDraft } from '@/features/settings/addonDraft';
-import { asksAboutBooked, withAddons, withLengthForBooked, withService } from '@/features/settings/service';
+import { addonDraftsOf, addonsOfDrafts, type AddonDraft } from '@/features/settings/addonDraft';
+import {
+  asksAboutBooked,
+  serviceBlocker,
+  withAddons,
+  withLengthForBooked,
+  withService,
+} from '@/features/settings/service';
 import { ServiceAddons } from '@/features/settings/ServiceAddons';
 import { formatDuration, MINUTES_PER_HOUR } from '@/format/date';
 import { KOPECKS_PER_HRYVNIA } from '@/format/money';
 import { countAppointments, pluralUk } from '@/format/plural';
 import { onlyDigits } from '@/format/text';
+import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { BottomSheet } from '@/ui/BottomSheet';
 import { Button } from '@/ui/Button';
+import { DisabledReason } from '@/ui/DisabledReason';
 import { FilterChip } from '@/ui/FilterChip';
+import { LeaveSheet } from '@/ui/LeaveSheet';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { SheetBox } from '@/ui/SheetBox';
 import { Text } from '@/ui/Text';
@@ -51,16 +60,26 @@ const ServiceEdit = () => {
   const [name, setName] = useState(existing?.name ?? '');
   const [minutes, setMinutes] = useState(existing?.durationMin ?? NEW_SERVICE_DURATION_MIN);
   const [price, setPrice] = useState(existing ? String(existing.priceKop / KOPECKS_PER_HRYVNIA) : '');
-  const [sheet, setSheet] = useState<'duration' | 'hide' | null>(null);
+  const [sheet, setSheet] = useState<'duration' | 'hide' | 'leave' | null>(null);
   // A new procedure gets its id once: its add-ons point to it.
   const [serviceId] = useState(() => existing?.id ?? data.newId());
   const [addons, setAddons] = useState<AddonDraft[]>(() => addonDraftsOf(base.serviceAddons, serviceId));
   const [addedId, setAddedId] = useState<string | null>(null);
+  // The rooms there were when she went to make a new one: the one that appears since is chosen.
+  const [roomsBefore, setRoomsBefore] = useState<readonly string[] | null>(null);
+  const newRoom = roomsBefore && data.rooms.find((item) => !roomsBefore.includes(item.id));
+  if (newRoom) {
+    setRoomsBefore(null);
+    setRoomId(newRoom.id);
+  }
+  const typed = JSON.stringify([name.trim(), price, addons, minutes, roomId]);
+  const [opened] = useState(typed);
+  // A new procedure with only its room or length picked has nothing typed to lose.
+  const unsaved = existing ? typed !== opened : name.trim() !== '' || price !== '' || addons.length > 0;
 
   const hours = Math.floor(minutes / MINUTES_PER_HOUR);
   const rest = minutes % MINUTES_PER_HOUR;
-  const ready =
-    roomId !== null && name.trim() !== '' && minutes > 0 && /^\d+$/.test(price) && !addons.some(addonNameMissing);
+  const blocker = serviceBlocker({ roomId, name, durationMin: minutes, price, addons });
   const rooms = data.rooms.filter((item) => !item.hidden || item.id === roomId);
   const coming = existing ? comingVisits(data, data.now, ({ serviceId }) => serviceId === existing.id) : [];
 
@@ -133,6 +152,11 @@ const ServiceEdit = () => {
       services: current.services.map((item) => (item.id === existing.id ? { ...item, hidden } : item)),
     }));
   };
+  const leave = () => {
+    if (unsaved) setSheet('leave');
+    else router.back();
+  };
+  useBackPress(leave);
   const people = new Set(coming.map(({ patientId }) => patientId)).size;
 
   // A link to a procedure that is not there (a stale or mistyped one).
@@ -140,7 +164,7 @@ const ServiceEdit = () => {
 
   return (
     <KeyboardAvoidingView behavior="height" style={{ flex: 1 }}>
-      <ScreenHeader title={existing ? 'Змінити послугу' : 'Нова послуга'} onBack={() => router.back()} />
+      <ScreenHeader title={existing ? 'Змінити послугу' : 'Нова послуга'} onBack={leave} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.md }}
@@ -165,7 +189,10 @@ const ServiceEdit = () => {
             icon={Plus}
             variant="dashed"
             style={{ alignSelf: 'flex-start' }}
-            onPress={() => router.push({ pathname: '/clinic/room/[id]', params: { id: 'new' } })}
+            onPress={() => {
+              setRoomsBefore(data.rooms.map((item) => item.id));
+              router.push({ pathname: '/clinic/room/[id]', params: { id: 'new' } });
+            }}
           />
         </View>
         <TextField label="Назва" value={name} onChangeText={setName} capitalize="sentences" />
@@ -224,8 +251,18 @@ const ServiceEdit = () => {
         )}
       </ScrollView>
       <BottomBar>
-        <Button label="Зберегти послугу" icon={Check} size="large" disabled={!ready} onPress={save} />
+        {blocker !== null && <DisabledReason reason={blocker} />}
+        <Button label="Зберегти послугу" icon={Check} size="large" disabled={blocker !== null} onPress={save} />
       </BottomBar>
+      <LeaveSheet
+        visible={sheet === 'leave'}
+        subtitle="Зміни послуги не збережені."
+        onLeave={() => {
+          setSheet(null);
+          router.back();
+        }}
+        onStay={() => setSheet(null)}
+      />
 
       {existing && (
         <BottomSheet

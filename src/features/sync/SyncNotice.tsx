@@ -21,7 +21,7 @@ export const SyncLine = ({ state }: { state: SyncState }) => {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
       <Icon size={size.iconSmall} color={colors[color]} />
-      <Text variant="caption" weight="semibold" color={color}>
+      <Text variant="caption" weight="semibold" color={color} accessibilityLiveRegion="polite">
         {headerLineOf(state)}
       </Text>
     </View>

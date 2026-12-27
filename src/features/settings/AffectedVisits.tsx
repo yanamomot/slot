@@ -26,7 +26,7 @@ export const AffectedVisits = ({ visits, withWeekday }: AffectedVisitsProps) => 
 
   return (
     <SheetBox tone="warning">
-      <Text variant="caption" weight="bold" color="warningText">
+      <Text variant="caption" weight="bold" color="warningText" accessibilityLabel="На цей час уже є записи:">
         ⚠ На цей час уже є записи:
       </Text>
       {visits.slice(0, AFFECTED_VISITS_SHOWN).map((visit) => {

@@ -136,7 +136,12 @@ const TimeStep = () => {
         {view.kind === 'no_hours' ? (
           <Card style={{ padding: space.lg, gap: space.md }}>
             <Text weight="bold">У цього кабінету ще не задано годин роботи</Text>
-            <Button label="Відкрити налаштування" variant="secondary" onPress={() => router.navigate('/settings')} />
+            {/* Pushed over the flow, so "Назад" returns to the booking being filled in. */}
+            <Button
+              label="Відкрити налаштування"
+              variant="secondary"
+              onPress={() => router.push({ pathname: '/clinic/room/[id]', params: { id: room.id } })}
+            />
           </Card>
         ) : (
           <>

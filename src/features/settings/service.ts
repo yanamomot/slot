@@ -1,8 +1,29 @@
 import { totalsOf } from '@/data/addons';
 import type { ClinicState, Service, ServiceAddon } from '@/data/types';
 
+import { addonNameMissing, type AddonDraft } from './addonDraft';
+
 // Saving a procedure (9.2–9.4). Booked visits keep their own room, length and price: a new price or room
 // is for new visits only, and a new length reaches the booked ones only when asked (withLengthForBooked).
+
+/** The procedure form as typed: what the save button depends on. */
+export type ServiceForm = {
+  roomId: string | null;
+  name: string;
+  durationMin: number;
+  /** Digits only. */
+  price: string;
+  addons: readonly AddonDraft[];
+};
+
+/** The first thing still missing in the order of the form; null when it can be saved. */
+export const serviceBlocker = ({ roomId, name, durationMin, price, addons }: ServiceForm): string | null => {
+  if (roomId === null) return 'Виберіть кабінет';
+  if (name.trim() === '') return 'Напишіть назву послуги';
+  if (durationMin <= 0) return 'Виберіть тривалість';
+  if (price === '') return 'Напишіть ціну';
+  return addons.some(addonNameMissing) ? 'Напишіть назву доповнення' : null;
+};
 
 export const withService = (clinic: ClinicState, service: Service): ClinicState => ({
   ...clinic,

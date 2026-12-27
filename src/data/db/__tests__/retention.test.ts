@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { migrate } from '../migrate';
 import { nodeDb } from '../nodeDb.testing';
-import { applyRetention, lastCleanup } from '../retention';
+import { applyRetention, cleanupDue, lastCleanup } from '../retention';
 
 const NOW = new Date('2026-12-15T08:00:00Z');
 // Moments as the cloud stamps them (UTC) and as the phone stores visits (the clinic's offset).
@@ -45,7 +45,9 @@ describe('applyRetention', () => {
 
   describe('with a window of 6 months', () => {
     beforeEach(async () => {
-      await db.runAsync("INSERT INTO settings (key, value) VALUES ('retention_months', '6')", []);
+      await db.runAsync("INSERT INTO settings (key, value, updated_at) VALUES ('retention_months', '6', ?)", [
+        RECENTLY,
+      ]);
     });
 
     it('deletes past visits older than the window and keeps the future ones', async () => {
@@ -133,9 +135,46 @@ describe('applyRetention', () => {
       expect(await ids('appointments')).toEqual(['old']);
     });
 
+    it('takes a clock far ahead for no later than the newest stamp of the server', async () => {
+      await visit('old', 'p1', PAST_VISIT);
+      await visit('recent', 'p2', '2026-11-20T10:00:00+02:00');
+      await visit('future', 'p3', FUTURE_VISIT);
+      await visit('fresh-trace', 'p3', FUTURE_VISIT, FORTY_DAYS_AGO, 1);
+      await patient('p3', RECENTLY);
+
+      await applyRetention(db, new Date('2028-03-01T08:00:00Z'));
+
+      // 40 days old by the server's last stamp, 10 days after FORTY_DAYS_AGO + 30: only that trace goes.
+      expect(await ids('appointments')).toEqual(['future', 'recent']);
+      expect(await ids('patients')).toEqual(['p3']);
+    });
+
+    it('deletes nothing before the server has stamped any row', async () => {
+      await db.runAsync('UPDATE settings SET updated_at = NULL', []);
+      await db.runAsync("INSERT INTO closures (id, date_from, date_to) VALUES ('old', '2026-01-01', '2026-01-02')", []);
+      expect(await applyRetention(db, NOW)).toBeNull();
+      expect(await ids('closures')).toEqual(['old']);
+      expect(await lastCleanup(db)).toBeNull();
+    });
+
     it('remembers when it ran', async () => {
       await applyRetention(db, NOW);
       expect(await lastCleanup(db)).toBe(NOW.getTime());
     });
+  });
+});
+
+describe('cleanupDue', () => {
+  const now = NOW.getTime();
+  const hour = 60 * 60 * 1000;
+
+  it('runs once a day', () => {
+    expect(cleanupDue(null, now)).toBe(true);
+    expect(cleanupDue(now - hour, now)).toBe(false);
+    expect(cleanupDue(now - 24 * hour, now)).toBe(true);
+  });
+
+  it('runs when the last one was written by a clock that was ahead', () => {
+    expect(cleanupDue(now + 365 * 24 * hour, now)).toBe(true);
   });
 });

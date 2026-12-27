@@ -3,7 +3,15 @@ import { describe, expect, it } from '@jest/globals';
 import { appointments, rooms } from '@/data/demo';
 import { NBSP } from '@/format/text';
 
-import { closureLine, closureOf, comingClosures, daysBetween, hasVisitsBetween, rangeText } from '../closures';
+import {
+  closeBlocker,
+  closureLine,
+  closureOf,
+  comingClosures,
+  daysBetween,
+  hasVisitsBetween,
+  rangeText,
+} from '../closures';
 import { demoId } from '@/data/demoIds';
 
 const draft = {
@@ -49,6 +57,18 @@ describe('closures (row 11)', () => {
     const over = { ...time, id: 'c3', day: '2026-12-10' };
     expect(comingClosures([days, over, time], '2026-12-15').map(({ id }) => id)).toEqual(['c2', 'c1']);
     expect(closureLine(days, rooms)).toBe(`УЗІ${NBSP}· 22–26${NBSP}грудня`);
+  });
+});
+
+describe('closeBlocker', () => {
+  it('asks for a room first, then for a part of a day that ends after it starts', () => {
+    expect(closeBlocker({ ...draft, room: null })).toBe('Виберіть кабінет');
+    expect(closeBlocker({ ...draft, mode: 'time', end: '12:00' })).toBe('Час «до» має бути пізніше за час «з»');
+  });
+
+  it('lets a complete draft through, days whatever the hours say', () => {
+    expect(closeBlocker({ ...draft, end: '11:00' })).toBeNull();
+    expect(closeBlocker({ ...draft, room: 'all', mode: 'time' })).toBeNull();
   });
 });
 

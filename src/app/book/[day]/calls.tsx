@@ -1,16 +1,19 @@
 import { FlashList } from '@shopify/flash-list';
 import { Phone } from 'lucide-react-native';
+import { useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CALL_LOG_DAYS } from '@/config';
 import { useData } from '@/data/store';
 import { useCalls } from '@/features/calls/CallsProvider';
 import { formatCallLine } from '@/features/booking/calls';
 import { CallRow } from '@/features/booking/CallRow';
 import { useBookingDraft } from '@/features/booking/draft';
 import { patientsOnPhone } from '@/features/booking/person';
+import { reportError } from '@/features/crashes/reportProblem';
 import { formatPhone } from '@/format/phone';
-import { countPeople } from '@/format/plural';
+import { countPeople, pluralUk } from '@/format/plural';
 import { joinWithDots } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
@@ -28,6 +31,7 @@ const RecentCallsScreen = () => {
   const { takeNumber } = useBookingDraft();
   const { space } = useTheme();
   const insets = useSafeAreaInsets();
+  const [askFailed, setAskFailed] = useState(false);
 
   // The first reading of the phone takes a moment: neither "no access" nor an empty list before it.
   if (callLogAccess === null) {
@@ -54,9 +58,32 @@ const RecentCallsScreen = () => {
             label="Дозволити"
             size="large"
             onPress={() => {
-              allowCallLog().catch((error: unknown) => console.error('Could not ask for the call log', error));
+              setAskFailed(false);
+              allowCallLog().catch((error: unknown) => {
+                reportError('Could not ask for the call log', error);
+                setAskFailed(true);
+              });
             }}
           />
+          {askFailed && (
+            <Text weight="semibold" color="dangerText" style={{ textAlign: 'center' }}>
+              Не вдалося запитати дозвіл. Спробуйте ще раз.
+            </Text>
+          )}
+          <Button label="Ввести номер вручну" variant="outline" size="large" onPress={() => router.back()} />
+        </View>
+      </>
+    );
+  }
+
+  if (recentCalls.length === 0) {
+    return (
+      <>
+        <ScreenHeader title="Останні дзвінки" onBack={() => router.back()} />
+        <View style={{ flex: 1, justifyContent: 'center', gap: space.lg, padding: space.lg }}>
+          <Text variant="emphasis" weight="bold" style={{ textAlign: 'center' }}>
+            За останні {CALL_LOG_DAYS} {pluralUk(CALL_LOG_DAYS, ['день', 'дні', 'днів'])} дзвінків немає
+          </Text>
           <Button label="Ввести номер вручну" variant="outline" size="large" onPress={() => router.back()} />
         </View>
       </>

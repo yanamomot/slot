@@ -9,6 +9,7 @@ import type { LocalDb } from '../db/local';
 import { COLUMNS, queueWrite, TABLES, type Table } from '../db/repository';
 import { isRoomColor } from '../db/rows';
 import { codeOf } from './failure';
+import { dropConfirmed, freeHourSlots, queueUnsent, type Kept } from './fullReload';
 import type { CloudFailure } from './push';
 
 /** The tables the phone reads from the cloud: the records, and the settings shared with the server. */
@@ -31,10 +32,10 @@ export type CloudCounter = (
   table: PullTable,
 ) => Promise<{ ok: true; count: number } | { ok: false; failure: CloudFailure }>;
 
-/** How a pull ended. `invalid`: the cloud refused a read or sent a row the phone cannot take, so nothing
+/** How a pull ended. `requeued`: rows of the phone the cloud did not have, queued for it again. `invalid`: the cloud refused a read or sent a row the phone cannot take, so nothing
  * was applied; `message` says where, with no value of any record. */
 export type PullResult =
-  | { kind: 'done'; changed: number }
+  | { kind: 'done'; changed: number; requeued: number }
   | { kind: Exclude<CloudFailure['kind'], 'rejected'> }
   | { kind: 'invalid'; message: string };
 
@@ -201,16 +202,6 @@ const readLastVersion = async (db: LocalDb): Promise<number | null> => {
  * install, a sign-out or a lost key emptied it, and the records come back by a restore (13.4). */
 export const hasPulled = async (db: LocalDb): Promise<boolean> => (await readLastVersion(db)) !== null;
 
-/** Takes off the phone every row the cloud is about to send again, except those still queued for it. */
-const dropUnqueued = async (db: LocalDb, table: PullTable): Promise<number> => {
-  const key = keyOf(table);
-  const { changes } = await db.runAsync(
-    `DELETE FROM ${table} WHERE NOT EXISTS (SELECT 1 FROM outbox WHERE table_name = '${table}' AND row_id = ${table}.${key})`,
-    [],
-  );
-  return changes;
-};
-
 /** Writes pulled rows the phone does not know yet. A row still queued for the cloud is left as it is:
  * the phone's change is newer and goes up with the next push (docs: reliability, K4). */
 const applyRows = async (db: LocalDb, { table, rows }: Pulled, onRow: () => void): Promise<number> => {
@@ -244,7 +235,8 @@ const applyRows = async (db: LocalDb, { table, rows }: Pulled, onRow: () => void
 
 export type PullOptions = {
   /** Reads everything and puts it in place of what the phone holds: a restore, or a phone that missed
-   * more than the cloud keeps the traces of deletions for (docs: data rules). Rows still queued stay. */
+   * more than the cloud keeps the traces of deletions for (docs: data rules). Rows still queued stay,
+   * and rows the cloud lacks or holds older are queued again (`fullReload.ts`). */
   fromScratch?: boolean;
   /** Counts the rows read, for the progress of a restore. */
   onRows?: (count: number) => void;
@@ -253,40 +245,77 @@ export type PullOptions = {
   onApplied?: (applied: number, total: number) => void;
 };
 
+/** Writes everything pulled in one go, inside the caller's transaction. In a full reload the phone's rows
+ * the cloud does not confirm stay, and are queued for it. */
+const applyPulled = async (
+  db: LocalDb,
+  pulled: readonly Pulled[],
+  fromScratch: boolean,
+  onApplied: (applied: number, total: number) => void,
+) => {
+  let changed = 0;
+  const kept: Kept[] = [];
+  if (fromScratch) {
+    for (const { table, rows } of pulled) {
+      // The settings are only the cloud's: the phone never changes them.
+      if (table === 'settings') {
+        changed += (await db.runAsync('DELETE FROM settings', [])).changes;
+        continue;
+      }
+      const result = await dropConfirmed(db, table, rows);
+      kept.push(result.kept);
+      changed += result.dropped;
+    }
+  }
+  const total = pulled.reduce((sum, { rows }) => sum + rows.length, 0);
+  let applied = 0;
+  onApplied(applied, total);
+  const onRow = () => {
+    applied += 1;
+    if (applied % SYNC_BATCH_ROWS === 0 || applied === total) onApplied(applied, total);
+  };
+  for (const { table, rows } of pulled) {
+    const keptIds = kept.find((entry) => entry.table === table)?.ids;
+    const incoming = rows.filter((row) => !keptIds?.has(String(row.id)));
+    // A row left out is still a row read, so the progress reaches its total.
+    for (let skipped = incoming.length; skipped < rows.length; skipped += 1) onRow();
+    if (fromScratch && table === 'working_hours') await freeHourSlots(db, incoming);
+    changed += await applyRows(db, { table, rows: incoming }, onRow);
+  }
+  if (!fromScratch) return { changed, requeued: 0 };
+  const { expired, requeued } = await queueUnsent(db, kept, new Date());
+  return { changed: changed + expired, requeued };
+};
+
 /**
  * Takes the cloud's changes into the local database (docs: reliability, sync): every row with a version
  * above the last one read, less an overlap, because transactions of the cloud may become visible out of
  * the order of their versions. Rows already known are skipped by their version. All tables are read
- * first and written in one transaction, so the phone never holds half of a pull.
+ * first and written in one transaction, so the phone never holds half of a pull. A cloud that no longer
+ * reaches the last version read was put back from a backup (or purged its newest row): all of it is read
+ * again, so the rows saved after the copy go up again.
  */
-export const pullChanges = async (
-  db: LocalDb,
-  read: CloudReader,
-  { fromScratch = false, onRows = () => undefined, onApplied = () => undefined }: PullOptions = {},
-): Promise<PullResult> => {
+export const pullChanges = async (db: LocalDb, read: CloudReader, options: PullOptions = {}): Promise<PullResult> => {
+  const { fromScratch = false, onRows = () => undefined, onApplied = () => undefined } = options;
   const last = fromScratch ? 0 : ((await queueWrite(() => readLastVersion(db))) ?? 0);
   const answer = await readNewer(read, Math.max(0, last - SYNC_PULL_OVERLAP), onRows);
   if (!answer.ok) return answer.result;
   const newest = answer.pulled
     .flatMap(({ rows }) => rows)
-    .reduce((highest, row) => Math.max(highest, Number(row.version)), last);
-  let changed = 0;
+    .reduce((highest, row) => Math.max(highest, Number(row.version)), 0);
+  if (newest < last) return pullChanges(db, read, { ...options, fromScratch: true });
+  let result = { changed: 0, requeued: 0 };
   await queueWrite(() =>
     db.withTransactionAsync(async () => {
-      if (fromScratch) for (const table of PULL_TABLES) changed += await dropUnqueued(db, table);
-      const total = answer.pulled.reduce((sum, { rows }) => sum + rows.length, 0);
-      let applied = 0;
-      onApplied(applied, total);
-      const onRow = () => {
-        applied += 1;
-        if (applied % SYNC_BATCH_ROWS === 0 || applied === total) onApplied(applied, total);
-      };
-      for (const pulled of answer.pulled) changed += await applyRows(db, pulled, onRow);
+      result = await applyPulled(db, answer.pulled, fromScratch, onApplied);
       await db.runAsync(
         'INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
         [LAST_VERSION, String(newest)],
       );
     }),
   );
-  return { kind: 'done', changed };
+  if (result.requeued > 0) {
+    reportProblem('The cloud lacked rows of the phone, queued again', `${result.requeued} rows`);
+  }
+  return { kind: 'done', ...result };
 };

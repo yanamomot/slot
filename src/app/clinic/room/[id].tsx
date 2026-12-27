@@ -11,9 +11,10 @@ import { useChange } from '@/features/settings/change';
 import { comingVisits, conflictsOf } from '@/features/settings/conflicts';
 import { WEEKDAYS } from '@/data/types';
 import { hoursSummary } from '@/features/settings/hoursText';
-import { hoursChanged, initialRoomDraft, ROOM_COLORS, withRoom } from '@/features/settings/room';
+import { hoursChanged, initialRoomDraft, ROOM_COLORS, roomChanged, withRoom } from '@/features/settings/room';
 import { useRoomDraft } from '@/features/settings/roomDraft';
 import { countAppointments, countProcedures, pluralUk } from '@/format/plural';
+import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import type { RoomColorKey } from '@/theme/tokens';
@@ -38,22 +39,19 @@ const COLOR_NAMES: Readonly<Record<RoomColorKey, string>> = {
 
 // A room: new (10.1, id "new") or changed (10.3). Its hours are edited on their own screen (10.2,
 // 10.4); new hours always ask first (10.5), and the visits they leave out are moved (10.6).
-const RoomEdit = () => {
+const RoomForm = ({ id }: { id: string }) => {
   const router = useGuardedRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
   const { start } = useChange();
   const { editFor, update, clear } = useRoomDraft();
   const { colors, roomColors, radius, size, space } = useTheme();
-  const [sheet, setSheet] = useState<'hours' | 'hide' | null>(null);
+  const [sheet, setSheet] = useState<'hours' | 'hide' | 'leave' | null>(null);
   // The change with the new hours, made when "Зберегти" asks about them.
   const [asked, setAsked] = useState<{ apply: ClinicChange } | null>(null);
   // The draft belongs to this screen: leaving it, saved or not, drops it.
   useEffect(() => clear, [clear]);
 
   const isNew = id === 'new';
-  // A link to a room that is not there (a stale or mistyped one).
-  if (!isNew && !data.rooms.some((item) => item.id === id)) return <Redirect href="/clinic/services" />;
   const { base, draft } = editFor(id, data.clinic);
   const setDraft = (next: typeof draft) => update(id, { base, draft: next });
   const room = data.rooms.find((item) => item.id === id);
@@ -70,6 +68,12 @@ const RoomEdit = () => {
     sheet === 'hours' && asked ? conflictsOf(data.clinic, asked.apply(data.clinic), data.now) : [];
 
   const close = () => router.back();
+  // "Зберегти години" only fills this form, so leaving it with something unsaved asks first.
+  const leave = () => {
+    if (roomChanged(initialRoomDraft(base, id), draft)) setSheet('leave');
+    else close();
+  };
+  useBackPress(leave);
   /** Leaves the screen only once the change is saved; otherwise «Не вдалося зберегти на телефоні» shows over it. */
   const saveAndClose = async (change: ClinicChange) => {
     if (await data.changeClinic(change)) close();
@@ -113,7 +117,7 @@ const RoomEdit = () => {
 
   return (
     <KeyboardAvoidingView behavior="height" style={{ flex: 1 }}>
-      <ScreenHeader title={isNew ? 'Новий кабінет' : 'Змінити кабінет'} onBack={close} />
+      <ScreenHeader title={isNew ? 'Новий кабінет' : 'Змінити кабінет'} onBack={leave} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.md }}
@@ -203,6 +207,23 @@ const RoomEdit = () => {
         />
       </BottomBar>
 
+      <BottomSheet
+        visible={sheet === 'leave'}
+        onClose={() => setSheet(null)}
+        title="Вийти без збереження?"
+        subtitle="Зміни кабінету не збережені."
+      >
+        <Button
+          label="Так, вийти"
+          variant="danger"
+          size="large"
+          onPress={() => {
+            setSheet(null);
+            close();
+          }}
+        />
+        <Button label="Ні, залишитися" variant="outline" size="large" onPress={() => setSheet(null)} />
+      </BottomSheet>
       {room && (
         <BottomSheet
           visible={sheet === 'hours'}
@@ -236,7 +257,7 @@ const RoomEdit = () => {
             <Text>
               {procedures > 0
                 ? `Зникнуть з вибору ${countProcedures(procedures)} й фільтр на календарі.`
-                : 'Зникне з вибору фільтр на календарі.'}
+                : 'Зникне фільтр на календарі.'}
             </Text>
             {coming > 0 && (
               <Text>
@@ -253,6 +274,14 @@ const RoomEdit = () => {
       )}
     </KeyboardAvoidingView>
   );
+};
+
+const RoomEdit = () => {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { rooms } = useData();
+  // A link to a room that is not there (a stale or mistyped one).
+  if (id !== 'new' && !rooms.some((item) => item.id === id)) return <Redirect href="/clinic/services" />;
+  return <RoomForm id={id} />;
 };
 
 export default RoomEdit;
