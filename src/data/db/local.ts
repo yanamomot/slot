@@ -9,6 +9,11 @@ export type LocalDb = {
   execAsync(source: string): Promise<void>;
   /** `changes`: the rows the statement wrote. */
   runAsync(source: string, params: SQLiteBindValue[]): Promise<{ changes: number }>;
+  /** A statement run many times with other values; finalize it when done. */
+  prepareAsync(source: string): Promise<{
+    executeAsync(params: SQLiteBindValue[]): Promise<{ changes: number }>;
+    finalizeAsync(): Promise<void>;
+  }>;
   getAllAsync<T>(source: string, params: SQLiteBindValue[]): Promise<T[]>;
   getFirstAsync<T>(source: string, params: SQLiteBindValue[]): Promise<T | null>;
   /** Not exclusive: only the write queue of the data provider may use the connection while it runs. */

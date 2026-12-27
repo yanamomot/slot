@@ -69,7 +69,7 @@ const sync = {
   deleted: flag,
 };
 
-const SCHEMAS = {
+export const SCHEMAS = {
   rooms: z.object({
     id: z.uuid(),
     name: z.string().min(1),
@@ -146,33 +146,46 @@ const SCHEMAS = {
 
 type Pulled = { table: PullTable; rows: LocalRow[] };
 
-/** Reads every table's rows newer than `fromVersion`, page by page. */
+type Unread = { ok: false; result: PullResult };
+
+/** Reads one table's rows newer than `fromVersion`, page by page. */
+const readTable = async (
+  read: CloudReader,
+  table: PullTable,
+  fromVersion: number,
+  onRows: (count: number) => void,
+): Promise<({ ok: true } & Pulled) | Unread> => {
+  const rows: LocalRow[] = [];
+  let after = fromVersion;
+  for (;;) {
+    const answer = await read(table, columnsOf(table), after, SYNC_BATCH_ROWS);
+    if (!answer.ok) return { ok: false, result: pullFailure(table, answer.failure) };
+    for (const raw of answer.rows) {
+      const parsed = SCHEMAS[table].safeParse(raw);
+      if (!parsed.success) {
+        const fields = parsed.error.issues.map(({ path, code }) => `${path.join('.')} ${code}`);
+        return { ok: false, result: invalid(`${table} row not understood, ${fields.join(', ')}`) };
+      }
+      rows.push(parsed.data);
+    }
+    onRows(answer.rows.length);
+    const last = rows.at(-1);
+    if (answer.rows.length < SYNC_BATCH_ROWS || !last) return { ok: true, table, rows };
+    after = Number(last.version);
+  }
+};
+
+/** Reads every table at once: a pull is one wait for the network, not one per table. */
 const readNewer = async (
   read: CloudReader,
   fromVersion: number,
   onRows: (count: number) => void,
-): Promise<{ ok: true; pulled: Pulled[] } | { ok: false; result: PullResult }> => {
+): Promise<{ ok: true; pulled: Pulled[] } | Unread> => {
+  const answers = await Promise.all(PULL_TABLES.map((table) => readTable(read, table, fromVersion, onRows)));
   const pulled: Pulled[] = [];
-  for (const table of PULL_TABLES) {
-    const rows: LocalRow[] = [];
-    let after = fromVersion;
-    for (;;) {
-      const answer = await read(table, columnsOf(table), after, SYNC_BATCH_ROWS);
-      if (!answer.ok) return { ok: false, result: pullFailure(table, answer.failure) };
-      for (const raw of answer.rows) {
-        const parsed = SCHEMAS[table].safeParse(raw);
-        if (!parsed.success) {
-          const fields = parsed.error.issues.map(({ path, code }) => `${path.join('.')} ${code}`);
-          return { ok: false, result: invalid(`${table} row not understood, ${fields.join(', ')}`) };
-        }
-        rows.push(parsed.data);
-      }
-      onRows(answer.rows.length);
-      const last = rows.at(-1);
-      if (answer.rows.length < SYNC_BATCH_ROWS || !last) break;
-      after = Number(last.version);
-    }
-    pulled.push({ table, rows });
+  for (const answer of answers) {
+    if (!answer.ok) return answer;
+    pulled.push(answer);
   }
   return { ok: true, pulled };
 };
@@ -213,14 +226,18 @@ const applyRows = async (db: LocalDb, { table, rows }: Pulled, onRow: () => void
     ON CONFLICT (${key}) DO UPDATE SET ${updates}
     WHERE excluded.version > coalesce(${table}.version, 0)
       AND NOT EXISTS (SELECT 1 FROM outbox WHERE table_name = '${table}' AND row_id = excluded.${key})`;
+  if (rows.length === 0) return 0;
+  // Prepared once per table: a restore writes thousands of rows.
+  const statement = await db.prepareAsync(upsert);
   let changed = 0;
-  for (const row of rows) {
-    const { changes } = await db.runAsync(
-      upsert,
-      columns.map((column) => row[column] ?? null),
-    );
-    changed += changes;
-    onRow();
+  try {
+    for (const row of rows) {
+      const { changes } = await statement.executeAsync(columns.map((column) => row[column] ?? null));
+      changed += changes;
+      onRow();
+    }
+  } finally {
+    await statement.finalizeAsync();
   }
   return changed;
 };
