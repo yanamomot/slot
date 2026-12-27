@@ -14,6 +14,7 @@ export const ProgressBar = ({ done, total, accessibilityLabel }: ProgressBarProp
   const share = total === 0 ? 0 : Math.min(done / total, 1);
   return (
     <View
+      accessible
       accessibilityRole="progressbar"
       accessibilityLabel={accessibilityLabel}
       accessibilityValue={{ min: 0, max: total, now: done }}

@@ -236,7 +236,7 @@ const CloseTime = () => {
         )}
         {closures.length > 0 && (
           <View style={{ gap: space.sm, paddingTop: space.md }}>
-            <Text variant="caption" weight="bold" color="textMuted">
+            <Text variant="caption" weight="bold" color="textMuted" accessibilityRole="header">
               УЖЕ ЗАКРИТО
             </Text>
             {closures.map((closure) => (

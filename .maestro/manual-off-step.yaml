@@ -6,7 +6,7 @@ tags: [booking]
 - runFlow: common/launch.yaml
 - tapOn: 'Налаштування'
 - tapOn: 'Послуги й кабінети.*'
-- tapOn: 'Змінити: Гастроскопія'
+- tapOn: 'Змінити: Гастроскопія,.*'
 - scrollUntilVisible:
     element: 'Доповнення 1: хвилини'
     direction: DOWN
@@ -20,7 +20,7 @@ tags: [booking]
 - tapOn: 'Записати'
 - tapOn: 'Далі — вибрати послугу'
 - tapOn: 'Гастроскопія.*'
-- tapOn: 'Гастроскопія: Біопсія'
+- tapOn: 'Гастроскопія: Біопсія.*'
 - assertVisible: '37.хв.*'
 - tapOn: 'Далі — час.*'
 - tapOn: '13:22'

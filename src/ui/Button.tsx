@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react-native';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useTheme } from '@/theme/theme';
+import { spokenText } from '@/format/text';
 import type { ColorToken } from '@/theme/tokens';
 
 import { Text } from './Text';
@@ -31,6 +32,8 @@ export type ButtonProps = {
   size?: ButtonSize;
   icon?: LucideIcon;
   accessibilityLabel?: string;
+  /** Given for one of a few options: TalkBack reads the button as a radio, checked or not. */
+  checked?: boolean;
   /** Not ready yet (a step with empty fields): muted text, and a tap does nothing. */
   disabled?: boolean;
   /** What a disabled button stands on: white on the grey page (a step's main button), grey on a white
@@ -84,6 +87,7 @@ export const Button = ({
   size = 'regular',
   icon: Icon,
   accessibilityLabel,
+  checked,
   disabled = false,
   disabledOn = 'bg',
   style,
@@ -95,9 +99,9 @@ export const Button = ({
   return (
     <Tappable
       onFill={look.background === 'primary' || look.background === 'danger'}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled }}
+      accessibilityRole={checked === undefined ? 'button' : 'radio'}
+      accessibilityLabel={accessibilityLabel ?? spokenText(label)}
+      accessibilityState={checked === undefined ? { disabled } : { disabled, checked }}
       disabled={disabled}
       onPress={onPress}
       style={[

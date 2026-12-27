@@ -1,6 +1,7 @@
 import { useState, type ComponentProps } from 'react';
 import { TextInput, View, type TextInputProps } from 'react-native';
 
+import { spokenText } from '@/format/text';
 import { useTheme } from '@/theme/theme';
 
 import { Text } from './Text';
@@ -102,7 +103,7 @@ export const TextField = ({
         </Text>
       ) : (
         note !== undefined && (
-          <Text variant="caption" weight="semibold" color="primaryText">
+          <Text variant="caption" weight="semibold" color="primaryText" accessibilityLabel={spokenText(note)}>
             {note}
           </Text>
         )

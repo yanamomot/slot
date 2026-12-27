@@ -37,7 +37,7 @@ a screen's scroll: **BottomBar**. UI kit: `/dev/ui-kit`, sections "Button",
 | add an item at the end of a list | `dashed`: "Новий кабінет" (9.1, 9.2) |
 | destructive | `dangerSoft` on the screen ("Скасувати запис", "Приховати послугу", "Вийти з акаунта"); it opens a `BottomSheet` whose confirm is `danger` `large` |
 | a negative answer that is not the main one | `dangerOutline`: "Не прийшов" in "Пацієнт прийшов?" (7.7) |
-| one of a few options (theme) | `picked` with `Check`, `outline` otherwise; `accessibilityLabel` says "вибрано" (12.1) |
+| one of a few options (theme) | `picked` with `Check`, `outline` otherwise; `checked` makes each a radio for TalkBack (12.1) |
 | "Не прийшов" once marked | `dangerSoft`; "Прийшов" once marked is `primary` (5.1) |
 | on the dark toast | `inverse`, nowhere else (`UndoToast`) |
 | touch area | 52 everywhere: IconButton drawn at 44 adds `hitSlop` |

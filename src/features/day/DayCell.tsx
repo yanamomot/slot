@@ -1,10 +1,12 @@
 import { View } from 'react-native';
 
-import { formatDayMonth, formatDayOfMonth, formatWeekdayShort, type DayKey } from '@/format/date';
+import { formatDayOfMonth, formatWeekdayShort, type DayKey } from '@/format/date';
 import { useTheme } from '@/theme/theme';
 import type { ColorToken } from '@/theme/tokens';
 import { Text } from '@/ui/Text';
 import { Tappable } from '@/ui/Tappable';
+
+import { dayCellLabel } from './dayCellLabel';
 
 export type DayCellState = {
   selected: boolean;
@@ -79,15 +81,13 @@ export const DayCell = ({
     };
   })();
 
-  const status = closed ? ' — вихідний' : past ? ' — минув' : '';
-
   // The border lives inside an equal-width column: Yoga counts a flex item's border
   // in its basis, so a ringed cell would otherwise come out wider than a plain one.
   return (
     <View style={{ flex: 1 }}>
       <Tappable
         accessibilityRole="button"
-        accessibilityLabel={`${formatDayMonth(day)}${status}`}
+        accessibilityLabel={dayCellLabel(day, { today, closed, past })}
         accessibilityState={{ selected, disabled: closed || disabled }}
         disabled={closed || disabled}
         onPress={() => onPress(day)}
