@@ -8,7 +8,7 @@ import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useSingleFlight } from '@/hooks/useSingleFlight';
 
 import { picksOf, withPicks } from './addons';
-import { replaceBooking, withoutBooking } from './correction';
+import { withoutBooking } from './correction';
 import { useBookingDraft, type BookingDraft } from './draft';
 import { knownPatient } from './person';
 import { firstStalePick, type TimePick } from './pick';
@@ -79,16 +79,18 @@ export const useTakeTime = () => {
         return { serviceId: item.id, startsAt: isoAt(picked.day, picked.time), addons };
       });
       setSaving(true);
+      // A correction takes the booking it corrects off in the same write (2.6).
       const done = await data.book(
         patient ? { id: patient.id } : { name: draft.name.trim(), phoneE164: phone.e164 },
         items,
+        draft.correcting,
       );
       // Not saved: the step stays, and "Записати" can be tapped again.
       if (!done) {
         setSaving(false);
         return false;
       }
-      saved(draft.correcting ? await replaceBooking(data, draft.correcting, done) : done);
+      saved(done);
       go({ pathname: '/book/[day]/done', params: { day: draft.day } });
       return true;
     });

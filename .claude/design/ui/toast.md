@@ -1,13 +1,14 @@
 # Toast
 
-Default for new code: **UndoToast** (`src/ui/UndoToast.tsx`), shown through the
-store, never placed by a screen. UI kit: `/dev/ui-kit`, section "UndoToast".
+Default for new code: **UndoToast** (`src/ui/UndoToast.tsx`), shown through
+`useUndo()` (`src/data/undo.tsx`), never placed by a screen. UI kit: `/dev/ui-kit`, section "UndoToast".
 
 ## Use
 
 ```tsx
-const previous = data.move(id, to);
-data.offerUndo({
+const { offerUndo } = useUndo();
+const previous = await data.move(id, to);
+offerUndo({
   text: `${surnameOf(patient.name)} перенесено на`,
   detail: `${formatShortDate(day)}, ${time}`,
   undo: () => data.restore(previous),
@@ -25,7 +26,7 @@ router.dismissTo({ pathname: '/', params: { date: oldDay } });
 
 | Case | Rule |
 | ---- | ---- |
-| showing it | `offerUndo` in the store; `app/_layout.tsx` draws it over every screen, `key` per offer |
+| showing it | `offerUndo` of `useUndo()`, taken away by the next change of the data; `app/_layout.tsx` draws it over every screen, `key` per offer |
 | where | above the tab bar on the tabs, above the system inset elsewhere, and above a screen's `BottomBar`, which reports its height (`src/ui/toastPlacement.ts`, `src/ui/toastArea.tsx`) |
 | the list under it | a scroll it can cover adds `useToastSpace()` (`src/hooks/useToastSpace.ts`) to its bottom padding |
 | how long | `UNDO_TOAST_SEC` (10, specification minimum) or Android's longer "Time to take action"; the bar runs even with animations off |

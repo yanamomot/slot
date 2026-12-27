@@ -24,3 +24,21 @@ export const commitChange = async (current: StoredData, change: Change, save: Sa
   }
   return next;
 };
+
+/** A saved change: the data before it and the data the database took. */
+export type Saved = { before: StoredData; after: StoredData };
+
+/**
+ * Tries a change until the database takes it, asking her after every refusal whether to try again
+ * («Не вдалося зберегти на телефоні»). Resolves to what was saved, or null once she gives it up.
+ */
+export const saveUntilTaken = async (
+  attempt: () => Promise<Saved | null>,
+  askAgain: () => Promise<boolean>,
+): Promise<Saved | null> => {
+  for (;;) {
+    const saved = await attempt();
+    if (saved !== null) return saved;
+    if (!(await askAgain())) return null;
+  }
+};
