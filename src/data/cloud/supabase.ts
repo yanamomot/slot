@@ -4,6 +4,10 @@ import { createClient } from '@supabase/supabase-js';
 import { deleteItemAsync, getItemAsync, setItemAsync } from 'expo-secure-store';
 import { AppState } from 'react-native';
 
+import { NETWORK_TIMEOUT_MS } from '@/config';
+
+import { fetchWithTimeout } from './timeout';
+
 // The one client of the cloud (Supabase). Its URL and publishable key come from .env.local in development
 // and from EAS env in builds; the publishable key is public by design, RLS decides what it may touch.
 // The session (the tokens of the signed-in user) is kept in SecureStore, encrypted with a key of the
@@ -21,7 +25,11 @@ const publishableKey = required(
   process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
 );
 
+/** Every request to the cloud goes through this, so none of them can hang for ever. */
+export const networkFetch = fetchWithTimeout((input, init) => fetch(input, init), NETWORK_TIMEOUT_MS);
+
 export const supabase = createClient(url, publishableKey, {
+  global: { fetch: networkFetch },
   auth: {
     storage: { getItem: getItemAsync, setItem: setItemAsync, removeItem: deleteItemAsync },
     autoRefreshToken: true,
