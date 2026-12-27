@@ -48,8 +48,19 @@ export const Wheel = ({ values, value, onChange, accessibilityLabel }: WheelProp
   };
 
   return (
-    <View style={{ flex: 1, height: row * (WHEEL_ROWS_AROUND * 2 + 1) }}>
+    // TalkBack's adjustable element is this wrapper: on the ScrollView its own scrolling takes the
+    // increment and decrement gestures, so the value never changed.
+    <View
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityValue={{ text: value }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={(event) => select(index + (event.nativeEvent.actionName === 'increment' ? 1 : -1), true)}
+      style={{ flex: 1, height: row * (WHEEL_ROWS_AROUND * 2 + 1) }}
+    >
       <ScrollView
+        importantForAccessibility="no-hide-descendants"
         ref={ref}
         snapToInterval={row}
         decelerationRate="fast"
@@ -59,12 +70,6 @@ export const Wheel = ({ values, value, onChange, accessibilityLabel }: WheelProp
         onLayout={() => ref.current?.scrollTo({ y: index * row, animated: false })}
         onScrollEndDrag={settle}
         onMomentumScrollEnd={settle}
-        accessible
-        accessibilityRole="adjustable"
-        accessibilityLabel={accessibilityLabel}
-        accessibilityValue={{ text: value }}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={(event) => select(index + (event.nativeEvent.actionName === 'increment' ? 1 : -1), true)}
       >
         {values.map((item, at) => {
           const picked = item === value;
