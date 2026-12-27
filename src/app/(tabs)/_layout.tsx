@@ -1,11 +1,11 @@
 import { Tabs } from 'expo-router';
 import { Calendar, Search, Settings, type LucideIcon } from 'lucide-react-native';
-import { Pressable } from 'react-native';
+import { Pressable, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme/theme';
 import { Text } from '@/ui/Text';
-import { tabBarHeight } from '@/ui/toastPlacement';
+import { tabBarHeight, tabItemHeight } from '@/ui/toastPlacement';
 
 const TABS: readonly { name: string; title: string; Icon: LucideIcon }[] = [
   { name: 'index', title: 'Календар', Icon: Calendar },
@@ -16,7 +16,9 @@ const TABS: readonly { name: string; title: string; Icon: LucideIcon }[] = [
 // Bottom tabs as in the prototype: surface bar with a top border, 60 high items,
 // the active tab in the primary text colour and bold.
 const TabsLayout = () => {
-  const { colors, size, space } = useTheme();
+  const { colors, font, size, space } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const labelHeight = font.size.caption * font.lineHeight.body * fontScale;
   const insets = useSafeAreaInsets();
 
   return (
@@ -30,12 +32,12 @@ const TabsLayout = () => {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
           borderTopWidth: space.hairline,
-          height: tabBarHeight(size, space, insets.bottom),
+          height: tabBarHeight(size, space, insets.bottom, labelHeight),
           paddingTop: space.sm,
           paddingBottom: space.lg + insets.bottom,
           paddingHorizontal: space.sm,
         },
-        tabBarItemStyle: { height: size.tabBar, gap: space.xs },
+        tabBarItemStyle: { height: tabItemHeight(size, space, labelHeight), gap: space.xs },
         // No ripple and no shade: the tab turning teal and bold is the feedback (the default ripple read as a black blot).
         // The tab bar hands its button a ripple; it is left out. The ref is typed for a View, not a
         // Pressable, and the tab bar does not need it.

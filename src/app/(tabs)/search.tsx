@@ -70,7 +70,13 @@ const SearchScreen = () => {
           keyExtractor={(result) => result.patient.id}
           renderItem={({ item }) => <SearchResultCard result={item} onBook={() => book(item.patient.id)} />}
           ListHeaderComponent={
-            <Text variant="caption" weight="semibold" color="textMuted" style={{ paddingBottom: space.md }}>
+            <Text
+              variant="caption"
+              weight="semibold"
+              color="textMuted"
+              accessibilityLiveRegion="polite"
+              style={{ paddingBottom: space.md }}
+            >
               Знайдено {countPatients(results.length)}
             </Text>
           }

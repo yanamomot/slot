@@ -2,6 +2,7 @@ import { useState, type ComponentProps } from 'react';
 import { TextInput, View, type TextInputProps } from 'react-native';
 
 import { spokenText } from '@/format/text';
+import { useAnnounce } from '@/hooks/useAnnounce';
 import { useTheme } from '@/theme/theme';
 
 import { Text } from './Text';
@@ -54,6 +55,7 @@ export const TextField = ({
   const [focused, setFocused] = useState(false);
   const fontSize = phone ? font.size.title : font.size.emphasis;
   const grey = prefilled && !focused;
+  useAnnounce(error ?? null);
 
   return (
     <View style={{ gap: space.sm }}>

@@ -1,5 +1,6 @@
 import { Copy } from 'lucide-react-native';
 import { useState } from 'react';
+import { AccessibilityInfo } from 'react-native';
 
 import { WEEKDAYS, type Weekday } from '@/data/types';
 import { BottomSheet } from '@/ui/BottomSheet';
@@ -81,9 +82,12 @@ export const CopyDaySheet = ({ visible, draft, from, onCopy, onClose }: CopyDayS
         disabled={picked.length === 0 || (!what.hours && !what.breaks)}
         onPress={() => {
           onCopy(picked, what);
+          // The sheet closes over the result, which is not on screen to be read.
+          AccessibilityInfo.announceForAccessibility('Скопійовано');
           close();
         }}
       />
+      <Button label="Не копіювати" variant="outline" size="large" onPress={close} />
     </BottomSheet>
   );
 };

@@ -65,6 +65,7 @@ export const CallRow = ({ kind, title, subtitle, when, onLine, onPress }: CallRo
           variant="caption"
           weight="semibold"
           color={onLine ? 'primaryText' : kind === 'missed' ? 'dangerText' : 'textMuted'}
+          accessibilityLiveRegion={onLine ? 'polite' : 'none'}
         >
           {when}
         </Text>

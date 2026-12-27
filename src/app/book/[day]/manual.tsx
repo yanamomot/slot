@@ -95,38 +95,41 @@ const ManualTime = () => {
           Для випадків, коли лікар погодився взяти пацієнта поза вільними вікнами.
         </Text>
         <ClockWheels value={start} onChange={setStart} />
-        {!future && (
-          <Banner tone="warning">
-            <Text variant="caption" weight="bold" color="warningText">
-              Цей час уже минув. Виберіть інший.
-            </Text>
-          </Banner>
-        )}
-        {future && (others.length > 0 || sentences.length > 0) && (
-          <Banner tone="warning">
-            <Text variant="caption" color="warningText">
-              {others.length > 0 && (
-                <>
-                  <Text variant="caption" weight="bold" color="warningText">
-                    {start}–{end} накладається
-                  </Text>{' '}
-                  {others.length === 1 ? 'на запис' : 'на записи'} {others.join(', ')}.{' '}
-                </>
-              )}
-              {sentences.map((sentence, position) => (
-                <Text
-                  key={sentence}
-                  variant="caption"
-                  weight={others.length === 0 && position === 0 ? 'bold' : 'regular'}
-                  color="warningText"
-                >
-                  {sentence}{' '}
-                </Text>
-              ))}
-              Записати все одно?
-            </Text>
-          </Banner>
-        )}
+        {/* Stays mounted, so TalkBack says a warning as the wheels bring it up. */}
+        <View accessibilityLiveRegion="polite">
+          {!future && (
+            <Banner tone="warning">
+              <Text variant="caption" weight="bold" color="warningText">
+                Цей час уже минув. Виберіть інший.
+              </Text>
+            </Banner>
+          )}
+          {future && (others.length > 0 || sentences.length > 0) && (
+            <Banner tone="warning">
+              <Text variant="caption" color="warningText">
+                {others.length > 0 && (
+                  <>
+                    <Text variant="caption" weight="bold" color="warningText">
+                      {start}–{end} накладається
+                    </Text>{' '}
+                    {others.length === 1 ? 'на запис' : 'на записи'} {others.join(', ')}.{' '}
+                  </>
+                )}
+                {sentences.map((sentence, position) => (
+                  <Text
+                    key={sentence}
+                    variant="caption"
+                    weight={others.length === 0 && position === 0 ? 'bold' : 'regular'}
+                    color="warningText"
+                  >
+                    {sentence}{' '}
+                  </Text>
+                ))}
+                Записати все одно?
+              </Text>
+            </Banner>
+          )}
+        </View>
       </ScrollView>
       <BottomBar gap="md">
         <Button

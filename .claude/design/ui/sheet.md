@@ -35,6 +35,7 @@ UI kit: `/dev/ui-kit`, sections "ScreenHeader, BottomSheet, SheetBox" and "Progr
 | ---- | ---- |
 | sheet actions | the main one first (`primary`, or `danger` for a sharp action), all `large`; the answer "Ні, …" `outline` `large` last (button.md) |
 | sheet title | a question; who, when and what it touches go in a `SheetBox`; a one-line fact ("Нові години: …") in `subtitle` |
+| a way out | a sheet that asks or edits has a button that changes nothing ("Не копіювати"), besides Back and the backdrop |
 | a list in a sheet | capped, the rest counted, so the actions stay on screen at font ×1.3 |
 | height | the sheet stops under the status bar; the title stays, everything under it scrolls |
 

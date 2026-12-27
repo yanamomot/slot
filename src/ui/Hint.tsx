@@ -3,6 +3,7 @@ import { Modal, ScrollView, View, useWindowDimensions, type ViewInstance } from 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { joinWithDots } from '@/format/text';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useTheme } from '@/theme/theme';
 
 import { Button } from './Button';
@@ -24,6 +25,7 @@ export type HintProps = {
 export const Hint = ({ visible, target, title, body, onDismiss }: HintProps) => {
   const { colors, radius, size, space } = useTheme();
   const window = useWindowDimensions();
+  const reducedMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
   const [rect, setRect] = useState<TargetRect | null>(null);
 
@@ -55,7 +57,7 @@ export const Hint = ({ visible, target, title, body, onDismiss }: HintProps) => 
     <Modal
       visible={visible && placement !== null}
       transparent
-      animationType="fade"
+      animationType={reducedMotion ? 'none' : 'fade'}
       statusBarTranslucent
       navigationBarTranslucent
       onRequestClose={onDismiss}
