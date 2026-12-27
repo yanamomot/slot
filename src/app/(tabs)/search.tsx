@@ -12,14 +12,9 @@ import { countPatients } from '@/format/plural';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
+import { MediumListGap } from '@/ui/ListGap';
 import { SearchField } from '@/ui/SearchField';
 import { Text } from '@/ui/Text';
-
-// FlashList's container takes padding only, so the space between cards is a separator.
-const Gap = () => {
-  const { space } = useTheme();
-  return <View style={{ height: space.md }} />;
-};
 
 // Search (8.1, 8.3): find a person by surname or number, call them or book them again.
 const SearchScreen = () => {
@@ -79,7 +74,7 @@ const SearchScreen = () => {
               Знайдено {countPatients(results.length)}
             </Text>
           }
-          ItemSeparatorComponent={Gap}
+          ItemSeparatorComponent={MediumListGap}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ padding: space.lg }}
         />
