@@ -35,6 +35,8 @@ export type DayView = {
   kind: DayKind;
   /** Active visits of the day in every room, whatever the filter. */
   total: number;
+  /** How many of them the room filter leaves out. */
+  hidden: number;
   /** Finished visits (today) or all of them (a past day). */
   past: DayRow[];
   /** Groups with a visit going on right now. */
@@ -119,11 +121,12 @@ export const buildDayView = (data: DayData, day: DayKey, roomId: string | null):
   const kind: DayKind = day < today ? 'past' : day === today ? 'today' : 'future';
   const allRows = rowsOfDay(data, day);
   const rows = roomId === null ? allRows : allRows.filter((row) => row.room.id === roomId);
+  const hidden = allRows.length - rows.length;
   const now = new Date(data.now).getTime();
 
   // A past day lists every visit; a day without visits shows the empty state (7.5), breaks included.
   if (kind === 'past' || rows.length === 0) {
-    return { kind, total: allRows.length, past: rows, current: [], upcoming: [], minutesToNext: null };
+    return { kind, total: allRows.length, hidden, past: rows, current: [], upcoming: [], minutesToNext: null };
   }
 
   const groups = groupByStart(rows);
@@ -155,5 +158,5 @@ export const buildDayView = (data: DayData, day: DayKey, roomId: string | null):
   const minutesToNext =
     kind === 'today' && firstLater ? Math.ceil((new Date(firstLater.startsAt).getTime() - now) / MS_PER_MINUTE) : null;
 
-  return { kind, total: allRows.length, past, current, upcoming, minutesToNext };
+  return { kind, total: allRows.length, hidden, past, current, upcoming, minutesToNext };
 };

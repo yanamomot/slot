@@ -72,7 +72,8 @@ const DayScreen = () => {
   const canBook = data.services.some((service) => !service.hidden && shownRooms.has(service.roomId));
   // Nothing to book and nothing booked: the first start (13.1). Visits left after every procedure was
   // hidden still show, under a grey "+ Записати".
-  const firstRun = !canBook && !hasVisits;
+  const firstRun = !canBook && view.total === 0;
+  const filterRoom = data.rooms.find((room) => room.id === roomId);
   const bookRef = useRef<ViewInstance>(null);
   // On a day gone by "Перегляд" stands where "+ Записати" is, so the hint waits for another day.
   const hint = useHint('day', canBook && view.kind !== 'past');
@@ -176,7 +177,15 @@ const DayScreen = () => {
           }
         />
       ) : (
-        <EmptyDay day={day} past={view.kind === 'past'} />
+        <EmptyDay
+          day={day}
+          past={view.kind === 'past'}
+          filtered={
+            filterRoom && view.hidden > 0
+              ? { roomName: filterRoom.name, hidden: view.hidden, onShowAll: () => setRoomId(null) }
+              : null
+          }
+        />
       )}
 
       <MarkSheet row={markRow} onSetAttended={setAttended} onClose={() => setMarkRow(null)} />

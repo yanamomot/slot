@@ -35,6 +35,8 @@ describe('buildDayView on the demo day at 10:15 (2.1)', () => {
   it('keeps the visits of one room only when filtered, the total stays', () => {
     const endoscopy = buildDayView(data, '2026-12-15', demoId('room-endo'));
     expect(endoscopy.total).toBe(9);
+    expect(endoscopy.hidden).toBeGreaterThan(0);
+    expect(view.hidden).toBe(0);
     expect(upcomingTimes(endoscopy)).toEqual(['11:30', '12:00']);
   });
 });
@@ -53,6 +55,14 @@ describe('other days', () => {
     expect(view.current).toEqual([]);
     expect(view.minutesToNext).toBeNull();
     expect(view.upcoming.filter((item) => item.kind === 'group')).toHaveLength(7);
+  });
+
+  it('counts the visits of other rooms when the chosen room has none', () => {
+    const appointments = data.appointments.filter((item) => item.roomId !== demoId('room-us'));
+    const filtered = buildDayView({ ...data, appointments }, '2026-12-16', demoId('room-us'));
+    expect(filtered.upcoming).toEqual([]);
+    expect(filtered.hidden).toBe(filtered.total);
+    expect(filtered.total).toBeGreaterThan(0);
   });
 
   it('has nothing on an empty working day (7.5)', () => {
