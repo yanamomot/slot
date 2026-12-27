@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useEffectEvent, useRef, useState,
 import { AppState } from 'react-native';
 
 import { RETENTION_CLEANUP_EVERY_MS } from '@/config';
+import { reportError } from '@/features/crashes/reportProblem';
 import { dayKeyOf } from '@/format/date';
 
 import { changesFrom, type ClinicChange } from './clinicChange';
@@ -227,7 +228,7 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
   useEffect(() => {
     const run = () => {
       cleanUpIfDue().catch((error: unknown) => {
-        console.error('Could not clean up the records older than the retention window', error);
+        reportError('Could not clean up the records older than the retention window', error);
       });
     };
     run();

@@ -3,6 +3,7 @@ import { getItemAsync, setItemAsync } from 'expo-secure-store';
 import { deleteDatabaseAsync, openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 
 import { DATABASE_KEY_BYTES } from '@/config';
+import { reportProblem } from '@/features/crashes/reportProblem';
 
 import { migrate } from './migrate';
 
@@ -82,7 +83,7 @@ export const openDatabase = async (): Promise<SQLiteDatabase> => {
     }
     // The key is new but a file is left from before: Android wiped the app's keys. Without its key
     // nothing in it can be read, so it goes; the cloud restores the data (13.4, stage 9).
-    console.error('The database key was lost: deleting the local database it encrypted');
+    reportProblem('The database key was lost', 'deleting the local database it encrypted');
     await deleteDatabaseAsync(DATABASE_NAME);
     db = await openWithKey(key);
   }
