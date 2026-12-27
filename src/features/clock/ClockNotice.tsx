@@ -8,9 +8,11 @@ import { reportError } from '@/features/crashes/reportProblem';
 import { useSync } from '@/features/sync/SyncProvider';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
+import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 
 import { isClockWrong } from './clockCheck';
+import { openDateSettings } from './openDateSettings';
 
 /** The warning at the top of the day while the phone's clock is obviously wrong; nothing otherwise. */
 export const ClockNotice = () => {
@@ -33,7 +35,17 @@ export const ClockNotice = () => {
 
   return (
     <View style={{ paddingTop: space.lg, paddingHorizontal: space.lg }}>
-      <Banner tone="warning">
+      <Banner
+        tone="warning"
+        action={
+          <Button
+            label="Відкрити налаштування часу"
+            variant="outline"
+            size="large"
+            onPress={() => void openDateSettings()}
+          />
+        }
+      >
         <Text weight="bold" color="warningText">
           Годинник на телефоні неправильний
         </Text>
