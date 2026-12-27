@@ -19,6 +19,7 @@ import { checkPhone } from '@/format/phone';
 import PhoneCalls from '@modules/phone-calls/src/PhoneCallsModule';
 import type { NativeCurrentCall, NativePickedPhone } from '@modules/phone-calls/src/PhoneCalls.types';
 
+import { askForCallerId } from './callerId';
 import { callLogEntries } from './callLog';
 
 // The phone's calls for step 1 (2.2, 3.1): the call on the line from caller ID, and the call log of the
@@ -169,7 +170,7 @@ export const CallsProvider = ({ children }: { children: ReactNode }) => {
       return answer === PermissionsAndroid.RESULTS.GRANTED;
     },
     allowCallerId: async () => {
-      const granted = await PhoneCalls.requestScreeningRole();
+      const granted = await askForCallerId();
       refresh(setSnapshot);
       return granted;
     },

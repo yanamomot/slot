@@ -62,6 +62,13 @@ describe('noShowCount (7.2)', () => {
     expect(noShowCount(appointments, demoId('pt-melnyk-taras'))).toBe(0);
   });
 
+  it('does not count a visit cancelled after it was marked', () => {
+    const cancelled = appointments.map((appointment) =>
+      appointment.attended === false ? { ...appointment, status: 'cancelled' as const } : appointment,
+    );
+    expect(noShowCount(cancelled, demoId('pt-melnyk'))).toBe(0);
+  });
+
   it('does not count a visit not marked yet', () => {
     const unmarked = appointments.map((appointment) =>
       appointment.patientId === demoId('pt-melnyk') ? { ...appointment, attended: null } : appointment,

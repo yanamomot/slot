@@ -178,4 +178,30 @@ describe('needsFullReload', () => {
     expect(needsFullReload(0, SYNC_FULL_RELOAD_AFTER_MS)).toBe(false);
     expect(needsFullReload(0, SYNC_FULL_RELOAD_AFTER_MS + 1)).toBe(true);
   });
+
+  it('shows a sync that threw as not saved, and keeps when the trouble began', async () => {
+    const seen: SyncStatus[] = [];
+    const onError = jest.fn();
+    const failing = createSyncRunner({
+      sync: () => Promise.reject(new Error('disk full')),
+      lastSyncedAt: 100,
+      problemSince: 50,
+      onStatus: (status) => seen.push(status),
+      onError,
+      afterChangeMs: AFTER_CHANGE,
+      retryDelaysMs: DELAYS,
+      now: () => Date.now(),
+    });
+    failing.syncNow();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(seen.at(-1)).toEqual({
+      running: false,
+      problem: 'failed',
+      detail: 'the sync stopped on an error',
+      problemSince: 50,
+      lastSyncedAt: 100,
+    });
+    expect(onError).toHaveBeenCalledWith(new Error('disk full'));
+    failing.stop();
+  });
 });

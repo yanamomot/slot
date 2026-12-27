@@ -4,6 +4,7 @@ import { deleteItemAsync, getItemAsync, setItemAsync } from 'expo-secure-store';
 
 import { isCloudDownStatus } from '@/data/cloud/failure';
 import { supabase } from '@/data/cloud/supabase';
+import { reportError } from '@/features/crashes/reportProblem';
 
 import type { Access } from './start';
 
@@ -19,12 +20,24 @@ const isAccess = (value: unknown): value is Access =>
   'email' in value &&
   typeof value.email === 'string';
 
-export const readAccess = async (): Promise<Access | null> => {
-  const stored = await getItemAsync(ACCESS_KEY);
-  if (stored === null) return null;
+const parseAccess = (stored: string): Access => {
   const value: unknown = JSON.parse(stored);
   if (!isAccess(value)) throw new Error('The stored cloud access has a wrong format');
   return value;
+};
+
+/** The remembered account, or null. A broken one is dropped, or every start would fail on it: the cloud
+ * is asked again, as on a first sign-in. */
+export const readAccess = async (): Promise<Access | null> => {
+  const stored = await getItemAsync(ACCESS_KEY);
+  if (stored === null) return null;
+  try {
+    return parseAccess(stored);
+  } catch (error) {
+    reportError('The stored cloud access is broken', error);
+    await deleteItemAsync(ACCESS_KEY);
+    return null;
+  }
 };
 
 export const saveAccess = (access: Access) => setItemAsync(ACCESS_KEY, JSON.stringify(access));

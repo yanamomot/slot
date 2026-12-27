@@ -18,7 +18,7 @@ const Login = () => {
   const { state, signIn } = useAuth();
   const problem = state.kind === 'signedOut' ? state.problem : null;
   // No internet or a cloud error: the same tap again is the way on.
-  const retry = problem === 'offline' || problem === 'cloudDown';
+  const retry = problem === 'offline' || problem === 'cloudDown' || problem === 'failed';
   const [busy, setBusy] = useState(false);
   const { colors, size, radius, space } = useTheme();
   const insets = useSafeAreaInsets();
@@ -71,6 +71,16 @@ const Login = () => {
             <Text variant="caption" color="warningText">
               Справа не у вашому телефоні. Зачекайте кілька хвилин і натисніть кнопку ще раз, а якщо не допоможе,
               напишіть Яні.
+            </Text>
+          </Banner>
+        )}
+        {problem === 'failed' && (
+          <Banner tone="warning" icon={Cloud}>
+            <Text weight="bold" color="warningText">
+              Не вдалося увійти
+            </Text>
+            <Text variant="caption" color="warningText">
+              Натисніть кнопку ще раз, а якщо не допоможе, напишіть Яні.
             </Text>
           </Banner>
         )}

@@ -1,6 +1,8 @@
 import { Check, Clock, Cloud, Hourglass, Lock, TriangleAlert, type LucideIcon } from 'lucide-react-native';
 import { View } from 'react-native';
 
+import { useAuth } from '@/features/auth/AuthProvider';
+import type { SignInProblem } from '@/features/auth/open';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { Button } from '@/ui/Button';
@@ -38,6 +40,14 @@ export const TROUBLE_TITLES: Readonly<Record<Trouble, { title: string; icon: Luc
   failed: { title: 'Не вдалося зберегти в хмару', icon: undefined },
 };
 
+/** What the "sign in again" banner says (13.6), after a tap that did not go through too. */
+const RELOGIN_TEXTS: Readonly<Record<SignInProblem, string>> = {
+  offline: 'Немає інтернету. Увійдіть, коли він з’явиться. Записи на телефоні не губляться.',
+  cloudDown: 'Хмара тимчасово недоступна. Спробуйте увійти пізніше. Записи на телефоні не губляться.',
+  noAccess: 'Цей акаунт не має доступу. Увійдіть іншим акаунтом або напишіть Яні.',
+  failed: 'Не вдалося увійти. Спробуйте ще раз, а якщо не допоможе, напишіть Яні.',
+};
+
 type NoticeProps = {
   state: SyncState;
   onSignIn: () => void;
@@ -46,6 +56,9 @@ type NoticeProps = {
 
 /** The banner of a state the cloud is in, under the day's header (13.5–13.8); nothing when all is saved. */
 export const SyncNotice = ({ state, onSignIn, onReport }: NoticeProps) => {
+  const { space } = useTheme();
+  const { state: auth } = useAuth();
+  const signInProblem = auth.kind === 'signedIn' ? auth.signInProblem : undefined;
   const report = (label: string) => (
     <Button label={label} variant={state.kind === 'failed' ? 'danger' : 'outline'} size="large" onPress={onReport} />
   );
@@ -87,13 +100,20 @@ export const SyncNotice = ({ state, onSignIn, onReport }: NoticeProps) => {
         <Banner
           tone="danger"
           icon={TROUBLE_TITLES.relogin.icon}
-          action={<Button label="Увійти через Google" variant="danger" size="large" onPress={onSignIn} />}
+          action={
+            <View style={{ gap: space.sm }}>
+              <Button label="Увійти через Google" variant="danger" size="large" onPress={onSignIn} />
+              {state.stuck && report('Надіслати звіт Яні')}
+            </View>
+          }
         >
           <Text weight="bold" color="dangerText">
             {TROUBLE_TITLES.relogin.title}
           </Text>
           <Text variant="caption" color="dangerText">
-            Записи на телефоні не губляться. Після входу вони відправляться самі.
+            {signInProblem
+              ? RELOGIN_TEXTS[signInProblem]
+              : 'Записи на телефоні не губляться. Після входу вони відправляться самі.'}
           </Text>
         </Banner>
       );

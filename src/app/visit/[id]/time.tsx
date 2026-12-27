@@ -1,9 +1,10 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { ArrowLeftRight } from 'lucide-react-native';
 import { ScrollView, View } from 'react-native';
 
 import { MOVE_STEPS } from '@/config';
 import { useData } from '@/data/store';
+import { canChange } from '@/data/visit';
 import { FreeTimes } from '@/features/booking/FreeTimes';
 import { NoFreeTimeCard } from '@/features/booking/NoFreeTimeCard';
 import { hoursOf } from '@/features/booking/slots';
@@ -39,6 +40,8 @@ const MoveTime = () => {
   const { move, keeps } = useMoveVisit(id);
 
   const { appointment, patient } = visitRow(data, id);
+  // Left open past midnight, the visit became a day gone by: there is nothing to move any more.
+  if (!canChange(appointment, data.now)) return <Redirect href={{ pathname: '/visit/[id]', params: { id } }} />;
   const service = data.services.find((item) => item.id === draft.serviceId);
   const room = service && data.rooms.find((item) => item.id === service.roomId);
   if (!service || !room) {

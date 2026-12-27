@@ -16,7 +16,7 @@ export const TimeChip = ({ time, selected, onPress }: TimeChipProps) => {
   return (
     <Tappable
       accessibilityRole="radio"
-      accessibilityState={{ selected }}
+      accessibilityState={{ checked: selected }}
       onPress={onPress}
       style={{
         flexGrow: 1,

@@ -24,6 +24,7 @@ export const buildReport = (
   queued: QueuedCount,
   refused: readonly RefusedChange[],
   { appVersion, build, updateId, channel, androidVersion, at }: ReportSource,
+  log: readonly string[] = [],
 ): string =>
   [
     'Slot sync report',
@@ -35,6 +36,7 @@ export const buildReport = (
     `Last sync: ${iso(status.lastSyncedAt)}`,
     `Queued: ${queued.pending}, refused: ${queued.refused}`,
     ...refused.map(({ table, rowId, code }) => `${table} ${rowId} ${code}`),
+    ...(log.length === 0 ? [] : ['Log:', ...log]),
   ].join('\n');
 
 /** The subject of the letter, when the report goes by mail. */

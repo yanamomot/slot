@@ -46,7 +46,7 @@ export const ServiceOption = ({
   return (
     <Tappable
       accessibilityRole={single ? 'radio' : 'checkbox'}
-      accessibilityState={single ? { selected } : { checked: selected }}
+      accessibilityState={{ checked: selected }}
       onPress={onPress}
       style={{
         flexGrow: 1,

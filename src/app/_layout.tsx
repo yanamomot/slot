@@ -14,6 +14,7 @@ import { useLocalDatabase } from '@/data/db/useLocalDatabase';
 import { ClockProvider } from '@/data/clock';
 import { CallsProvider } from '@/features/calls/CallsProvider';
 import { dismissFailedDial, useFailedDial } from '@/features/calls/dial';
+import { reportError } from '@/features/crashes/reportProblem';
 import { startCrashReporting } from '@/features/crashes/crashReporting';
 import { DataProvider, useData } from '@/data/store';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
@@ -184,7 +185,13 @@ const ReloadCover = () => {
       // Back does nothing: the cover goes away by itself once the records are in.
       onRequestClose={() => undefined}
     >
-      {reload !== null && <RestoreScreen restore={{ kind: 'running', progress: reload }} onRetry={() => undefined} />}
+      {reload !== null && (
+        <RestoreScreen
+          restore={{ kind: 'running', progress: reload }}
+          onRetry={() => undefined}
+          onReport={() => undefined}
+        />
+      )}
     </Modal>
   );
 };
@@ -264,9 +271,8 @@ const CrashScreen = ({ retry }: Pick<ErrorBoundaryProps, 'retry'>) => {
  */
 export const ErrorBoundary = ({ error, retry }: ErrorBoundaryProps) => {
   useEffect(() => {
-    console.error('A screen failed to draw', error);
     // The boundary has caught it, so Sentry would not see it by itself.
-    Sentry.captureException(error);
+    reportError('A screen failed to draw', error);
     // The database may fail before the first screen, while the splash still covers everything.
     hideSplash();
   }, [error]);
