@@ -1,6 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { Plus } from 'lucide-react-native';
-import { useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { KeyboardAvoidingView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -29,7 +29,8 @@ const SearchScreen = () => {
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
 
-  const query = parseQuery(text);
+  // Looking through the whole base lags behind the typing instead of holding the keyboard up.
+  const query = parseQuery(useDeferredValue(text));
   const results = searchPatients(data, query);
   const today = dayKeyOf(data.now);
 
@@ -39,7 +40,7 @@ const SearchScreen = () => {
   const bookNew = () =>
     router.push({
       pathname: '/book/[day]/patient',
-      params: { day: today, ...(query.kind === 'phone' ? { phone: text.trim() } : { name: text.trim() }) },
+      params: { day: today, ...(parseQuery(text).kind === 'phone' ? { phone: text.trim() } : { name: text.trim() }) },
     });
 
   return (
