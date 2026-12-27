@@ -65,7 +65,7 @@ const DayScreen = () => {
 
   const view = buildDayView(data, day, roomId);
   const reminders = view.kind === 'today' ? buildRemindersView(data) : null;
-  const setAttended = (row: DayRow, attended: boolean) => data.setAttended(row.appointment.id, attended);
+  const setAttended = (row: DayRow, attended: boolean | null) => data.setAttended(row.appointment.id, attended);
   const filters = [{ id: null, name: 'Усі' }, ...data.rooms.filter((room) => !room.hidden)];
   const hasVisits = view.past.length + view.current.length + view.upcoming.length > 0;
   const shownRooms = new Set(filters.map(({ id }) => id));
@@ -169,6 +169,7 @@ const DayScreen = () => {
         ) : firstRun ? (
           // A first room comes before any procedure (10.1); with rooms already there, their list (9.1).
           <FirstRun
+            hasRoom={filters.length > 1}
             onOpenSettings={() =>
               filters.length > 1
                 ? router.push('/clinic/services')
