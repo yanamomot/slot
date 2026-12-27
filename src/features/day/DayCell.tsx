@@ -21,6 +21,9 @@ export type DayCellProps = DayCellState & {
   day: DayKey;
   /** The week strip shows the weekday above the number; the month calendar has it in its header. */
   showWeekday: boolean;
+  /** Room round the cell that still taps it: half the gap to its neighbours, so the row needs no gap of its
+   * own. A hitSlop would not do: Android cuts it off at the parent's edge. */
+  inset?: number;
   onPress: (day: DayKey) => void;
 };
 
@@ -33,6 +36,7 @@ export const DayCell = ({
   closed,
   past,
   disabled = false,
+  inset = 0,
   onPress,
 }: DayCellProps) => {
   const { colors, size, radius, space } = useTheme();
@@ -81,20 +85,21 @@ export const DayCell = ({
 
   const status = closed ? ' — вихідний' : past ? ' — минув' : '';
 
-  // The border lives inside an equal-width column: Yoga counts a flex item's border
-  // in its basis, so a ringed cell would otherwise come out wider than a plain one.
+  // The border lives on the inner view: Yoga counts a flex item's border in its basis, so a ringed
+  // cell would otherwise come out wider than a plain one.
   return (
-    <View style={{ flex: 1 }}>
-      <Tappable
-        accessibilityRole="button"
-        accessibilityLabel={`${formatDayMonth(day)}${status}`}
-        accessibilityState={{ selected, disabled: closed || disabled }}
-        disabled={closed || disabled}
-        onPress={() => onPress(day)}
+    <Tappable
+      accessibilityRole="button"
+      accessibilityLabel={`${formatDayMonth(day)}${status}`}
+      accessibilityState={{ selected, disabled: closed || disabled }}
+      disabled={closed || disabled}
+      onPress={() => onPress(day)}
+      style={{ flex: 1, padding: inset, borderRadius: radius.md + inset }}
+    >
+      <View
         style={{
           height: showWeekday ? size.dayCell : size.control,
           borderRadius: radius.md,
-          overflow: 'hidden',
           backgroundColor: colors[look.background],
           borderWidth: look.borderWidth,
           borderStyle: closed ? 'dashed' : 'solid',
@@ -119,7 +124,7 @@ export const DayCell = ({
         >
           {formatDayOfMonth(day)}
         </Text>
-      </Tappable>
-    </View>
+      </View>
+    </Tappable>
   );
 };
