@@ -46,8 +46,10 @@ export type BookingDraft = TypedName & {
   addonIds: Readonly<Record<string, readonly string[]>>;
   /** The day whose free time step 3 shows; the calendar (4.1) changes it. */
   browseDay: DayKey;
-  /** What was saved, for "Записано!" and for taking it back with "Щось не так? Виправити". */
+  /** What was saved, shown on "Записано!". */
   booking: Booking | null;
+  /** The saved booking being corrected ("Щось не так? Виправити"): it stays until the new one is saved. */
+  correcting: Booking | null;
   /** "Записати ще когось": the same number for another person, so step 1 asks who it is. */
   anotherPerson: boolean;
 };
@@ -63,7 +65,9 @@ type BookingDraftValue = {
   toggleAddon: (serviceId: string, addonId: string) => void;
   pick: (serviceId: string, slot: Slot) => void;
   browse: (day: DayKey) => void;
-  saved: (booking: Booking | null) => void;
+  saved: (booking: Booking) => void;
+  /** "Щось не так? Виправити": back to the steps, to replace the booking just saved. */
+  correct: () => void;
   /** "Записати ще когось": a new booking on the same day and number, with the name left empty. */
   bookAnother: () => void;
 };
@@ -129,6 +133,7 @@ export const BookingDraftProvider = ({ day, start, children }: BookingDraftProvi
     addonIds: ticks.addonIds,
     browseDay: day,
     booking: null,
+    correcting: null,
     anotherPerson: false,
     nameFromNumber: false,
     ...person(),
@@ -181,7 +186,8 @@ export const BookingDraftProvider = ({ day, start, children }: BookingDraftProvi
         return { ...current, picks: { ...kept, [serviceId]: slot } };
       }),
     browse: (browseDay) => setDraft((current) => ({ ...current, browseDay })),
-    saved: (booking) => setDraft((current) => ({ ...current, booking })),
+    saved: (booking) => setDraft((current) => ({ ...current, booking, correcting: null })),
+    correct: () => setDraft((current) => ({ ...current, booking: null, correcting: current.booking })),
     bookAnother: () =>
       setDraft((current) => ({
         ...fresh(),

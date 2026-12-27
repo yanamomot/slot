@@ -5,6 +5,7 @@ import { ScrollView, View } from 'react-native';
 import { BOOKING_STEPS } from '@/config';
 import { useData } from '@/data/store';
 import type { Service } from '@/data/types';
+import { withoutBooking } from '@/features/booking/correction';
 import { knownPatient, useBookingDraft } from '@/features/booking/draft';
 import { proceduresOf, useTakeTime } from '@/features/booking/flow';
 import { NoFreeTimeCard } from '@/features/booking/NoFreeTimeCard';
@@ -60,7 +61,10 @@ const TimeStep = () => {
   const previousService = procedures[index - 1];
   const previous = previousService ? pickedOf(previousService)[0] : undefined;
   const patient = knownPatient(draft, data.patients);
-  const view = timeStepView(data, service, day, data.now, patient?.id ?? null, others, previous);
+  // The booking being corrected does not stand in its own way.
+  const appointments = withoutBooking(data.appointments, draft.correcting);
+  const schedule = { ...data, appointments };
+  const view = timeStepView(schedule, service, day, data.now, patient?.id ?? null, others, previous);
   const suggestion = view.kind === 'times' ? view.suggestion : null;
   // Only a time on the day shown counts: her own pick, else the suggested one. A time on a day she is
   // not looking at is never booked from this screen.
@@ -72,7 +76,7 @@ const TimeStep = () => {
   if (!room) {
     throw new Error(`Service ${service.id} has no room ${service.roomId}`);
   }
-  const repeats = patient ? repeatsOf(data.appointments, patient.id, service.id, day) : [];
+  const repeats = patient ? repeatsOf(appointments, patient.id, service.id, day) : [];
   const warning = patient && repeats.length > 0 ? repeatWarning(patient.name, service, day, today, repeats) : null;
   const next = procedures[index + 1];
 

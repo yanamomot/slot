@@ -7,6 +7,7 @@ import { checkPhone } from '@/format/phone';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 
 import { picksOf, withPicks } from './addons';
+import { replaceBooking } from './correction';
 import { knownPatient, useBookingDraft, type BookingDraft } from './draft';
 import type { Slot } from './slots';
 
@@ -71,7 +72,7 @@ export const useTakeTime = () => {
       booking.current = false;
       return;
     }
-    saved(done);
+    saved(draft.correcting ? await replaceBooking(data, draft.correcting, done) : done);
     go({ pathname: '/book/[day]/done', params: { day: draft.day } });
   };
 };

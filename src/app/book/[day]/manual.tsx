@@ -7,6 +7,7 @@ import { WHEEL_STEP_MIN } from '@/config';
 import { useData } from '@/data/store';
 import { lookup } from '@/data/lookup';
 import type { Appointment } from '@/data/types';
+import { withoutBooking } from '@/features/booking/correction';
 import { knownPatient, useBookingDraft } from '@/features/booking/draft';
 import { proceduresOf, useTakeTime } from '@/features/booking/flow';
 import { manualClashes } from '@/features/booking/manualTime';
@@ -57,7 +58,9 @@ const ManualTime = () => {
     if (other.id === service.id || slot?.day !== day) return [];
     return [{ serviceId: other.id, start: slot.time, end: addMinutesToClock(slot.time, other.durationMin) }];
   });
-  const clashes = manualClashes(data, {
+  // The booking being corrected does not stand in its own way.
+  const schedule = { ...data, appointments: withoutBooking(data.appointments, draft.correcting) };
+  const clashes = manualClashes(schedule, {
     roomId: service.roomId,
     day,
     time: { start, end },
