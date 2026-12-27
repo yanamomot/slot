@@ -17,6 +17,7 @@ import { formatPhone } from '@/format/phone';
 import { joinWithDots, surnameOf } from '@/format/text';
 import { useBottomSpace } from '@/hooks/useBottomSpace';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomSheet } from '@/ui/BottomSheet';
@@ -38,6 +39,7 @@ const VisitCard = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
   const { space } = useTheme();
+  const toastSpace = useToastSpace();
   const bottomSpace = useBottomSpace();
   const [confirmCancel, setConfirmCancel] = useState(false);
   const actionsRef = useRef<ViewInstance>(null);
@@ -71,7 +73,7 @@ const VisitCard = () => {
   return (
     <View style={{ flex: 1 }}>
       <ScreenHeader title="Запис" onBack={() => router.back()} />
-      <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: bottomSpace, gap: space.md }}>
+      <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: bottomSpace + toastSpace, gap: space.md }}>
         {!active && (
           <Banner tone="warning">
             <Text weight="bold" color="warningText">

@@ -28,7 +28,7 @@ one answer of a short list, **CheckOption** for answers picked together, **Wheel
 | SearchField | `src/ui/SearchField.tsx` | `value`, `onChangeText`, `placeholder`, `accessibilityLabel`, `autoFocus`; "×" clears and keeps the keyboard | the search box (8.1) |
 | RadioOption | `src/ui/RadioOption.tsx` | `label`, `hint`, `selected`, `onPress` | one answer; the options go in a `radiogroup` |
 | CheckOption | `src/ui/CheckOption.tsx` | `label`, `hint`, `checked`, `onPress`, `disabled` (muted, no tap), `accessibilityLabel` (full name for a short label) | several answers at once: what and where to copy a day (10.2); in a `Grid` for short labels |
-| Wheel | `src/ui/Wheel.tsx` | `values`, `value`, `onChange`, `accessibilityLabel`; rows `size.controlCompact`, taller with a large system font (`useWheelRow`), 2 around the picked one; TalkBack sees one adjustable element | hours and minutes of "Інший час" |
+| Wheel | `src/ui/Wheel.tsx` | `values`, `value`, `onChange`, `accessibilityLabel`; rows `size.control` (52, the touch area of a tapped row), taller with a large system font (`useWheelRow`), 2 around the picked one; TalkBack sees one adjustable element | hours and minutes of "Інший час" |
 | WheelCard | `src/ui/WheelCard.tsx` | children = wheels and their units; `ClockWheels` already has one | the card with the band behind the picked row (4.2, 9.2) |
 | ClockWheels | `src/ui/ClockWheels.tsx` | `value` "HH:MM", `onChange`; `CLOCK_HOURS`, `CLOCK_MINUTES` | a clock time on two wheels, drawn in its own WheelCard: never wrap it in another |
 | TimeBox | `src/features/settings/TimeBox.tsx` | `time`, `accessibilityLabel` ("Пн з: 08:00"), `invalid`, `onPress` | a time in settings that opens a TimeSheet (10.2, 11.1) |

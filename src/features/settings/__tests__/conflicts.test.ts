@@ -81,6 +81,25 @@ describe('conflictsOf (rows 9–11)', () => {
     expect(ids(conflictsOf(state(before), state(after), NOW))).toEqual(['second']);
   });
 
+  it('takes a visit that already did not fit when new closed time covers it', () => {
+    const visits = [
+      visit('outside-hours', `${WEDNESDAY}T07:00:00+02:00`),
+      visit('a', `${WEDNESDAY}T09:00:00+02:00`),
+      visit('over-a', `${WEDNESDAY}T09:15:00+02:00`),
+      visit('later', `${WEDNESDAY}T12:00:00+02:00`),
+    ];
+    const morning: ClinicState = {
+      ...state(visits),
+      closures: [{ id: 'c1', roomId: null, kind: 'time', day: WEDNESDAY, start: '07:00', end: '10:00' }],
+    };
+    expect(ids(conflictsOf(state(visits), morning, NOW))).toEqual(['outside-hours', 'a', 'over-a']);
+    const wholeDay: ClinicState = {
+      ...state(visits),
+      closures: [{ id: 'c2', roomId: null, kind: 'days', from: WEDNESDAY, to: WEDNESDAY }],
+    };
+    expect(ids(conflictsOf(state(visits), wholeDay, NOW))).toEqual(['outside-hours', 'a', 'over-a', 'later']);
+  });
+
   it('leaves out a clash that was there before the change', () => {
     const visits = [visit('a', `${WEDNESDAY}T09:00:00+02:00`), visit('b', `${WEDNESDAY}T09:15:00+02:00`)];
     expect(conflictsOf(state(visits), state(visits), NOW)).toEqual([]);

@@ -6,6 +6,7 @@ import type { ClockTime } from '@/data/types';
 import { formatMinutes, formatShortDate } from '@/format/date';
 import { joinWithDots, lowerFirst } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
@@ -58,6 +59,7 @@ export const ManualTimeScreen = ({
 }: ManualTimeScreenProps) => {
   const router = useGuardedRouter();
   const { space } = useTheme();
+  const toastSpace = useToastSpace();
   const [start, setStart] = useState(() => initialManualTime(at, hoursOf(schedule, service.roomId, day)?.start));
   const { end, future, others, sentences } = manualTimeView(schedule, {
     roomId: service.roomId,
@@ -81,7 +83,7 @@ export const ManualTimeScreen = ({
         )}
         onBack={() => router.back()}
       />
-      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg }}>
+      <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: space.lg + toastSpace, gap: space.lg }}>
         <Text variant="caption" color="textMuted">
           Для випадків, коли лікар погодився взяти пацієнта поза вільними вікнами.
         </Text>

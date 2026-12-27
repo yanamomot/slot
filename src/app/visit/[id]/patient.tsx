@@ -8,6 +8,7 @@ import { visitRow } from '@/features/day/dayView';
 import { checkPhone, formatPhone, phoneProblemText, typePhone } from '@/format/phone';
 import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
@@ -23,6 +24,7 @@ const PatientEdit = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
   const { space } = useTheme();
+  const toastSpace = useToastSpace();
   const { patient } = visitRow(data, id);
   const [name, setName] = useState(patient.name);
   const [phoneText, setPhoneText] = useState(formatPhone(patient.phoneE164));
@@ -49,7 +51,10 @@ const PatientEdit = () => {
   return (
     <KeyboardAvoidingView behavior="height" style={{ flex: 1 }}>
       <ScreenHeader title="Змінити пацієнта" onBack={leave} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, gap: space.lg }}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ padding: space.lg, paddingBottom: space.lg + toastSpace, gap: space.lg }}
+      >
         <TextField label="Пацієнт" value={name} onChangeText={setName} placeholder="Введіть, як звати пацієнта" />
         <TextField
           label="Номер телефону"

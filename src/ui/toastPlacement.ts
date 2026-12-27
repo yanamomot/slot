@@ -12,21 +12,31 @@ export const tabBarHeight = (
   labelHeight: number,
 ): number => tabItemHeight(size, space, labelHeight) + space.sm + space.lg + insetBottom;
 
-/** A step of a booking keeps its main button under the scroll (`BottomBar`). */
-const bookingBarHeight = (size: typeof sizes, space: typeof spaces, insetBottom: number): number =>
-  space.md + size.controlLarge + space.xl + insetBottom;
+/** The heights of the bottom bars in front, by the bar's id. */
+export type BarHeights = Readonly<Record<string, number>>;
 
-/** How far above the screen's bottom edge the toast sits: clear of the tabs while they show, of the main
- * button on a booking step (a card opened from it returns there), of the system navigation bar on any
- * other screen. `segments`: the open route's, as `useSegments` gives them. */
+/** The bars with one bar's height set, or with the bar gone (`null`). */
+export const withBar = (bars: BarHeights, id: string, height: number | null): BarHeights => {
+  const { [id]: _previous, ...others } = bars;
+  return height === null ? others : { ...others, [id]: height };
+};
+
+export const barHeightOf = (bars: BarHeights): number => Math.max(0, ...Object.values(bars));
+
+/** How far above the screen's bottom edge the toast sits: clear of the tabs while they show, of the system
+ * navigation bar on any other screen, and of a screen's `BottomBar` (`barHeight`, which includes that
+ * inset; 0 without one). `segments`: the open route's, as `useSegments` gives them. */
 export const toastBottom = (
   segments: readonly string[],
   size: typeof sizes,
   space: typeof spaces,
   insetBottom: number,
   labelHeight: number,
-): number => {
-  if (segments[0] === '(tabs)') return tabBarHeight(size, space, insetBottom, labelHeight) + space.sm;
-  if (segments[0] === 'book') return bookingBarHeight(size, space, insetBottom) + space.sm;
-  return insetBottom + space.sm;
-};
+  barHeight: number,
+): number =>
+  Math.max(segments[0] === '(tabs)' ? tabBarHeight(size, space, insetBottom, labelHeight) : insetBottom, barHeight) +
+  space.sm;
+
+/** The room a scroll leaves under its last item while the toast is over it. */
+export const toastSpace = (shown: boolean, toastHeight: number, space: typeof spaces): number =>
+  shown && toastHeight > 0 ? toastHeight + space.sm : 0;

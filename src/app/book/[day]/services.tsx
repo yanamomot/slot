@@ -6,6 +6,7 @@ import { ServicePicker } from '@/features/booking/ServicePicker';
 import { countProcedures } from '@/format/plural';
 import { joinWithDots } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
@@ -18,6 +19,7 @@ const ServicesStep = () => {
   const router = useGuardedRouter();
   const { draft, toggleService, toggleAddon } = useBookingDraft();
   const { space } = useTheme();
+  const toastSpace = useToastSpace();
   const count = draft.serviceIds.length;
 
   return (
@@ -27,7 +29,14 @@ const ServicesStep = () => {
         subtitle={joinWithDots(`Крок 2 з ${BOOKING_STEPS}`, draft.name.trim())}
         onBack={() => router.back()}
       />
-      <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.md }}>
+      <ScrollView
+        contentContainerStyle={{
+          padding: space.lg,
+          paddingTop: space.md,
+          paddingBottom: space.lg + toastSpace,
+          gap: space.md,
+        }}
+      >
         <StepProgress step={2} total={BOOKING_STEPS} />
         <Text variant="caption" color="textMuted">
           Можна вибрати одну або кілька

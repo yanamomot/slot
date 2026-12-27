@@ -37,4 +37,11 @@ describe('buildReport', () => {
       ].join('\n'),
     );
   });
+
+  it('ends with the log of the phone, when there is one', () => {
+    const status = { running: false, problem: null, detail: null, problemSince: null, lastSyncedAt: null };
+    const source = { appVersion: null, build: null, updateId: null, channel: null, androidVersion: null, at: 0 };
+    const text = buildReport(status, { pending: 0, refused: 0 }, [], source, ['first', 'second']);
+    expect(text.split('\n').slice(-3)).toEqual(['Log:', 'first', 'second']);
+  });
 });

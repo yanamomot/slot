@@ -1,9 +1,10 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { ArrowLeftRight } from 'lucide-react-native';
 import { ScrollView, View } from 'react-native';
 
 import { MOVE_STEPS } from '@/config';
 import { useData } from '@/data/store';
+import { canChange } from '@/data/visit';
 import { FreeTimes } from '@/features/booking/FreeTimes';
 import { NoFreeTimeCard } from '@/features/booking/NoFreeTimeCard';
 import { hoursOf } from '@/features/booking/slots';
@@ -19,6 +20,7 @@ import { formatPrice } from '@/format/money';
 import { joinWithDots, NBSP, shortNameOf } from '@/format/text';
 import { useBottomSpace } from '@/hooks/useBottomSpace';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
@@ -35,10 +37,13 @@ const MoveTime = () => {
   const data = useData();
   const { draft, browse, pick } = useMoveDraft();
   const { space } = useTheme();
+  const toastSpace = useToastSpace();
   const bottomSpace = useBottomSpace();
   const { move, keeps } = useMoveVisit(id);
 
   const { appointment, patient } = visitRow(data, id);
+  // Left open past midnight, the visit became a day gone by: there is nothing to move any more.
+  if (!canChange(appointment, data.now)) return <Redirect href={{ pathname: '/visit/[id]', params: { id } }} />;
   const service = data.services.find((item) => item.id === draft.serviceId);
   const room = service && data.rooms.find((item) => item.id === service.roomId);
   if (!service || !room) {
@@ -77,7 +82,7 @@ const MoveTime = () => {
           padding: space.lg,
           paddingTop: space.md,
           // With no bar under it, the scroll itself keeps clear of the system navigation.
-          paddingBottom: hasBar ? space.lg : bottomSpace,
+          paddingBottom: (hasBar ? space.lg : bottomSpace) + toastSpace,
           gap: space.md,
         }}
       >
