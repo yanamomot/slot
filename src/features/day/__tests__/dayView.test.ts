@@ -83,11 +83,32 @@ describe('other days', () => {
 
   it('finds the next working day after a holiday longer than a week', () => {
     const closures: Closure[] = [{ id: 'c', roomId: null, kind: 'days', from: '2026-12-16', to: '2026-12-31' }];
-    expect(nextWorkingDay({ ...data, closures }, '2026-12-15')).toBe('2027-01-01');
+    // The closure moved or cancelled the visits it covered.
+    expect(nextWorkingDay({ ...data, closures, appointments: [] }, '2026-12-15')).toBe('2027-01-01');
   });
 
   it('finds no working day when no room works', () => {
     expect(nextWorkingDay({ ...data, rooms: [] }, '2026-12-15')).toBeNull();
+  });
+
+  it('counts a hidden room only on the days it still has visits', () => {
+    const usRoom = demoId('room-us');
+    const rooms = data.rooms.map((room) => ({ ...room, hidden: room.id === usRoom }));
+    const workingHours = data.workingHours.filter((hours) => hours.roomId === usRoom);
+    const booked = data.appointments.find((item) => item.roomId === usRoom && item.startsAt > data.now);
+    if (!booked) throw new Error('The demo data has no coming ultrasound visit');
+    const day = booked.startsAt.slice(0, 10);
+    const hidden = { ...data, rooms, workingHours };
+    expect(isClosedDay({ ...hidden, appointments: [booked] }, day)).toBe(false);
+    expect(isClosedDay({ ...hidden, appointments: [] }, day)).toBe(true);
+    expect(nextWorkingDay({ ...hidden, appointments: [booked] }, '2026-12-14')).toBe(day);
+  });
+
+  it('counts a day off with a visit booked by hand as a day of the reminder calls', () => {
+    const template = data.appointments[0];
+    if (!template) throw new Error('The demo data has no visit');
+    const sunday = { ...template, status: 'active' as const, startsAt: '2026-12-20T10:00:00+02:00' };
+    expect(nextWorkingDay({ ...data, appointments: [sunday] }, '2026-12-19')).toBe('2026-12-20');
   });
 
   it('shows no break of a hidden room', () => {
