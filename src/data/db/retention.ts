@@ -1,15 +1,17 @@
 import { subDays, subMonths } from 'date-fns';
 
-import { RETENTION_TRACE_DAYS } from '@/config';
+import { RETENTION_CLEANUP_EVERY_MS, RETENTION_TRACE_DAYS } from '@/config';
 import { clinicIso } from '@/format/date';
 
 import type { LocalDb } from './local';
-import { queueWrite } from './repository';
+import { queueWrite, TABLES } from './repository';
 
 // The phone's half of the sliding window (docs: data rules): the same rules the server runs each night
 // (supabase/migrations/*_retention.sql), because a row the server deletes for good leaves no trace to
 // pull. The months come from the settings the cloud sent, never from the code. Nothing goes into the
 // outbox, and a row still queued for the cloud is never touched: it exists nowhere else yet.
+// The phone's clock may be wrong, and a delete here is not undone by a pull, so "now" is never later than
+// the newest stamp the server has given a row of this phone.
 
 const LAST_CLEANUP = 'last_cleanup';
 
@@ -73,6 +75,18 @@ const readMonths = async (db: LocalDb): Promise<number | null> => {
   return months;
 };
 
+/** The newest moment the server has stamped on a row of this phone (ms), or null before any: the latest
+ * time the phone can be sure has passed. */
+const newestStamp = async (db: LocalDb): Promise<number | null> => {
+  // Julian day 2440587.5 is 1970-01-01T00:00:00Z.
+  const newestOf = [...TABLES, 'settings'].map((table) => `SELECT max(julianday(updated_at)) AS day FROM ${table}`);
+  const row = await db.getFirstAsync<{ ms: number | null }>(
+    `SELECT CAST((max(day) - 2440587.5) * 86400000 AS INTEGER) AS ms FROM (${newestOf.join(' UNION ALL ')})`,
+    [],
+  );
+  return row?.ms ?? null;
+};
+
 /** When the phone last cleaned up (ms), or null if never. */
 export const lastCleanup = (db: LocalDb): Promise<number | null> =>
   queueWrite(async () => {
@@ -80,29 +94,41 @@ export const lastCleanup = (db: LocalDb): Promise<number | null> =>
     return row === null ? null : Number(row.value);
   });
 
+/** Whether a cleanup should run. One "last run" later than now was written by a clock that was ahead, and
+ * must not hold the cleanups back until that date comes. */
+export const cleanupDue = (last: number | null, now: number): boolean =>
+  last === null || now < last || now - last >= RETENTION_CLEANUP_EVERY_MS;
+
 /**
- * Deletes for good what fell out of the window, in one transaction, and gives how many rows went; null
- * before the first sync, while the phone has no settings yet and so no window.
+ * Deletes for good the rows outside the window, inside the caller's transaction, and gives how many went;
+ * null while the phone has no settings or no stamp of the server yet, and so no window.
  */
+export const deleteExpired = async (db: LocalDb, now: Date): Promise<number | null> => {
+  const months = await readMonths(db);
+  const stamp = await newestStamp(db);
+  if (months === null || stamp === null) return null;
+  const trusted = new Date(Math.min(now.getTime(), stamp));
+  const cutoff = clinicIso(subMonths(trusted, months));
+  const limits: Limits = {
+    cutoff,
+    cutoffDay: cutoff.slice(0, 'YYYY-MM-DD'.length),
+    trace: clinicIso(subDays(trusted, RETENTION_TRACE_DAYS)),
+  };
+  let deleted = 0;
+  for (const { table, where, params } of RULES) {
+    const { changes } = await db.runAsync(`DELETE FROM ${table} WHERE ${where} AND ${unqueued(table)}`, params(limits));
+    deleted += changes;
+  }
+  return deleted;
+};
+
+/** The daily cleanup: `deleteExpired` in one transaction, remembered when it had a window to work with. */
 export const applyRetention = (db: LocalDb, now: Date): Promise<number | null> =>
   queueWrite(async () => {
-    const months = await readMonths(db);
-    if (months === null) return null;
-    const cutoff = clinicIso(subMonths(now, months));
-    const limits: Limits = {
-      cutoff,
-      cutoffDay: cutoff.slice(0, 'YYYY-MM-DD'.length),
-      trace: clinicIso(subDays(now, RETENTION_TRACE_DAYS)),
-    };
-    let deleted = 0;
+    let deleted: number | null = null;
     await db.withTransactionAsync(async () => {
-      for (const { table, where, params } of RULES) {
-        const { changes } = await db.runAsync(
-          `DELETE FROM ${table} WHERE ${where} AND ${unqueued(table)}`,
-          params(limits),
-        );
-        deleted += changes;
-      }
+      deleted = await deleteExpired(db, now);
+      if (deleted === null) return;
       await db.runAsync(
         'INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
         [LAST_CLEANUP, String(now.getTime())],
