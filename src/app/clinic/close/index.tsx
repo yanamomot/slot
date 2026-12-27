@@ -13,6 +13,7 @@ import { AffectedVisits } from '@/features/settings/AffectedVisits';
 import { useChange } from '@/features/settings/change';
 import { useCloseDraft, type CloseEdge } from '@/features/settings/closeDraft';
 import {
+  closeBlocker,
   closureLine,
   closureOf,
   closureWhen,
@@ -32,6 +33,7 @@ import { BottomBar } from '@/ui/BottomBar';
 import { BottomSheet } from '@/ui/BottomSheet';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { DisabledReason } from '@/ui/DisabledReason';
 import { FilterChip } from '@/ui/FilterChip';
 import { RadioOption } from '@/ui/RadioOption';
 import { ScreenHeader } from '@/ui/ScreenHeader';
@@ -64,7 +66,8 @@ const CloseTime = () => {
 
   const today = dayKeyOf(data.now);
   const room = data.rooms.find(({ id }) => id === draft.room) ?? null;
-  const ready = draft.room !== null && (draft.mode === 'days' || draft.start < draft.end);
+  const blocker = closeBlocker(draft);
+  const ready = blocker === null;
   // The id is made only when the closure is saved; checking the visits needs none.
   const withClosure = (id: string) => ({ ...data.clinic, closures: [...data.clinic.closures, closureOf(draft, id)] });
   const under: Appointment[] = confirm && ready ? conflictsOf(data.clinic, withClosure('pending'), data.now) : [];
@@ -258,6 +261,7 @@ const CloseTime = () => {
         )}
       </ScrollView>
       <BottomBar>
+        {blocker !== null && <DisabledReason reason={blocker} />}
         <Button
           label={draft.mode === 'days' ? 'Закрити ці дні' : 'Закрити цей час'}
           icon={Lock}

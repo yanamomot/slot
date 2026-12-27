@@ -10,8 +10,8 @@ import { useData } from '@/data/store';
 import type { Service } from '@/data/types';
 import { useChange } from '@/features/settings/change';
 import { comingVisits, conflictsOf } from '@/features/settings/conflicts';
-import { addonDraftsOf, addonNameMissing, addonsOfDrafts, type AddonDraft } from '@/features/settings/addonDraft';
-import { withAddons, withLengthForBooked, withService } from '@/features/settings/service';
+import { addonDraftsOf, addonsOfDrafts, type AddonDraft } from '@/features/settings/addonDraft';
+import { serviceBlocker, withAddons, withLengthForBooked, withService } from '@/features/settings/service';
 import { ServiceAddons } from '@/features/settings/ServiceAddons';
 import { formatDuration, MINUTES_PER_HOUR } from '@/format/date';
 import { KOPECKS_PER_HRYVNIA } from '@/format/money';
@@ -22,6 +22,7 @@ import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { BottomSheet } from '@/ui/BottomSheet';
 import { Button } from '@/ui/Button';
+import { DisabledReason } from '@/ui/DisabledReason';
 import { FilterChip } from '@/ui/FilterChip';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { SheetBox } from '@/ui/SheetBox';
@@ -57,8 +58,7 @@ const ServiceEdit = () => {
 
   const hours = Math.floor(minutes / MINUTES_PER_HOUR);
   const rest = minutes % MINUTES_PER_HOUR;
-  const ready =
-    roomId !== null && name.trim() !== '' && minutes > 0 && /^\d+$/.test(price) && !addons.some(addonNameMissing);
+  const blocker = serviceBlocker({ roomId, name, durationMin: minutes, price, addons });
   const rooms = data.rooms.filter((item) => !item.hidden || item.id === roomId);
   const coming = existing ? comingVisits(data, data.now, ({ serviceId }) => serviceId === existing.id) : [];
 
@@ -219,7 +219,8 @@ const ServiceEdit = () => {
         )}
       </ScrollView>
       <BottomBar>
-        <Button label="Зберегти послугу" icon={Check} size="large" disabled={!ready} onPress={save} />
+        {blocker !== null && <DisabledReason reason={blocker} />}
+        <Button label="Зберегти послугу" icon={Check} size="large" disabled={blocker !== null} onPress={save} />
       </BottomBar>
 
       {existing && (

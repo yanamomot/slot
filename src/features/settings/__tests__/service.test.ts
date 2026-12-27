@@ -3,7 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import { appointments, closures, dailyBreaks, rooms, services, workingHours } from '@/data/demo';
 import type { ClinicState, ServiceAddon } from '@/data/types';
 
-import { withAddons, withLengthForBooked, withService } from '../service';
+import { serviceBlocker, withAddons, withLengthForBooked, withService } from '../service';
 import { demoId } from '@/data/demoIds';
 
 const clinic: ClinicState = { rooms, services, serviceAddons: [], workingHours, dailyBreaks, closures, appointments };
@@ -96,5 +96,22 @@ describe('add-ons of a procedure', () => {
       durationMin: 45,
       priceKop: visit.priceKop,
     });
+  });
+});
+
+describe('serviceBlocker', () => {
+  const form = { roomId: demoId('room-us'), name: 'УЗІ', durationMin: 30, price: '500', addons: [] };
+
+  it('names the first thing missing', () => {
+    expect(serviceBlocker({ ...form, roomId: null, name: '' })).toBe('Виберіть кабінет');
+    expect(serviceBlocker({ ...form, name: '  ' })).toBe('Напишіть назву послуги');
+    expect(serviceBlocker({ ...form, durationMin: 0 })).toBe('Виберіть тривалість');
+    expect(serviceBlocker({ ...form, price: '' })).toBe('Напишіть ціну');
+    const nameless = { id: 'a', name: '', minutes: '10', price: '' };
+    expect(serviceBlocker({ ...form, addons: [nameless] })).toBe('Напишіть назву доповнення');
+  });
+
+  it('lets a complete procedure through', () => {
+    expect(serviceBlocker(form)).toBeNull();
   });
 });

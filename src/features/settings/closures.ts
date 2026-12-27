@@ -26,6 +26,12 @@ export const daysBetween = (from: DayKey, to: DayKey): number => {
 /** "кабінет «УЗІ»" or "усі кабінети", for the middle of a sentence. */
 export const roomsText = (room: Room | null): string => (room ? `кабінет «${room.name}»` : 'усі кабінети');
 
+/** What is still missing before a draft can be closed; null when it can. */
+export const closeBlocker = (draft: CloseDraft): string | null => {
+  if (draft.room === null) return 'Виберіть кабінет';
+  return draft.mode === 'time' && draft.start >= draft.end ? 'Час «до» має бути пізніше за час «з»' : null;
+};
+
 /** What a draft closes, as it is saved. */
 export const closureOf = (draft: CloseDraft, id: string): Closure => {
   if (draft.room === null) throw new Error('A closure needs a room or all of them');
