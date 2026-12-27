@@ -1,0 +1,19 @@
+# A past visit under "Записи цієї людини" opens its card over the booking; "Назад" returns to step 1 with
+# the patient still filled in (2.2, 3.4).
+appId: com.yanamomot.slot
+tags: [booking]
+---
+- runFlow: common/launch.yaml
+- tapOn: 'Уже минули сьогодні.*'
+- tapOn: 'Записати знову.*'
+- assertVisible: 'Повторний запис'
+- scrollUntilVisible:
+    element: '.*08:30.*Відкрити'
+- tapOn: '.*08:30.*Відкрити'
+- assertVisible: 'Пацієнт прийшов.*|Сьогодні: пацієнт прийшов.*'
+- back
+- assertVisible: 'Крок 1 з 3.*'
+- scrollUntilVisible:
+    element: 'Мельник Петро'
+    direction: UP
+- assertVisible: 'Мельник Петро'

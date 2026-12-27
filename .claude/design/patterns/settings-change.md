@@ -18,7 +18,9 @@ follow the same layout: a `ScrollView`, then a `BottomBar` with one action.
    stays undecided («немає вільного часу») and Save waits for her choice.
 5. Save runs `replaceClinic` once with the change and the moves, then
    `/clinic/notify` lists whom to call; «Готово» or Back offers «Відмінити»
-   and goes back to the list the change was started from.
+   and goes back to the list the change was started from. The list is kept
+   on the phone (`features/settings/savedChange.ts`) until then, and a start
+   of the app opens it again.
 6. A change with nothing in the way saves at once, without a toast.
 
 ## Rules

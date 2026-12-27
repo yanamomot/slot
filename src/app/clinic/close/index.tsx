@@ -104,9 +104,9 @@ const CloseTime = () => {
       router.push('/clinic/conflicts');
       return;
     }
-    const undo = await data.changeClinic(apply);
-    if (!undo) return;
-    data.offerUndo({ text: `${capitalize(who)} закрито`, detail: when, undo });
+    const revert = await data.changeClinic(apply);
+    if (!revert) return;
+    data.offerUndo({ text: `${capitalize(who)} закрито`, detail: when, undo: () => data.revertClinic(revert) });
     router.dismissTo('/settings');
   };
   const closedRooms = (closure: Closure) =>
@@ -115,12 +115,12 @@ const CloseTime = () => {
     setReopenAsked(false);
     const before = data.clinic;
     const without = { ...before, closures: before.closures.filter(({ id }) => id !== closure.id) };
-    const undo = await data.changeClinic(changesFrom(before, without));
-    if (!undo) return;
+    const revert = await data.changeClinic(changesFrom(before, without));
+    if (!revert) return;
     data.offerUndo({
       text: `${capitalize(closedRooms(closure))} відкрито`,
       detail: closureWhen(closure),
-      undo,
+      undo: () => data.revertClinic(revert),
     });
   };
   const closures = comingClosures(data.closures, today);

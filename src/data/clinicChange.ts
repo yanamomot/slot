@@ -64,3 +64,29 @@ export const changesFrom = (base: ClinicState, next: ClinicState): ClinicChange 
     appointments: appointments(current.appointments),
   });
 };
+
+/** What takes a saved change back, as plain rows, so it can be kept across a restart of the app:
+ * `changesFrom(base, next)` is the undo. */
+export type ClinicRevert = { base: ClinicState; next: ClinicState };
+
+/** The rows of `from` that `to` does not have as they are. */
+const rowsOnlyIn = <Row extends { id: string }>(from: readonly Row[], to: readonly Row[]): Row[] => {
+  const other = new Map(to.map((row) => [row.id, row]));
+  return from.filter((row) => !sameValue(other.get(row.id), row));
+};
+
+const onlyIn = (from: ClinicState, to: ClinicState): ClinicState => ({
+  rooms: rowsOnlyIn(from.rooms, to.rooms),
+  services: rowsOnlyIn(from.services, to.services),
+  serviceAddons: rowsOnlyIn(from.serviceAddons, to.serviceAddons),
+  workingHours: rowsOnlyIn(from.workingHours, to.workingHours),
+  dailyBreaks: rowsOnlyIn(from.dailyBreaks, to.dailyBreaks),
+  closures: rowsOnlyIn(from.closures, to.closures),
+  appointments: rowsOnlyIn(from.appointments, to.appointments),
+});
+
+/** The undo of the change that turned `before` into `after`, holding only the rows it touched. */
+export const revertOf = (before: ClinicState, after: ClinicState): ClinicRevert => ({
+  base: onlyIn(after, before),
+  next: onlyIn(before, after),
+});

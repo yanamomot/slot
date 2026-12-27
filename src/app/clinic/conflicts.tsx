@@ -41,11 +41,12 @@ const Conflicts = () => {
   const after = change.apply(data.clinic);
   const undecided = undecidedIds(resolutions).length;
   const save = async () => {
-    const undo = await data.changeClinic((current) => withResolutions(change.apply(current), resolutions));
-    if (!undo) return;
+    const revert = await data.changeClinic((current) => withResolutions(change.apply(current), resolutions));
+    if (!revert) return;
     finish({
       visits: change.conflicts,
-      offer: { text: capitalize([...resolvedText(resolutions), change.done].join(', ')), detail: null, undo },
+      offer: { text: capitalize([...resolvedText(resolutions), change.done].join(', ')), detail: null },
+      revert,
       returnTo: change.returnTo,
     });
     router.replace('/clinic/notify');

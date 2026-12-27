@@ -1,6 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
 import { ArrowLeftRight } from 'lucide-react-native';
-import { useRef } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { MOVE_STEPS } from '@/config';
@@ -9,14 +8,15 @@ import { FreeTimes } from '@/features/booking/FreeTimes';
 import { NoFreeTimeCard } from '@/features/booking/NoFreeTimeCard';
 import { hoursOf } from '@/features/booking/slots';
 import { SuggestionCard } from '@/features/booking/SuggestionCard';
-import { sameAddons, withPicks } from '@/features/booking/addons';
+import { withPicks } from '@/features/booking/addons';
 import { repeatsOf, repeatWarning, timeStepView } from '@/features/booking/timeStep';
 import { visitRow } from '@/features/day/dayView';
 import { WeekStrip } from '@/features/day/WeekStrip';
 import { useMoveDraft } from '@/features/move/draft';
-import { dayKeyOf, formatAt, formatShortDate, formatTime, isoAt } from '@/format/date';
+import { useMoveVisit } from '@/features/move/useMoveVisit';
+import { dayKeyOf, formatAt, formatShortDate, formatTime } from '@/format/date';
 import { formatPrice } from '@/format/money';
-import { joinWithDots, NBSP, shortNameOf, surnameOf } from '@/format/text';
+import { joinWithDots, NBSP, shortNameOf } from '@/format/text';
 import { useBottomSpace } from '@/hooks/useBottomSpace';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useToastSpace } from '@/hooks/useToastSpace';
@@ -34,12 +34,11 @@ const MoveTime = () => {
   const router = useGuardedRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
-  const { draft, browse, pick, fromReminders } = useMoveDraft();
+  const { draft, browse, pick } = useMoveDraft();
   const { space } = useTheme();
   const toastSpace = useToastSpace();
   const bottomSpace = useBottomSpace();
-  // A second tap on "Перенести" before the day opens must not move the visit twice (specification).
-  const moving = useRef(false);
+  const { move, keeps } = useMoveVisit(id);
 
   const { appointment, patient } = visitRow(data, id);
   const service = data.services.find((item) => item.id === draft.serviceId);
@@ -62,36 +61,11 @@ const MoveTime = () => {
     undefined,
   );
   const chosen = draft.slot?.day === day ? draft.slot : null;
-  const unchanged =
-    chosen !== null &&
-    service.id === appointment.serviceId &&
-    isoAt(chosen.day, chosen.time) === appointment.startsAt &&
-    sameAddons(draft.addons, appointment.addons);
+  const unchanged = chosen !== null && keeps(chosen);
   const full = view.kind === 'no_hours' || view.free.length === 0;
   const hasBar = !full;
   const repeats = repeatsOf(others.appointments, patient.id, service.id, day);
   const warning = repeats.length > 0 ? repeatWarning(patient.name, service, day, today, repeats) : null;
-
-  const move = async () => {
-    if (!chosen || moving.current) return;
-    moving.current = true;
-    const previous = await data.move(appointment.id, {
-      serviceId: service.id,
-      startsAt: isoAt(chosen.day, chosen.time),
-      addons: draft.addons,
-    });
-    if (!previous) {
-      // Not saved: the screen stays, and "Перенести" can be tapped again.
-      moving.current = false;
-      return;
-    }
-    data.offerUndo({
-      text: `${surnameOf(patient.name)} перенесено на`,
-      detail: `${formatShortDate(chosen.day)}, ${chosen.time}`,
-      undo: () => data.restore(previous),
-    });
-    router.dismissTo(fromReminders ? '/reminders' : { pathname: '/', params: { date: oldDay } });
-  };
 
   return (
     <View style={{ flex: 1 }}>
@@ -162,6 +136,16 @@ const MoveTime = () => {
             />
           )
         )}
+        {view.kind === 'times' && (
+          <Button
+            label="Інший час вручну…"
+            variant="soft"
+            style={{ alignSelf: 'flex-start' }}
+            onPress={() =>
+              router.push({ pathname: '/visit/[id]/manual', params: { id, ...(chosen ? { at: chosen.time } : {}) } })
+            }
+          />
+        )}
       </ScrollView>
       {hasBar && (
         <BottomBar>
@@ -177,7 +161,13 @@ const MoveTime = () => {
               </Text>
             )
           )}
-          <Button label="Перенести" icon={ArrowLeftRight} size="large" disabled={!chosen || unchanged} onPress={move} />
+          <Button
+            label="Перенести"
+            icon={ArrowLeftRight}
+            size="large"
+            disabled={!chosen || unchanged}
+            onPress={() => chosen && move(chosen)}
+          />
         </BottomBar>
       )}
     </View>

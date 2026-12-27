@@ -13,7 +13,7 @@ export type PersonRecord = {
   service: Service;
   room: Room;
   day: DayKey;
-  /** Over: shown grey and opens the view of its day; a visit to come opens its card. */
+  /** Over: shown grey. */
   past: boolean;
   label: PersonRecordLabel | null;
 };

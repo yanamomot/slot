@@ -60,12 +60,9 @@ const PatientStep = () => {
       : phoneProblemText(phone);
   const ready = phone.ok && !nameMissing;
 
+  // Over the flow, past visits too: "Назад" returns to this step with what was entered.
   const openRecord = (record: PersonRecord) => {
-    if (record.past) {
-      router.navigate({ pathname: '/', params: { date: record.day } });
-    } else {
-      router.push({ pathname: '/visit/[id]', params: { id: record.appointment.id } });
-    }
+    router.push({ pathname: '/visit/[id]', params: { id: record.appointment.id } });
   };
 
   return (
