@@ -20,4 +20,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      # Here and not in `npm run lint`: it adds about two minutes.
+      - name: No import cycles
+        run: "npx eslint src --rule 'import/no-cycle: [error, {ignoreExternal: true}]'"
       - run: npm test

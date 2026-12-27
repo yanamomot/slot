@@ -22,4 +22,19 @@ module.exports = defineConfig([
       ],
     },
   },
+  // The layers of the app: ui draws, data keeps; neither reaches up.
+  {
+    files: ['src/ui/**/*.{ts,tsx}'],
+    rules: {
+      // Reporting a failure to Sentry is the one thing ui and data take from the features.
+      'no-restricted-imports': ['error', { patterns: [{ regex: '^@/(data/|features/(?!crashes/reportProblem$))' }] }],
+    },
+  },
+  {
+    files: ['src/data/**/*.{ts,tsx}'],
+    rules: {
+      // Reporting a failure to Sentry is the one thing data takes from the features.
+      'no-restricted-imports': ['error', { patterns: [{ regex: '^@/(ui/|features/(?!crashes/reportProblem$))' }] }],
+    },
+  },
 ]);
