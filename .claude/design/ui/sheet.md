@@ -25,6 +25,7 @@ UI kit: `/dev/ui-kit`, sections "ScreenHeader, BottomSheet, SheetBox" and "Progr
 | ScreenHeader | `src/ui/ScreenHeader.tsx` | `title`, `subtitle`, `onBack` | top of a screen opened from another one |
 | BottomSheet | `src/ui/BottomSheet.tsx` | `visible`, `onClose`, `title`, `subtitle`, children = boxes, then actions from the main one down | every question and sharp action |
 | SheetBox | `src/ui/SheetBox.tsx` | `tone`: `plain` (`bg`) · `warning` (`warningSoft`, border); children = text lines | what the action touches, between the title and the actions |
+| LeaveSheet | `src/ui/LeaveSheet.tsx` | `visible`, `subtitle`, `onLeave`, `onStay`; with `useBackPress` | "Назад" on a form with unsaved changes asks first |
 | AffectedVisits | `src/features/settings/AffectedVisits.tsx` | `visits`, `withWeekday`; shows `AFFECTED_VISITS_SHOWN`, counts the rest | "⚠ На цей час уже є записи" before a settings change (10.5, 11.3) |
 | ProgressBar | `src/ui/ProgressBar.tsx` | `done`, `total`, `accessibilityLabel` | how much of a list is done |
 | StepProgress | `src/ui/StepProgress.tsx` | `step` (1-based), `total` | segments under the header of a booking step |
