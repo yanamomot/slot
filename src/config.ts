@@ -17,7 +17,8 @@ export const BOOKING_STEPS = 3;
 /** Steps of a move: which procedure, when (5.2, 5.3). */
 export const MOVE_STEPS = 2;
 
-/** How long the "Відмінити" toast stays after a move or a cancel (at least 10 s, specification). */
+/** How long the "Відмінити" toast stays after a move or a cancel (at least 10 s, specification);
+ * longer when Android's "Time to take action" asks for it. */
 export const UNDO_TOAST_SEC = 10;
 
 /** Lines a procedure name may take in a two-column grid before the grid goes to one column (2.3, 5.2). */

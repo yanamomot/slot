@@ -95,102 +95,103 @@ const DayScreen = () => {
         canBook={canBook}
         bookRef={bookRef}
       />
-      {sync.state.kind !== 'saved' && (
-        <View style={{ paddingTop: space.lg, paddingHorizontal: space.lg }}>
-          <SyncNotice state={sync.state} onSignIn={() => void signIn()} onReport={sync.sendReport} />
-        </View>
-      )}
-      <UpdateNotice />
-      {!firstRun && (
-        // The space under the chips belongs to the row, not the list, so a scrolled list never runs up
-        // against them.
-        <View style={{ paddingTop: space.lg, paddingBottom: space.md }}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup">
-            <View style={{ flexDirection: 'row', gap: space.sm, paddingHorizontal: space.lg }}>
-              {filters.map((filter) => (
-                <FilterChip
-                  key={filter.id ?? 'all'}
-                  label={filter.name}
-                  selected={filter.id === roomId}
-                  onPress={() => setRoomId(filter.id)}
+      {/* Only the header stays put: at a large font the notices and chips would leave the visits no room. */}
+      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: space.md }}>
+        {sync.state.kind !== 'saved' && (
+          <View style={{ paddingTop: space.lg, paddingHorizontal: space.lg }}>
+            <SyncNotice state={sync.state} onSignIn={() => void signIn()} onReport={sync.sendReport} />
+          </View>
+        )}
+        <UpdateNotice />
+        {!firstRun && (
+          <View style={{ paddingTop: space.lg, paddingBottom: space.md }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup">
+              <View style={{ flexDirection: 'row', gap: space.sm, paddingHorizontal: space.lg }}>
+                {filters.map((filter) => (
+                  <FilterChip
+                    key={filter.id ?? 'all'}
+                    label={filter.name}
+                    selected={filter.id === roomId}
+                    onPress={() => setRoomId(filter.id)}
+                  />
+                ))}
+              </View>
+            </ScrollView>
+          </View>
+        )}
+
+        {hasVisits ? (
+          <View style={{ paddingHorizontal: space.lg, gap: space.sm }}>
+            {view.kind === 'today' && view.past.length > 0 && (
+              <PastToggle count={view.past.length} open={pastOpen} onToggle={() => setPastOpen((open) => !open)} />
+            )}
+
+            {(view.kind === 'past' || pastOpen) &&
+              view.past.map((row) => (
+                <PastVisitCard
+                  key={row.appointment.id}
+                  row={row}
+                  today={today}
+                  onChangeMark={setMarkRow}
+                  onSetAttended={setAttended}
                 />
               ))}
-            </View>
-          </ScrollView>
-        </View>
-      )}
 
-      {hasVisits ? (
-        <ScrollView contentContainerStyle={{ paddingBottom: space.md, paddingHorizontal: space.lg, gap: space.sm }}>
-          {view.kind === 'today' && view.past.length > 0 && (
-            <PastToggle count={view.past.length} open={pastOpen} onToggle={() => setPastOpen((open) => !open)} />
-          )}
-
-          {(view.kind === 'past' || pastOpen) &&
-            view.past.map((row) => (
-              <PastVisitCard
-                key={row.appointment.id}
-                row={row}
-                today={today}
-                onChangeMark={setMarkRow}
-                onSetAttended={setAttended}
+            {reminders && reminders.rows.length > 0 && (
+              <Button
+                label={joinWithDots('Обдзвонити на завтра', reminders.rows.length)}
+                variant="secondary"
+                onPress={() => router.push('/reminders')}
               />
+            )}
+
+            {view.current.map((group) => (
+              <TimeGroupCard key={group.startsAt} group={group} now justAdded={data.justAdded} />
             ))}
 
-          {reminders && reminders.rows.length > 0 && (
-            <Button
-              label={joinWithDots('Обдзвонити на завтра', reminders.rows.length)}
-              variant="secondary"
-              onPress={() => router.push('/reminders')}
-            />
-          )}
-
-          {view.current.map((group) => (
-            <TimeGroupCard key={group.startsAt} group={group} now justAdded={data.justAdded} />
-          ))}
-
-          {view.minutesToNext !== null && (
-            <Text variant="caption" weight="bold" color="textMuted" style={{ paddingLeft: space.xs }}>
-              {/* A no-break space keeps the dot of the next part on this line. */}
-              ДАЛІ{'\u00A0'}
-              <Text variant="caption" weight="semibold" color="textMuted">
-                · наступні через {formatDuration(view.minutesToNext)}
+            {view.minutesToNext !== null && (
+              <Text variant="caption" weight="bold" color="textMuted" style={{ paddingLeft: space.xs }}>
+                {/* A no-break space keeps the dot of the next part on this line. */}
+                ДАЛІ{'\u00A0'}
+                <Text variant="caption" weight="semibold" color="textMuted">
+                  · наступні через {formatDuration(view.minutesToNext)}
+                </Text>
               </Text>
-            </Text>
-          )}
+            )}
 
-          {view.upcoming.map((item) =>
-            item.kind === 'group' ? (
-              <TimeGroupCard key={item.group.startsAt} group={item.group} now={false} justAdded={data.justAdded} />
-            ) : item.kind === 'break' ? (
-              <BreakRow key={`break-${item.item.room.id}-${item.item.start}`} item={item.item} />
-            ) : (
-              <ClosureRow key={item.item.id} item={item.item} />
-            ),
-          )}
-        </ScrollView>
-      ) : firstRun ? (
-        // A first room comes before any procedure (10.1); with rooms already there, their list (9.1).
-        <FirstRun
-          onOpenSettings={() =>
-            filters.length > 1
-              ? router.push('/clinic/services')
-              : router.push({ pathname: '/clinic/room/[id]', params: { id: 'new' } })
-          }
-        />
-      ) : (
-        <EmptyDay
-          day={day}
-          past={view.kind === 'past'}
-          closures={view.upcoming.flatMap((item) => (item.kind === 'closure' ? [item.item] : []))}
-          closedWhole={view.closedWhole}
-          filtered={
-            filterRoom && view.hidden > 0
-              ? { roomName: filterRoom.name, hidden: view.hidden, onShowAll: () => setRoomId(null) }
-              : null
-          }
-        />
-      )}
+            {view.upcoming.map((item) =>
+              item.kind === 'group' ? (
+                <TimeGroupCard key={item.group.startsAt} group={item.group} now={false} justAdded={data.justAdded} />
+              ) : item.kind === 'break' ? (
+                <BreakRow key={`break-${item.item.room.id}-${item.item.start}`} item={item.item} />
+              ) : (
+                <ClosureRow key={item.item.id} item={item.item} />
+              ),
+            )}
+          </View>
+        ) : firstRun ? (
+          // A first room comes before any procedure (10.1); with rooms already there, their list (9.1).
+          <FirstRun
+            onOpenSettings={() =>
+              filters.length > 1
+                ? router.push('/clinic/services')
+                : router.push({ pathname: '/clinic/room/[id]', params: { id: 'new' } })
+            }
+          />
+        ) : (
+          <EmptyDay
+            day={day}
+            past={view.kind === 'past'}
+            closures={view.upcoming.flatMap((item) => (item.kind === 'closure' ? [item.item] : []))}
+            closedWhole={view.closedWhole}
+            filtered={
+              filterRoom && view.hidden > 0
+                ? { roomName: filterRoom.name, hidden: view.hidden, onShowAll: () => setRoomId(null) }
+                : null
+            }
+          />
+        )}
+      </ScrollView>
 
       <MarkSheet row={markRow} onSetAttended={setAttended} onClose={() => setMarkRow(null)} />
       <Hint

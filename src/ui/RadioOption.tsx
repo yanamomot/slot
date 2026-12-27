@@ -21,7 +21,7 @@ export const RadioOption = ({ label, hint, selected, onPress }: RadioOptionProps
   return (
     <Tappable
       accessibilityRole="radio"
-      accessibilityState={{ selected }}
+      accessibilityState={{ checked: selected }}
       onPress={onPress}
       style={{
         minHeight: size.control,

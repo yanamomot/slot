@@ -6,6 +6,7 @@ import { useData } from '@/data/store';
 import { useHint } from '@/features/hints/useHint';
 import { hoursSummary } from '@/features/settings/hoursText';
 import { ServiceRow } from '@/features/settings/ServiceRow';
+import { useBottomSpace } from '@/hooks/useBottomSpace';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
@@ -20,6 +21,7 @@ const ServicesScreen = () => {
   const router = useGuardedRouter();
   const data = useData();
   const { size, space } = useTheme();
+  const bottomSpace = useBottomSpace();
   // The hint points at the first procedure, whose row is what «Змінити» opens (14.3).
   const firstService = data.rooms
     .map((room) => data.services.find(({ roomId }) => roomId === room.id))
@@ -30,7 +32,9 @@ const ServicesScreen = () => {
   return (
     <View style={{ flex: 1 }}>
       <ScreenHeader title="Послуги й кабінети" onBack={() => router.back()} />
-      <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.sm }}>
+      <ScrollView
+        contentContainerStyle={{ padding: space.lg, paddingTop: space.md, paddingBottom: bottomSpace, gap: space.sm }}
+      >
         {data.rooms.map((room) => {
           const summary = hoursSummary(
             data.workingHours.filter(({ roomId }) => roomId === room.id),

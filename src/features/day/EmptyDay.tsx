@@ -1,5 +1,5 @@
 import { Calendar } from 'lucide-react-native';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { formatDayAccusative, type DayKey } from '@/format/date';
 import { countAppointments } from '@/format/plural';
@@ -27,9 +27,7 @@ export type EmptyDayProps = {
 export const EmptyDay = ({ day, past, closures, closedWhole, filtered }: EmptyDayProps) => {
   const { space } = useTheme();
   return (
-    <ScrollView
-      contentContainerStyle={{ flexGrow: 1, paddingHorizontal: space.lg, paddingBottom: space.md, gap: space.sm }}
-    >
+    <View style={{ flexGrow: 1, paddingHorizontal: space.lg, gap: space.sm }}>
       {closures.map((item) => (
         <ClosureRow key={item.id} item={item} />
       ))}
@@ -52,6 +50,6 @@ export const EmptyDay = ({ day, past, closures, closedWhole, filtered }: EmptyDa
           </Text>
         )}
       </View>
-    </ScrollView>
+    </View>
   );
 };

@@ -19,6 +19,7 @@ import {
   closureWhen,
   comingClosures,
   daysBetween,
+  hasVisitsBetween,
   rangeText,
   roomsText,
 } from '@/features/settings/closures';
@@ -76,16 +77,7 @@ const CloseTime = () => {
     draft.mode === 'days'
       ? rangeText(draft.from, draft.to)
       : `в ${formatDayAccusative(draft.day)}, ${draft.start}–${draft.end}`;
-  const daysUnder =
-    draft.mode === 'days'
-      ? data.appointments.filter(
-          (item) =>
-            item.status === 'active' &&
-            (room === null || item.roomId === room.id) &&
-            dayKeyOf(item.startsAt) >= draft.from &&
-            dayKeyOf(item.startsAt) <= draft.to,
-        ).length
-      : 0;
+  const noVisits = !hasVisitsBetween(data.appointments, room?.id ?? null, draft.from, draft.to);
   const openCalendar = (edge: CloseEdge) => router.push({ pathname: '/clinic/close/calendar', params: { edge } });
 
   const close = async () => {
@@ -233,7 +225,7 @@ const CloseTime = () => {
             <Text variant="caption" color="textMuted">
               Закриється {daysBetween(draft.from, draft.to)}{' '}
               {pluralUk(daysBetween(draft.from, draft.to), ['день', 'дні', 'днів'])}.
-              {daysUnder === 0 ? ' Записів у ці дні немає.' : ''}
+              {noVisits ? ' Записів у ці дні немає.' : ''}
             </Text>
           </View>
         )}

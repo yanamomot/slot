@@ -2,6 +2,7 @@ import type { Appointment, Patient, Room, Service } from '@/data/types';
 import { lookup } from '@/data/lookup';
 import { endOf, startOf } from '@/data/visit';
 import { dayKeyOf, type DayKey } from '@/format/date';
+import { checkPhone } from '@/format/phone';
 
 // "Записи цієї людини" under step 1 (2.2, 3.2): first every visit to come, then the past ones.
 
@@ -29,6 +30,29 @@ export const noShowCount = (appointments: readonly Appointment[], patientId: str
 
 export const patientsOnPhone = (patients: readonly Patient[], phoneE164: string): Patient[] =>
   patients.filter((patient) => patient.phoneE164 === phoneE164);
+
+/** The name field of step 1 while a number is typed. */
+export type TypedName = {
+  name: string;
+  /** The name was filled in from the typed number, so another number replaces it. */
+  nameFromNumber: boolean;
+};
+
+/**
+ * Fills the name once a typed number is complete and someone in the records has it (row 3). A name she
+ * typed or chose stays, and after "Записати ще когось" the name is left for her to say who it is.
+ */
+export const nameAfterTyping = (
+  patients: readonly Patient[],
+  current: TypedName & { anotherPerson: boolean },
+  phoneText: string,
+): TypedName => {
+  const { name, nameFromNumber, anotherPerson } = current;
+  if (anotherPerson || (name.trim() !== '' && !nameFromNumber)) return { name, nameFromNumber };
+  const phone = checkPhone(phoneText);
+  const found = phone.ok ? patientsOnPhone(patients, phone.e164)[0] : undefined;
+  return { name: found?.name ?? '', nameFromNumber: found !== undefined };
+};
 
 export const personRecords = (data: PersonData, patientId: string, now: string): PersonRecord[] => {
   const nowMs = new Date(now).getTime();

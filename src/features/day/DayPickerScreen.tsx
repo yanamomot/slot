@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import type { DayKey } from '@/format/date';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
@@ -26,7 +26,7 @@ export const DayPickerScreen = ({ selected, today, isClosed, pastDisabled, onPic
   return (
     <View style={{ flex: 1 }}>
       <ScreenHeader title="Вибрати день" onBack={() => router.back()} />
-      <View style={{ flex: 1, padding: space.lg, gap: space.lg }}>
+      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg }}>
         <MonthCalendar
           selected={selected}
           today={today}
@@ -39,7 +39,7 @@ export const DayPickerScreen = ({ selected, today, isClosed, pastDisabled, onPic
             ? 'Натисніть на день — він відкриється.\nСірі й закреслені дні вибрати не можна: вони минули або закриті'
             : 'Натисніть на день — він відкриється.\nСірим — минулі дні (лише перегляд), закреслені — вихідні'}
         </Text>
-      </View>
+      </ScrollView>
       <BottomBar>
         {/* Today is no exception: on a closed day booking and moving cannot open it. */}
         <Button

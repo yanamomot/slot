@@ -1,6 +1,7 @@
 import { lookup } from '@/data/lookup';
-import type { Closure, Room } from '@/data/types';
-import { addDaysToKey, formatDayMonth, formatShortDate, type DayKey } from '@/format/date';
+import type { Appointment, Closure, Room } from '@/data/types';
+import { startOf } from '@/data/visit';
+import { addDaysToKey, formatDayMonth, formatShortDate, momentOf, type DayKey } from '@/format/date';
 import { joinWithDots, NBSP } from '@/format/text';
 
 import type { CloseDraft } from './closeDraft';
@@ -21,6 +22,23 @@ export const daysBetween = (from: DayKey, to: DayKey): number => {
   let count = 1;
   for (let day = from; day < to; day = addDaysToKey(day, 1)) count += 1;
   return count;
+};
+
+/** Whether a room (null: any room) has an active visit in a range of days, both counted. Compares
+ * instants, so the time zone is worked out once per edge and not once per visit. */
+export const hasVisitsBetween = (
+  appointments: readonly Appointment[],
+  roomId: string | null,
+  from: DayKey,
+  to: DayKey,
+): boolean => {
+  const first = momentOf(from, '00:00').getTime();
+  const end = momentOf(addDaysToKey(to, 1), '00:00').getTime();
+  return appointments.some((item) => {
+    if (item.status !== 'active' || (roomId !== null && item.roomId !== roomId)) return false;
+    const start = startOf(item);
+    return first <= start && start < end;
+  });
 };
 
 /** "кабінет «УЗІ»" or "усі кабінети", for the middle of a sentence. */

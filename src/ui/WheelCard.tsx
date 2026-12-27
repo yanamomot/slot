@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { useTheme } from '@/theme/theme';
 
 import { Card } from './Card';
-import { WHEEL_ROWS_AROUND } from './Wheel';
+import { useWheelRow, WHEEL_ROWS_AROUND } from './Wheel';
 
 export type WheelCardProps = {
   /** Wheels side by side, with their unit labels ("год", "хв") or a ":" between them. */
@@ -13,7 +13,8 @@ export type WheelCardProps = {
 
 /** A card of wheels with one band behind the picked row of all of them (4.2, 9.2). */
 export const WheelCard = ({ children }: WheelCardProps) => {
-  const { colors, size, radius, space } = useTheme();
+  const { colors, radius, space } = useTheme();
+  const row = useWheelRow();
   return (
     <Card style={{ paddingVertical: space.sm, paddingHorizontal: space.xl }}>
       <View
@@ -21,8 +22,8 @@ export const WheelCard = ({ children }: WheelCardProps) => {
           position: 'absolute',
           left: space.sm,
           right: space.sm,
-          top: space.sm + size.controlCompact * WHEEL_ROWS_AROUND,
-          height: size.controlCompact,
+          top: space.sm + row * WHEEL_ROWS_AROUND,
+          height: row,
           borderRadius: radius.sm,
           backgroundColor: colors.surfaceMuted,
         }}

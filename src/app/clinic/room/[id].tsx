@@ -141,7 +141,7 @@ const RoomEdit = () => {
                   key={color}
                   accessibilityRole="radio"
                   accessibilityLabel={COLOR_NAMES[color]}
-                  accessibilityState={{ selected }}
+                  accessibilityState={{ checked: selected }}
                   hitSlop={(size.control - size.swatch) / 2}
                   onPress={() => setDraft({ ...draft, color })}
                   style={{
