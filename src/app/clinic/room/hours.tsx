@@ -14,7 +14,6 @@ import {
   breakFaults,
   copyDay,
   hoursValid,
-  initialRoomDraft,
   openDay,
   removeBreak,
   setBreak,
@@ -44,10 +43,11 @@ const RoomHours = () => {
   const router = useGuardedRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
-  const { draftFor, update } = useRoomDraft();
+  const { editFor, update } = useRoomDraft();
   const { space } = useTheme();
-  const roomDraft = draftFor(id, initialRoomDraft(data.clinic, id));
-  const [draft, setDraft] = useState<RoomDraft>(roomDraft);
+  // As the screen opened: what is saved here is compared with that.
+  const [opened] = useState(() => editFor(id, data.clinic));
+  const [draft, setDraft] = useState<RoomDraft>(opened.draft);
   const [editing, setEditing] = useState<Editing | null>(null);
   // The sheet stays mounted after it closes, so it can fade out; editing keeps what it showed.
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -160,7 +160,7 @@ const RoomHours = () => {
           size="large"
           disabled={!hoursValid(draft)}
           onPress={() => {
-            update(id, { ...roomDraft, hours: draft.hours, breaks: draft.breaks });
+            update(id, { base: opened.base, draft: { ...opened.draft, hours: draft.hours, breaks: draft.breaks } });
             router.back();
           }}
         />

@@ -33,12 +33,14 @@ const Conflicts = () => {
     return <Redirect href="/settings" />;
   }
 
+  const after = change.apply(data.clinic);
   const save = async () => {
-    if (!(await data.replaceClinic(withResolutions(change.after, resolutions)))) return;
+    const undo = await data.changeClinic((current) => withResolutions(change.apply(current), resolutions));
+    if (!undo) return;
     data.offerUndo({
       text: capitalize([...resolvedText(resolutions), change.done].join(', ')),
       detail: null,
-      undo: () => data.replaceClinic(change.before),
+      undo,
     });
     router.dismissTo(change.returnTo);
   };
@@ -52,8 +54,8 @@ const Conflicts = () => {
         </Text>
         {change.conflicts.map((appointment) => {
           const patient = lookup(data.patients, appointment.patientId, 'patient');
-          const service = lookup(change.after.services, appointment.serviceId, 'service');
-          const room = lookup(change.after.rooms, appointment.roomId, 'room');
+          const service = lookup(after.services, appointment.serviceId, 'service');
+          const room = lookup(after.rooms, appointment.roomId, 'room');
           const action = resolutions.find(({ appointmentId }) => appointmentId === appointment.id)?.action;
           const day = dayKeyOf(appointment.startsAt);
           return (

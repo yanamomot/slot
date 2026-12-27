@@ -3,8 +3,9 @@ import { Check, ChevronRight } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
+import { changesFrom, type ClinicChange } from '@/data/clinicChange';
 import { useData } from '@/data/store';
-import type { Appointment, ClinicState } from '@/data/types';
+import type { Appointment } from '@/data/types';
 import { AffectedVisits } from '@/features/settings/AffectedVisits';
 import { useChange } from '@/features/settings/change';
 import { comingVisits, conflictsOf } from '@/features/settings/conflicts';
@@ -42,17 +43,17 @@ const RoomEdit = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
   const { start } = useChange();
-  const { draftFor, update, clear } = useRoomDraft();
+  const { editFor, update, clear } = useRoomDraft();
   const { colors, roomColors, radius, size, space } = useTheme();
   const [sheet, setSheet] = useState<'hours' | 'hide' | null>(null);
-  // The settings as they will be with the new hours, made when "Зберегти" asks about them.
-  const [after, setAfter] = useState<ClinicState | null>(null);
+  // The change with the new hours, made when "Зберегти" asks about them.
+  const [asked, setAsked] = useState<{ apply: ClinicChange } | null>(null);
   // The draft belongs to this screen: leaving it, saved or not, drops it.
   useEffect(() => clear, [clear]);
 
   const isNew = id === 'new';
-  const saved = initialRoomDraft(data.clinic, id);
-  const draft = draftFor(id, saved);
+  const { base, draft } = editFor(id, data.clinic);
+  const setDraft = (next: typeof draft) => update(id, { base, draft: next });
   const room = data.rooms.find((item) => item.id === id);
   const summary = hoursSummary(
     WEEKDAYS.flatMap((weekday) => {
@@ -63,35 +64,36 @@ const RoomEdit = () => {
   );
   const ready = draft.name.trim() !== '';
   const roomId = isNew ? null : id;
-  const outside: Appointment[] = sheet === 'hours' && after ? conflictsOf(data.clinic, after, data.now) : [];
+  const outside: Appointment[] =
+    sheet === 'hours' && asked ? conflictsOf(data.clinic, asked.apply(data.clinic), data.now) : [];
 
   const close = () => router.back();
   /** Leaves the screen only once the change is saved; otherwise «Не вдалося зберегти на телефоні» shows over it. */
-  const saveAndClose = async (next: ClinicState) => {
-    if (await data.replaceClinic(next)) close();
+  const saveAndClose = async (change: ClinicChange) => {
+    if (await data.changeClinic(change)) close();
   };
   const save = async () => {
-    const next = withRoom(data.clinic, roomId ?? data.newId(), draft, data.newId);
-    if (roomId && hoursChanged(saved, draft)) {
-      setAfter(next);
+    const apply = changesFrom(base, withRoom(base, roomId ?? data.newId(), draft, data.newId));
+    if (roomId && hoursChanged(initialRoomDraft(base, roomId), draft)) {
+      setAsked({ apply });
       setSheet('hours');
       return;
     }
-    await saveAndClose(next);
+    await saveAndClose(apply);
   };
   const moveOutside = () => {
-    if (!after) return;
+    if (!asked) return;
     setSheet(null);
     start(
       {
-        before: data.clinic,
-        after,
+        apply: asked.apply,
         conflicts: outside,
         returnTo: '/clinic/services',
         subtitle: `${countAppointments(outside.length)} поза новими годинами`,
         saveLabel: 'Перенести й змінити години',
         done: 'години змінено',
       },
+      data.clinic,
       data.now,
     );
     router.push('/clinic/conflicts');
@@ -99,10 +101,10 @@ const RoomEdit = () => {
   const setHidden = async (hidden: boolean) => {
     if (!room) return;
     setSheet(null);
-    await saveAndClose({
-      ...data.clinic,
-      rooms: data.clinic.rooms.map((item) => (item.id === room.id ? { ...item, hidden } : item)),
-    });
+    await saveAndClose((current) => ({
+      ...current,
+      rooms: current.rooms.map((item) => (item.id === room.id ? { ...item, hidden } : item)),
+    }));
   };
   const procedures = room ? data.services.filter((item) => item.roomId === room.id && !item.hidden).length : 0;
   const coming = room ? comingVisits(data, data.now, (item) => item.roomId === room.id).length : 0;
@@ -117,7 +119,7 @@ const RoomEdit = () => {
         <TextField
           label="Назва"
           value={draft.name}
-          onChangeText={(name) => update(id, { ...draft, name })}
+          onChangeText={(name) => setDraft({ ...draft, name })}
           capitalize="sentences"
         />
         <View style={{ gap: space.sm }}>
@@ -134,7 +136,7 @@ const RoomEdit = () => {
                   accessibilityLabel={COLOR_NAMES[color]}
                   accessibilityState={{ selected }}
                   hitSlop={(size.control - size.swatch) / 2}
-                  onPress={() => update(id, { ...draft, color })}
+                  onPress={() => setDraft({ ...draft, color })}
                   style={{
                     width: size.swatch,
                     height: size.swatch,
@@ -215,7 +217,7 @@ const RoomEdit = () => {
               size="large"
               onPress={async () => {
                 setSheet(null);
-                if (after) await saveAndClose(after);
+                if (asked) await saveAndClose(asked.apply);
               }}
             />
           )}
