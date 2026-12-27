@@ -25,6 +25,7 @@ import { Button } from '@/ui/Button';
 import { IconCircle } from '@/ui/IconCircle';
 import { ScreenStack } from '@/ui/ScreenStack';
 import { Text } from '@/ui/Text';
+import { ToastAreaProvider, useToastArea } from '@/ui/toastArea';
 import { toastBottom } from '@/ui/toastPlacement';
 import { UndoToast } from '@/ui/UndoToast';
 
@@ -131,14 +132,16 @@ const UndoToastHost = () => {
   const { size, space } = useTheme();
   const insets = useSafeAreaInsets();
   const segments = useSegments();
+  const { barHeight, setToastHeight } = useToastArea();
   if (!app || !undoOffer) return null;
   return (
     <View
+      onLayout={(event) => setToastHeight(event.nativeEvent.layout.height)}
       style={{
         position: 'absolute',
         left: space.lg,
         right: space.lg,
-        bottom: toastBottom(segments, size, space, insets.bottom),
+        bottom: toastBottom(segments, size, space, insets.bottom, barHeight),
       }}
     >
       {/* A new offer restarts its time. */}
@@ -184,8 +187,10 @@ const ThemedStack = () => {
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <GuardedStack />
-      <UndoToastHost />
+      <ToastAreaProvider>
+        <GuardedStack />
+        <UndoToastHost />
+      </ToastAreaProvider>
       <ReloadCover />
       <SaveFailedSheet />
     </>

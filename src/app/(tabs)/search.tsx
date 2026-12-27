@@ -10,6 +10,7 @@ import { SearchResultCard } from '@/features/search/SearchResultCard';
 import { dayKeyOf } from '@/format/date';
 import { countPatients } from '@/format/plural';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
 import { MediumListGap } from '@/ui/ListGap';
@@ -21,6 +22,7 @@ const SearchScreen = () => {
   const router = useGuardedRouter();
   const data = useData();
   const { colors, space } = useTheme();
+  const toastSpace = useToastSpace();
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
 
@@ -76,7 +78,7 @@ const SearchScreen = () => {
           }
           ItemSeparatorComponent={MediumListGap}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ padding: space.lg }}
+          contentContainerStyle={{ padding: space.lg, paddingBottom: space.lg + toastSpace }}
         />
       ) : (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md, padding: space.xl }}>

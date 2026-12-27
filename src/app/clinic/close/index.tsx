@@ -28,6 +28,7 @@ import { TimeSheet } from '@/features/settings/TimeSheet';
 import { dayKeyOf, formatDayAccusative, formatShortDate } from '@/format/date';
 import { countAppointments, pluralUk } from '@/format/plural';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { BottomSheet } from '@/ui/BottomSheet';
@@ -54,6 +55,7 @@ const CloseTime = () => {
   const { start } = useChange();
   const { draft, update } = useCloseDraft();
   const { colors, radius, space } = useTheme();
+  const toastSpace = useToastSpace();
   const [confirm, setConfirm] = useState(false);
   const [editing, setEditing] = useState<'start' | 'end' | null>(null);
   // The sheet stays mounted after it closes, so it can fade out; editing keeps what it showed.
@@ -119,7 +121,14 @@ const CloseTime = () => {
   return (
     <View style={{ flex: 1 }}>
       <ScreenHeader title="Закрити день або час" onBack={() => router.back()} />
-      <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.md }}>
+      <ScrollView
+        contentContainerStyle={{
+          padding: space.lg,
+          paddingTop: space.md,
+          paddingBottom: space.lg + toastSpace,
+          gap: space.md,
+        }}
+      >
         <View style={{ gap: space.sm }}>
           <Text variant="caption" weight="semibold" color="textMuted">
             Кабінет
