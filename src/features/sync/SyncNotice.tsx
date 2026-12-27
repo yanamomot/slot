@@ -56,6 +56,7 @@ type NoticeProps = {
 
 /** The banner of a state the cloud is in, under the day's header (13.5–13.8); nothing when all is saved. */
 export const SyncNotice = ({ state, onSignIn, onReport }: NoticeProps) => {
+  const { space } = useTheme();
   const { state: auth } = useAuth();
   const signInProblem = auth.kind === 'signedIn' ? auth.signInProblem : undefined;
   const report = (label: string) => (
@@ -99,7 +100,12 @@ export const SyncNotice = ({ state, onSignIn, onReport }: NoticeProps) => {
         <Banner
           tone="danger"
           icon={TROUBLE_TITLES.relogin.icon}
-          action={<Button label="Увійти через Google" variant="danger" size="large" onPress={onSignIn} />}
+          action={
+            <View style={{ gap: space.sm }}>
+              <Button label="Увійти через Google" variant="danger" size="large" onPress={onSignIn} />
+              {state.stuck && report('Надіслати звіт Яні')}
+            </View>
+          }
         >
           <Text weight="bold" color="dangerText">
             {TROUBLE_TITLES.relogin.title}

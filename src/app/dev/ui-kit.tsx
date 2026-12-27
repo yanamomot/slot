@@ -62,7 +62,7 @@ const SYNC_STATES: readonly SyncState[] = [
   { kind: 'offline', pending: 3, stuck: false },
   { kind: 'offline', pending: 3, stuck: true },
   { kind: 'cloudDown', stuck: false },
-  { kind: 'relogin' },
+  { kind: 'relogin', stuck: false },
   { kind: 'failed' },
 ];
 

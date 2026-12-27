@@ -166,7 +166,13 @@ const ReloadCover = () => {
       // Back does nothing: the cover goes away by itself once the records are in.
       onRequestClose={() => undefined}
     >
-      {reload !== null && <RestoreScreen restore={{ kind: 'running', progress: reload }} onRetry={() => undefined} />}
+      {reload !== null && (
+        <RestoreScreen
+          restore={{ kind: 'running', progress: reload }}
+          onRetry={() => undefined}
+          onReport={() => undefined}
+        />
+      )}
     </Modal>
   );
 };

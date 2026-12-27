@@ -26,8 +26,10 @@ type RunnerOptions = {
   sync: (lastSyncedAt: number | null) => Promise<SyncOutcome>;
   /** When a sync last went through before this runner, as the phone remembers it. */
   lastSyncedAt: number | null;
+  /** When the problem the phone remembers began, so "a day without the cloud" survives a restart. */
+  problemSince?: number | null;
   onStatus: (status: SyncStatus) => void;
-  /** A sync that threw: a bug, not a failed send. */
+  /** A sync that threw (a full disk, a bug): it shows as not saved, never as the crash screen. */
   onError: (error: Error) => void;
   afterChangeMs: number;
   retryDelaysMs: readonly number[];
@@ -60,13 +62,14 @@ const retries = (problem: SyncProblem | null) => problem === 'offline' || proble
 export const createSyncRunner = ({
   sync,
   lastSyncedAt,
+  problemSince = null,
   onStatus,
   onError,
   afterChangeMs,
   retryDelaysMs,
   now,
 }: RunnerOptions) => {
-  let status: SyncStatus = { running: false, problem: null, detail: null, problemSince: null, lastSyncedAt };
+  let status: SyncStatus = { running: false, problem: null, detail: null, problemSince, lastSyncedAt };
   let again = false;
   let attempt = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -97,9 +100,9 @@ export const createSyncRunner = ({
     try {
       outcome = await sync(status.lastSyncedAt);
     } catch (error: unknown) {
-      update({ running: false });
       onError(error instanceof Error ? error : new Error('A sync failed', { cause: error }));
-      return;
+      // The records are on the phone and stay usable; only the cloud falls behind.
+      outcome = { kind: 'invalid', message: 'the sync stopped on an error' };
     }
     if (stopped) return;
     const problem = problemOf(outcome);
