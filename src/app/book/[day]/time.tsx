@@ -59,7 +59,8 @@ const TimeStep = () => {
   const others = procedures.filter((item) => item.id !== service.id).flatMap(pickedOf);
   const previousService = procedures[index - 1];
   const previous = previousService ? pickedOf(previousService)[0] : undefined;
-  const view = timeStepView(data, service, day, data.now, others, previous);
+  const patient = knownPatient(draft, data.patients);
+  const view = timeStepView(data, service, day, data.now, patient?.id ?? null, others, previous);
   const suggestion = view.kind === 'times' ? view.suggestion : null;
   // Only a time on the day shown counts: her own pick, else the suggested one. A time on a day she is
   // not looking at is never booked from this screen.
@@ -71,7 +72,6 @@ const TimeStep = () => {
   if (!room) {
     throw new Error(`Service ${service.id} has no room ${service.roomId}`);
   }
-  const patient = knownPatient(draft, data.patients);
   const repeats = patient ? repeatsOf(data.appointments, patient.id, service.id, day) : [];
   const warning = patient && repeats.length > 0 ? repeatWarning(patient.name, service, day, today, repeats) : null;
   const next = procedures[index + 1];

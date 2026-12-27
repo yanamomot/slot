@@ -5,11 +5,13 @@ import { ScrollView, View } from 'react-native';
 
 import { WHEEL_STEP_MIN } from '@/config';
 import { useData } from '@/data/store';
+import { lookup } from '@/data/lookup';
 import type { Appointment } from '@/data/types';
-import { useBookingDraft } from '@/features/booking/draft';
+import { knownPatient, useBookingDraft } from '@/features/booking/draft';
 import { proceduresOf, useTakeTime } from '@/features/booking/flow';
-import { addMinutesToClock, ceilToStep, hoursOf, overlapsWith } from '@/features/booking/slots';
-import { formatMinutes, formatShortDate, formatTime, momentOf } from '@/format/date';
+import { manualClashes } from '@/features/booking/manualTime';
+import { addMinutesToClock, ceilToStep, hoursOf, spanOfVisit } from '@/features/booking/slots';
+import { formatMinutes, formatShortDate, momentOf } from '@/format/date';
 import { joinWithDots, lowerFirst, surnameOf } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
@@ -47,25 +49,29 @@ const ManualTime = () => {
 
   const end = addMinutesToClock(start, service.durationMin);
   const future = momentOf(day, start).getTime() > new Date(data.now).getTime();
-  const overlaps = overlapsWith(data, service.roomId, day, { start, end });
-  const whose = (appointment: Appointment): string => {
-    const patient = data.patients.find(({ id }) => id === appointment.patientId);
-    const other = data.services.find(({ id }) => id === appointment.serviceId);
-    if (!patient || !other) {
-      throw new Error(`Visit ${appointment.id} has no patient or service`);
-    }
-    const from = formatTime(appointment.startsAt);
-    return `${surnameOf(patient.name)} (${lowerFirst(other.name)}, ${from}–${addMinutesToClock(from, appointment.durationMin)})`;
-  };
-  // The patient's own other procedures that day: a person cannot be in two rooms at once.
-  const own = proceduresOf(draft, data.services, data.serviceAddons).flatMap((other) => {
+  const procedures = proceduresOf(draft, data.services, data.serviceAddons);
+  // The other procedures of this booking that already have a time on the day.
+  const picked = procedures.flatMap((other) => {
     const slot = draft.picks[other.id];
     if (other.id === service.id || slot?.day !== day) return [];
-    const otherEnd = addMinutesToClock(slot.time, other.durationMin);
-    return slot.time < end && start < otherEnd ? [`${lowerFirst(other.name)} (${slot.time}–${otherEnd})`] : [];
+    return [{ serviceId: other.id, start: slot.time, end: addMinutesToClock(slot.time, other.durationMin) }];
   });
-  const others = overlaps.map(whose);
+  const clashes = manualClashes(data, {
+    roomId: service.roomId,
+    day,
+    time: { start, end },
+    patientId: knownPatient(draft, data.patients)?.id ?? null,
+    picked,
+  });
+  const nameOf = (serviceId: string): string => lowerFirst(lookup(data.services, serviceId, 'service').name);
+  const whose = (appointment: Appointment): string => {
+    const patient = lookup(data.patients, appointment.patientId, 'patient');
+    const { start: from, end: to } = spanOfVisit(appointment);
+    return `${surnameOf(patient.name)} (${nameOf(appointment.serviceId)}, ${from}–${to})`;
+  };
+  const others = clashes.room.map(whose);
   // "У цей час у Коваль гастроскопія (11:00–11:30)": the case-free form, as the surname is not declined.
+  const own = clashes.patient.map((item) => `${nameOf(item.serviceId)} (${item.start}–${item.end})`);
   const ownSentence = own.length > 0 ? `У цей час у ${surnameOf(draft.name)} ${own.join(' і ')}.` : null;
 
   return (

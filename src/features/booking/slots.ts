@@ -64,6 +64,16 @@ export const hoursOf = (data: ScheduleData, roomId: string, day: DayKey): Workin
 export const breaksOf = (data: Pick<ScheduleData, 'dailyBreaks'>, roomId: string, day: DayKey): DailyBreak[] =>
   data.dailyBreaks.filter((item) => item.roomId === roomId && item.weekday === isoWeekdayOf(day));
 
+/** The time a visit takes on its day. */
+export const spanOfVisit = (appointment: Appointment): ClockSpan => {
+  const start = formatTime(appointment.startsAt);
+  return { start, end: addMinutesToClock(start, appointment.durationMin) };
+};
+
+/** The active visits of one person on a day, in any room: a person is in one room at a time. */
+export const patientVisitsOf = (appointments: readonly Appointment[], patientId: string, day: DayKey): Appointment[] =>
+  appointmentsOfDay(appointments, day).filter((item) => item.patientId === patientId && item.status === 'active');
+
 /** The breaks, the closed time and the active visits of a room on a day, as wall-clock spans. */
 export const busyOf = (
   data: ScheduleData,
@@ -76,10 +86,7 @@ export const busyOf = (
   ),
   ...appointmentsOfDay(data.appointments, day)
     .filter((item) => item.roomId === roomId && item.status === 'active')
-    .map((appointment) => {
-      const start = formatTime(appointment.startsAt);
-      return { start, end: addMinutesToClock(start, appointment.durationMin), appointment };
-    }),
+    .map((appointment) => ({ ...spanOfVisit(appointment), appointment })),
 ];
 
 const overlaps = (a: Span, b: Span): boolean => a.start < b.end && b.start < a.end;

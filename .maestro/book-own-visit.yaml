@@ -1,0 +1,19 @@
+# A second booking of the same patient, in another room, offers no time while they are busy: the
+# gastroscopy booked first takes 11:00-11:30, so the ultrasound room offers no 11:00.
+appId: com.yanamomot.slot
+tags: [booking]
+---
+- runFlow: common/launch.yaml
+- tapOn: 'Записати'
+- tapOn: 'Далі — вибрати послугу'
+- tapOn: 'Гастроскопія'
+- tapOn: 'Далі — час.*'
+- tapOn: 'Найближче вільне'
+- tapOn: 'Записати'
+- assertVisible: 'Записано!'
+- tapOn: 'Готово'
+- tapOn: 'Записати'
+- tapOn: 'Далі — вибрати послугу'
+- tapOn: 'УЗІ черевної порожнини.*'
+- tapOn: 'Далі — час.*'
+- assertNotVisible: '11:00'

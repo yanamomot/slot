@@ -47,7 +47,15 @@ const MoveTime = () => {
   const oldDay = dayKeyOf(appointment.startsAt);
   // The visit does not stand in its own way: its time is free for it.
   const others = { ...data, appointments: data.appointments.filter((item) => item.id !== appointment.id) };
-  const view = timeStepView(others, withPicks(service, draft.addons), day, data.now, [], undefined);
+  const view = timeStepView(
+    others,
+    withPicks(service, draft.addons),
+    day,
+    data.now,
+    appointment.patientId,
+    [],
+    undefined,
+  );
   const chosen = draft.slot?.day === day ? draft.slot : null;
   const unchanged =
     chosen !== null &&
