@@ -1,5 +1,7 @@
 import * as Sentry from '@sentry/react-native';
 
+import { logEvent } from './errorLog';
+
 // The failures the app handles itself: Sentry sees only crashes and errors a screen throws by itself, and
 // nobody reads the console of a release build.
 
@@ -14,11 +16,19 @@ export const reportProblem = (what: string, detail: string) => {
   console.error(message);
   if (reported.has(message)) return;
   reported.add(message);
+  logEvent(message);
   Sentry.captureMessage(message, 'error');
+};
+
+/** The code or the name of an error: its message can quote a record, so it stays out of the log. */
+const kindOf = (error: unknown): string => {
+  if (!(error instanceof Error)) return 'unknown';
+  return 'code' in error && typeof error.code === 'string' ? error.code : error.name;
 };
 
 /** An error that was caught and handled; phones and link tokens in it are hidden before it leaves. */
 export const reportError = (what: string, error: unknown) => {
   console.error(what, error);
+  logEvent(`${what}: ${kindOf(error)}`);
   Sentry.captureException(error, { tags: { failure: what } });
 };

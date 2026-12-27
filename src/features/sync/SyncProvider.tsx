@@ -11,16 +11,23 @@ import { FULL_RELOAD_SCREEN_AFTER_MS, SYNC_AFTER_CHANGE_MS, SYNC_RETRY_DELAYS_MS
 import type { RestoreProgress } from '@/data/cloud/restore';
 import { useData, type QueuedCount } from '@/data/store';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { readErrorLog } from '@/features/crashes/errorLog';
 import { reportError } from '@/features/crashes/reportProblem';
+import { BottomSheet } from '@/ui/BottomSheet';
+import { Button } from '@/ui/Button';
 
 import { delayedProgress } from './delayedProgress';
 import { buildReport, REPORT_SUBJECT } from './report';
 import { createSyncRunner, needsFullReload, type SyncStatus } from './runner';
 import { syncStateOf, type SyncState } from './syncView';
 
+/** Why a restore broke off: what the screen can tell her to do. */
+export type RestoreFailure = 'offline' | 'cloudDown' | 'other';
+
 /** A restore of the records on an empty phone (13.4), or its failure (13.11); `progress` is null until
  * the cloud has counted its rows. */
-export type RestoreState = { kind: 'running'; progress: RestoreProgress | null } | { kind: 'failed' };
+export type RestoreState =
+  { kind: 'running'; progress: RestoreProgress | null } | { kind: 'failed'; cause: RestoreFailure };
 
 const RESTORE_STARTING: RestoreState = { kind: 'running', progress: null };
 
@@ -55,9 +62,22 @@ const REPORT_EMAIL = process.env.EXPO_PUBLIC_REPORT_EMAIL;
 const AUTO_SYNC_KEY = 'dev-auto-sync';
 const LAST_SYNCED_KEY = 'last-synced-at';
 
-const readLastSynced = (): number | null => {
-  const stored = Storage.getItemSync(LAST_SYNCED_KEY);
-  return stored === null ? null : Number(stored);
+const PROBLEM_SINCE_KEY = 'sync-problem-since';
+
+/** A moment the phone remembers (ms); null when there is none or it cannot be read. */
+const readTime = (key: string): number | null => {
+  const stored = Storage.getItemSync(key);
+  return stored === null || !Number.isFinite(Number(stored)) ? null : Number(stored);
+};
+
+/** Remembers a moment across restarts. A full disk only loses the note, so it must not stop the sync. */
+const writeTime = (key: string, at: number | null) => {
+  try {
+    if (at === null) Storage.removeItemSync(key);
+    else Storage.setItemSync(key, String(at));
+  } catch (error) {
+    reportError('Could not remember the state of the sync', error);
+  }
 };
 
 const SyncContext = createContext<Sync | null>(null);
@@ -81,8 +101,8 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
     running: false,
     problem: null,
     detail: null,
-    problemSince: null,
-    lastSyncedAt: readLastSynced(),
+    problemSince: readTime(PROBLEM_SINCE_KEY),
+    lastSyncedAt: readTime(LAST_SYNCED_KEY),
   }));
   const [queued, setQueued] = useState<QueuedCount>({ pending: 0, refused: 0 });
   // When the status last changed: the clock "a day without the cloud" is measured on (K2). Each try,
@@ -90,6 +110,8 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
   const [checkedAt, setCheckedAt] = useState(() => Date.now());
   const [bug, setBug] = useState<Error | null>(null);
   if (bug) throw bug;
+  // The share of the report failed: she still needs a way to reach Yana.
+  const [reportFailed, setReportFailed] = useState(false);
 
   const [reload, setReload] = useState<RestoreProgress | null>(null);
   const sync = useEffectEvent(async (lastSyncedAt: number | null) => {
@@ -103,9 +125,7 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
     }
   });
   const refreshQueued = useEffectEvent(() => {
-    countQueued().then(setQueued, (error: unknown) =>
-      setBug(error instanceof Error ? error : new Error('Could not count the queue', { cause: error })),
-    );
+    countQueued().then(setQueued, (error: unknown) => reportError('Could not count the queue', error));
   });
   const runner = useRef<ReturnType<typeof createSyncRunner> | null>(null);
 
@@ -113,15 +133,17 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
     if (!on) return undefined;
     const created = createSyncRunner({
       sync: (lastSyncedAt) => sync(lastSyncedAt),
-      lastSyncedAt: readLastSynced(),
+      lastSyncedAt: readTime(LAST_SYNCED_KEY),
+      problemSince: readTime(PROBLEM_SINCE_KEY),
       onStatus: (next) => {
         setStatus(next);
         setCheckedAt(Date.now());
         if (next.running) return;
         refreshQueued();
-        if (next.lastSyncedAt !== null) Storage.setItemSync(LAST_SYNCED_KEY, String(next.lastSyncedAt));
+        writeTime(PROBLEM_SINCE_KEY, next.problemSince);
+        if (next.lastSyncedAt !== null) writeTime(LAST_SYNCED_KEY, next.lastSyncedAt);
       },
-      onError: setBug,
+      onError: (error) => reportError('A sync stopped on an error', error),
       afterChangeMs: SYNC_AFTER_CHANGE_MS,
       retryDelaysMs: SYNC_RETRY_DELAYS_MS,
       now: Date.now,
@@ -149,9 +171,19 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => refreshQueued(), []);
 
+  // The sync is off while a new sign-in is needed, so the wait for it is noted here: after a restart a day
+  // later the banner offers the report (K2).
+  useEffect(() => {
+    if (relogin && readTime(PROBLEM_SINCE_KEY) === null) writeTime(PROBLEM_SINCE_KEY, Date.now());
+  }, [relogin]);
+
   // An empty phone takes the records from the cloud, from the sign-in on, so it may be done before the
   // permissions (1.2) are. Without a session it cannot: with no records on the phone there is nothing to
   // keep signed in for, so it goes to the sign-in screen (13.6 is for a phone with records).
+  const failRestore = (cause: RestoreFailure, detail: string) => {
+    setStatus((current) => ({ ...current, problem: 'failed', detail }));
+    setRestore({ kind: 'failed', cause });
+  };
   const runRestore = useEffectEvent((isCancelled: () => boolean) => {
     if (relogin) {
       void signOut();
@@ -164,15 +196,22 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
         if (isCancelled()) return;
         if (result.kind !== 'done') {
           console.warn('Could not restore the records from the cloud', result.kind);
-          setRestore({ kind: 'failed' });
+          failRestore(
+            result.kind === 'offline' || result.kind === 'cloudDown' ? result.kind : 'other',
+            result.kind === 'invalid' ? result.message : `restore: ${result.kind}`,
+          );
           return;
         }
         const now = Date.now();
-        Storage.setItemSync(LAST_SYNCED_KEY, String(now));
-        setStatus((current) => ({ ...current, lastSyncedAt: now }));
+        writeTime(LAST_SYNCED_KEY, now);
+        setStatus((current) => ({ ...current, problem: null, detail: null, lastSyncedAt: now }));
         setRestore(RESTORE_STARTING);
       },
-      (error: unknown) => setBug(error instanceof Error ? error : new Error('The restore failed', { cause: error })),
+      (error: unknown) => {
+        if (isCancelled()) return;
+        reportError('The restore stopped on an error', error);
+        failRestore('other', 'the restore stopped on an error');
+      },
     );
   });
   useEffect(() => {
@@ -211,23 +250,26 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
       const address = REPORT_EMAIL;
       refusedChanges()
         .then(async (refused) => {
-          const report = buildReport(status, queued, refused, {
+          const source = {
             appVersion: Application.nativeApplicationVersion,
             build: Application.nativeBuildVersion,
             updateId: Updates.isEmbeddedLaunch ? null : Updates.updateId,
             channel: Updates.channel,
             androidVersion: Device.osVersion,
             at: Date.now(),
-          });
+          };
+          const report = buildReport(status, queued, refused, source, readErrorLog());
           // Closing the sheet without picking an app is no failure.
           await Share.open({ message: report, subject: REPORT_SUBJECT, email: address, failOnCancel: false });
         })
         .catch((error: unknown) => {
           reportError('Could not send the sync report', error);
+          setReportFailed(true);
         });
     },
     forget: () => {
-      Storage.removeItemSync(LAST_SYNCED_KEY);
+      writeTime(LAST_SYNCED_KEY, null);
+      writeTime(PROBLEM_SINCE_KEY, null);
       setStatus({ running: false, problem: null, detail: null, problemSince: null, lastSyncedAt: null });
       setQueued({ pending: 0, refused: 0 });
     },
@@ -243,7 +285,19 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
       setAutoSyncState(next);
     },
   };
-  return <SyncContext value={value}>{children}</SyncContext>;
+  return (
+    <SyncContext value={value}>
+      {children}
+      <BottomSheet
+        visible={reportFailed}
+        onClose={() => setReportFailed(false)}
+        title="Не вдалося надіслати звіт"
+        subtitle={`Напишіть Яні на ${REPORT_EMAIL ?? ''}.`}
+      >
+        <Button label="Зрозуміло" size="large" onPress={() => setReportFailed(false)} />
+      </BottomSheet>
+    </SyncContext>
+  );
 };
 
 export const useSync = (): Sync => {

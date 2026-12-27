@@ -10,7 +10,7 @@ let leaving = false;
 
 export const isLeaving = (): boolean => leaving;
 
-const leaveCloudAndGoogle = async () => {
+const endSession = async () => {
   // With `local` the client takes the session off the phone whatever the network does; an error only says
   // that the cloud was not told, so it never stops the sign-out.
   const { error } = await supabase.auth.signOut({ scope: 'local' });
@@ -19,16 +19,25 @@ const leaveCloudAndGoogle = async () => {
     else reportError('The cloud answered a sign-out with an error', error);
   }
   await GoogleSignin.signOut();
-  await forgetAccess();
 };
 
-/** Leaves the cloud and Google on this phone, with or without internet, so the next sign-in asks which
- * account. */
-export const leave = async () => {
+const asLeaving = async (steps: () => Promise<void>) => {
   leaving = true;
   try {
-    await leaveCloudAndGoogle();
+    await steps();
   } finally {
     leaving = false;
   }
 };
+
+/** Leaves the cloud and Google on this phone, with or without internet, so the next sign-in asks which
+ * account. */
+export const leave = () =>
+  asLeaving(async () => {
+    await endSession();
+    await forgetAccess();
+  });
+
+/** Ends the session of an account that was turned back while the records stay (13.6): the account they
+ * belong to stays remembered. */
+export const dropSession = () => asLeaving(endSession);

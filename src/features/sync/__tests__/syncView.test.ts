@@ -38,6 +38,14 @@ describe('syncStateOf', () => {
     });
   });
 
+  it('offers the report once a new sign-in has been needed for a day', () => {
+    const dayAgo = NOW - SYNC_STUCK_REPORT_MS;
+    expect(syncStateOf({ status: status(null, dayAgo), queued: queued(0), relogin: true, now: NOW })).toEqual({
+      kind: 'relogin',
+      stuck: true,
+    });
+  });
+
   it('asks for a person when the sign-in is over or the cloud refused a change', () => {
     expect(syncStateOf({ status: status(null), queued: queued(0), relogin: true, now: NOW }).kind).toBe('relogin');
     expect(syncStateOf({ status: status('signedOut'), queued: queued(0), relogin: false, now: NOW }).kind).toBe(
@@ -53,7 +61,7 @@ describe('headerLineOf', () => {
     expect(headerLineOf({ kind: 'offline', pending: 3, stuck: false })).toBe('Чекає інтернету\u00A0· 3 зміни');
     expect(headerLineOf({ kind: 'offline', pending: 1, stuck: false })).toBe('Чекає інтернету\u00A0· 1 зміна');
     expect(headerLineOf({ kind: 'cloudDown', stuck: false })).toBe('Хмара недоступна');
-    expect(headerLineOf({ kind: 'relogin' })).toBe('Не зберігається в хмару');
+    expect(headerLineOf({ kind: 'relogin', stuck: false })).toBe('Не зберігається в хмару');
   });
 });
 

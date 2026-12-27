@@ -11,7 +11,7 @@ export type SyncState =
   | { kind: 'saved' }
   | { kind: 'offline'; pending: number; stuck: boolean }
   | { kind: 'cloudDown'; stuck: boolean }
-  | { kind: 'relogin' }
+  | { kind: 'relogin'; stuck: boolean }
   | { kind: 'failed' };
 
 type Input = { status: SyncStatus; queued: QueuedCount; relogin: boolean; now: number };
@@ -22,10 +22,10 @@ type Input = { status: SyncStatus; queued: QueuedCount; relogin: boolean; now: n
  * the phone has is in the cloud.
  */
 export const syncStateOf = ({ status, queued, relogin, now }: Input): SyncState => {
-  if (relogin || status.problem === 'signedOut') return { kind: 'relogin' };
+  const stuck = status.problemSince !== null && now - status.problemSince >= SYNC_STUCK_REPORT_MS;
+  if (relogin || status.problem === 'signedOut') return { kind: 'relogin', stuck };
   if (status.problem === 'failed' || queued.refused > 0) return { kind: 'failed' };
   if (queued.pending === 0 || status.problem === null) return { kind: 'saved' };
-  const stuck = status.problemSince !== null && now - status.problemSince >= SYNC_STUCK_REPORT_MS;
   if (status.problem === 'cloudDown') return { kind: 'cloudDown', stuck };
   return { kind: 'offline', pending: queued.pending, stuck };
 };

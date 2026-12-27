@@ -155,3 +155,17 @@ describe('a time on the wheel step', () => {
     expect(ceilToStep('23:58', 5)).toBe('23:55');
   });
 });
+
+describe('days the clocks change (Europe/Kyiv)', () => {
+  it.each([
+    ['spring forward', '2027-03-28'],
+    ['fall back', '2026-10-25'],
+  ])('offers wall-clock times on the Sunday of the %s', (_change, sunday) => {
+    const open = {
+      ...data,
+      appointments: [],
+      workingHours: [{ id: 'sun', roomId: demoId('room-endo'), weekday: 7 as const, start: '09:00', end: '10:00' }],
+    };
+    expect(freeTimes(open, demoId('room-endo'), sunday, 30, '2026-10-01T10:00:00+03:00')).toEqual(['09:00', '09:30']);
+  });
+});

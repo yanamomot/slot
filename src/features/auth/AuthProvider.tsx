@@ -1,17 +1,11 @@
-import {
-  GoogleSignin,
-  isCancelledResponse,
-  isErrorWithCode,
-  statusCodes,
-} from '@react-native-google-signin/google-signin';
-import { isAuthApiError } from '@supabase/supabase-js';
+import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { GOOGLE_WEB_CLIENT_ID, supabase } from '@/data/cloud/supabase';
 
-import { unreachable } from './access';
 import { isLeaving, leave } from './leave';
-import { accessOf, answer, NO_PROBLEM, openSession, type AuthState } from './open';
+import { NO_PROBLEM, openSession, type AuthState } from './open';
+import { signInWithGoogle } from './signIn';
 
 type Auth = {
   state: AuthState;
@@ -61,34 +55,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   if (!state) return null;
 
   const signIn = async () => {
-    try {
-      await GoogleSignin.hasPlayServices();
-      const response = await GoogleSignin.signIn();
-      if (isCancelledResponse(response)) return;
-      const { idToken } = response.data;
-      if (!idToken) throw new Error('Google gave no ID token: check the web client ID');
+    const update = await signInWithGoogle(state.kind === 'signedIn', () => {
       const change = (changes.current += 1);
-      const { data, error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: idToken });
-      // New accounts cannot sign up (Supabase Auth settings), so an account the cloud has never seen is
-      // turned back here, before `app_users` is asked.
-      if (isAuthApiError(error) && error.code === 'signup_disabled') {
-        await GoogleSignin.signOut();
-        setState({ kind: 'signedOut', problem: 'noAccess' });
-        return;
-      }
-      if (error) throw error;
-      // After the cloud ended a session the permissions are given already: straight back to the records.
-      const next = await answer(accessOf(data.user), state.kind === 'signedOut', () => changes.current === change);
-      if (next) setState(next);
-    } catch (error) {
-      // A second tap while the picker is open.
-      if (isErrorWithCode(error) && error.code === statusCodes.IN_PROGRESS) return;
-      const problem = unreachable(error);
-      // A renewal (13.6) keeps the records on screen with its banner; only a first sign-in shows a banner here.
-      if (problem) setState((current) => (current?.kind === 'signedIn' ? current : { kind: 'signedOut', problem }));
-      // A tap's error does not reach the ErrorBoundary by itself: the next draw throws it.
-      else setFailure(toError(error));
-    }
+      return () => changes.current === change;
+    });
+    if (update) setState((current) => current && update(current));
   };
 
   const auth: Auth = {
