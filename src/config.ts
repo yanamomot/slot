@@ -103,6 +103,11 @@ export const CALL_LOG_DAYS = 7;
 /** While a call is on the line the app checks this often whether it has ended, so the banner goes. */
 export const CALL_END_CHECK_MS = 3_000;
 
+/** Android stops showing the caller ID question once she has turned it down with "don't ask again", and
+ * gives no way to tell. After this many refusals a further one opens the phone's list of default apps,
+ * where caller ID can be switched on by hand. */
+export const CALLER_ID_REFUSALS_BEFORE_SETTINGS = 2;
+
 /** New APKs and their version.json live in this private bucket of Supabase Storage (specification:
  * updates); the file names are the release's own, version.json names its APK. */
 export const RELEASES_BUCKET = 'releases';
