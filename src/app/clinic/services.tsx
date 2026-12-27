@@ -52,7 +52,7 @@ const ServicesScreen = () => {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingTop: space.xs }}>
                 <Tappable
                   accessibilityRole="button"
-                  accessibilityLabel={`Змінити кабінет: ${room.name}`}
+                  accessibilityLabel={`Змінити кабінет: ${room.name}, ${room.hidden ? 'Приховано' : summary.hours}`}
                   onPress={() => router.push({ pathname: '/clinic/room/[id]', params: { id: room.id } })}
                   style={{ flex: 1, minHeight: size.control, justifyContent: 'center' }}
                 >

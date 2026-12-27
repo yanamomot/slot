@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { TriangleAlert } from 'lucide-react-native';
 import { useEffect, type ReactNode } from 'react';
-import { Modal, View } from 'react-native';
+import { Modal, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { UNDO_TOAST_SEC } from '@/config';
@@ -13,9 +13,11 @@ import { UNDO_TOAST_SEC } from '@/config';
 import { useLocalDatabase } from '@/data/db/useLocalDatabase';
 import { ClockProvider } from '@/data/clock';
 import { CallsProvider } from '@/features/calls/CallsProvider';
+import { dismissFailedDial, useFailedDial } from '@/features/calls/dial';
 import { startCrashReporting } from '@/features/crashes/crashReporting';
 import { DataProvider, useData } from '@/data/store';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
+import { formatPhone } from '@/format/phone';
 import { RestoreScreen } from '@/features/sync/RestoreScreen';
 import { SyncProvider, useSync } from '@/features/sync/SyncProvider';
 import { ThemeProvider, useTheme } from '@/theme/theme';
@@ -84,6 +86,21 @@ const useAppOpen = (): { inApp: boolean; app: boolean } => {
   return { inApp, app: inApp && restored };
 };
 
+/** The dialer did not open: the number to dial by hand. */
+const DialFailedSheet = () => {
+  const phoneE164 = useFailedDial();
+  return (
+    <BottomSheet
+      visible={phoneE164 !== null}
+      onClose={dismissFailedDial}
+      title="Не вдалося відкрити набір номера"
+      subtitle={phoneE164 === null ? undefined : `Наберіть номер вручну: ${formatPhone(phoneE164)}`}
+    >
+      <Button label="Зрозуміло" variant="primary" size="large" onPress={dismissFailedDial} />
+    </BottomSheet>
+  );
+};
+
 /**
  * Which screens exist for who is signed in: the sign-in screen (1.1, with 13.2 and 13.3) for no one, the
  * permissions (1.2) right after a sign-in, the restore on an empty phone, then the app. A screen whose guard turns false while it shows
@@ -129,7 +146,8 @@ const GuardedStack = () => {
 const UndoToastHost = () => {
   const { undoOffer, dismissUndo } = useData();
   const { app } = useAppOpen();
-  const { size, space } = useTheme();
+  const { font, size, space } = useTheme();
+  const { fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const segments = useSegments();
   const { barHeight, setToastHeight } = useToastArea();
@@ -141,7 +159,14 @@ const UndoToastHost = () => {
         position: 'absolute',
         left: space.lg,
         right: space.lg,
-        bottom: toastBottom(segments, size, space, insets.bottom, barHeight),
+        bottom: toastBottom(
+          segments,
+          size,
+          space,
+          insets.bottom,
+          font.size.caption * font.lineHeight.body * fontScale,
+          barHeight,
+        ),
       }}
     >
       {/* A new offer restarts its time. */}
@@ -193,6 +218,7 @@ const ThemedStack = () => {
       </ToastAreaProvider>
       <ReloadCover />
       <SaveFailedSheet />
+      <DialFailedSheet />
     </>
   );
 };
@@ -224,7 +250,7 @@ const CrashScreen = ({ retry }: Pick<ErrorBoundaryProps, 'retry'>) => {
           Щось пішло не так
         </Text>
         <Text color="textMuted" style={{ textAlign: 'center' }}>
-          Якщо не допомагає, напишіть Яні.
+          Збережені записи не губляться. Якщо не допомагає, напишіть Яні.
         </Text>
       </View>
       <BottomBar>

@@ -10,7 +10,7 @@ import { NoFreeTimeCard } from '@/features/booking/NoFreeTimeCard';
 import { hoursOf } from '@/features/booking/slots';
 import { SuggestionCard } from '@/features/booking/SuggestionCard';
 import { sameAddons, withPicks } from '@/features/booking/addons';
-import { timeStepView } from '@/features/booking/timeStep';
+import { repeatsOf, repeatWarning, timeStepView } from '@/features/booking/timeStep';
 import { visitRow } from '@/features/day/dayView';
 import { WeekStrip } from '@/features/day/WeekStrip';
 import { useMoveDraft } from '@/features/move/draft';
@@ -19,7 +19,9 @@ import { formatPrice } from '@/format/money';
 import { joinWithDots, NBSP, shortNameOf, surnameOf } from '@/format/text';
 import { useBottomSpace } from '@/hooks/useBottomSpace';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
+import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
@@ -32,8 +34,9 @@ const MoveTime = () => {
   const router = useGuardedRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
-  const { draft, browse, pick } = useMoveDraft();
+  const { draft, browse, pick, fromReminders } = useMoveDraft();
   const { space } = useTheme();
+  const toastSpace = useToastSpace();
   const bottomSpace = useBottomSpace();
   // A second tap on "Перенести" before the day opens must not move the visit twice (specification).
   const moving = useRef(false);
@@ -66,6 +69,8 @@ const MoveTime = () => {
     sameAddons(draft.addons, appointment.addons);
   const full = view.kind === 'no_hours' || view.free.length === 0;
   const hasBar = !full;
+  const repeats = repeatsOf(others.appointments, patient.id, service.id, day);
+  const warning = repeats.length > 0 ? repeatWarning(patient.name, service, day, today, repeats) : null;
 
   const move = async () => {
     if (!chosen || moving.current) return;
@@ -85,7 +90,7 @@ const MoveTime = () => {
       detail: `${formatShortDate(chosen.day)}, ${chosen.time}`,
       undo: () => data.restore(previous),
     });
-    router.dismissTo({ pathname: '/', params: { date: oldDay } });
+    router.dismissTo(fromReminders ? '/reminders' : { pathname: '/', params: { date: oldDay } });
   };
 
   return (
@@ -100,11 +105,21 @@ const MoveTime = () => {
           padding: space.lg,
           paddingTop: space.md,
           // With no bar under it, the scroll itself keeps clear of the system navigation.
-          paddingBottom: hasBar ? space.lg : bottomSpace,
+          paddingBottom: (hasBar ? space.lg : bottomSpace) + toastSpace,
           gap: space.md,
         }}
       >
         <StepProgress step={2} total={MOVE_STEPS} />
+        {warning && (
+          <Banner tone="warning">
+            <Text color="warningText">
+              <Text weight="bold" color="warningText">
+                {warning.lead}
+              </Text>
+              {warning.rest}
+            </Text>
+          </Banner>
+        )}
         <Card style={{ paddingVertical: space.md, paddingHorizontal: space.lg }}>
           <Text color="textMuted">
             Було:{' '}
@@ -150,11 +165,17 @@ const MoveTime = () => {
       </ScrollView>
       {hasBar && (
         <BottomBar>
-          {chosen && (
-            <Text style={{ textAlign: 'center' }}>
-              Стане: <Text weight="bold">{joinWithDots(formatShortDate(chosen.day), chosen.time)}</Text>
-              {`${NBSP}· ${formatPrice(withPicks(service, draft.addons).priceKop)}`}
+          {unchanged ? (
+            <Text variant="caption" color="textMuted" style={{ textAlign: 'center' }}>
+              Це теперішній час запису. Виберіть інший.
             </Text>
+          ) : (
+            chosen && (
+              <Text style={{ textAlign: 'center' }}>
+                Стане: <Text weight="bold">{joinWithDots(formatShortDate(chosen.day), chosen.time)}</Text>
+                {`${NBSP}· ${formatPrice(withPicks(service, draft.addons).priceKop)}`}
+              </Text>
+            )
           )}
           <Button label="Перенести" icon={ArrowLeftRight} size="large" disabled={!chosen || unchanged} onPress={move} />
         </BottomBar>

@@ -106,6 +106,9 @@ export const formatWeekdayShort = (key: DayKey): string =>
 
 export const formatDayOfMonth = (key: DayKey): string => format(startOfDayKey(key), 'd');
 
+/** "вівторок" */
+export const formatWeekday = (key: DayKey): string => format(startOfDayKey(key), 'cccc', { locale: uk });
+
 /** "14 грудня" */
 export const formatDayMonth = (key: DayKey): string => format(startOfDayKey(key), DAY_MONTH, { locale: uk });
 

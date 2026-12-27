@@ -115,3 +115,7 @@ export const RELEASE_LINK_SECONDS = 10 * 60;
 /** A request to the cloud (records, sign-in, files) that has not finished in this long is given up, so a
  * stalled connection fails like no internet and the sync tries again: React Native sets no limit. */
 export const NETWORK_TIMEOUT_MS = 30_000;
+
+/** The phone's clock is "obviously wrong" once it differs from the server's time by more than this: far
+ * beyond what a request takes or an unset clock drifts, and enough to put "now" at another visit. */
+export const CLOCK_WRONG_AFTER_MS = 10 * 60 * 1000;

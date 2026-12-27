@@ -5,7 +5,7 @@ import { ScrollView, View } from 'react-native';
 import { changesFrom } from '@/data/clinicChange';
 import { lookup } from '@/data/lookup';
 import { useData } from '@/data/store';
-import type { Appointment } from '@/data/types';
+import type { Appointment, Closure } from '@/data/types';
 import { hoursOf } from '@/features/booking/slots';
 import { WeekStrip } from '@/features/day/WeekStrip';
 import { isClosedDay } from '@/features/day/dayView';
@@ -13,6 +13,7 @@ import { AffectedVisits } from '@/features/settings/AffectedVisits';
 import { useChange } from '@/features/settings/change';
 import { useCloseDraft, type CloseEdge } from '@/features/settings/closeDraft';
 import {
+  closeBlocker,
   closureLine,
   closureOf,
   closureWhen,
@@ -34,6 +35,7 @@ import { BottomBar } from '@/ui/BottomBar';
 import { BottomSheet } from '@/ui/BottomSheet';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { DisabledReason } from '@/ui/DisabledReason';
 import { FilterChip } from '@/ui/FilterChip';
 import { RadioOption } from '@/ui/RadioOption';
 import { ScreenHeader } from '@/ui/ScreenHeader';
@@ -57,6 +59,9 @@ const CloseTime = () => {
   const { colors, radius, space } = useTheme();
   const toastSpace = useToastSpace();
   const [confirm, setConfirm] = useState(false);
+  // The closure "Відкрити" asks about; it stays while the sheet fades out.
+  const [reopening, setReopening] = useState<Closure | null>(null);
+  const [reopenAsked, setReopenAsked] = useState(false);
   const [editing, setEditing] = useState<'start' | 'end' | null>(null);
   // The sheet stays mounted after it closes, so it can fade out; editing keeps what it showed.
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -67,7 +72,8 @@ const CloseTime = () => {
 
   const today = dayKeyOf(data.now);
   const room = data.rooms.find(({ id }) => id === draft.room) ?? null;
-  const ready = draft.room !== null && (draft.mode === 'days' || draft.start < draft.end);
+  const blocker = closeBlocker(draft);
+  const ready = blocker === null;
   // The id is made only when the closure is saved; checking the visits needs none.
   const withClosure = (id: string) => ({ ...data.clinic, closures: [...data.clinic.closures, closureOf(draft, id)] });
   const under: Appointment[] = confirm && ready ? conflictsOf(data.clinic, withClosure('pending'), data.now) : [];
@@ -103,15 +109,16 @@ const CloseTime = () => {
     data.offerUndo({ text: `${capitalize(who)} закрито`, detail: when, undo });
     router.dismissTo('/settings');
   };
-  const reopen = async (closureId: string) => {
+  const closedRooms = (closure: Closure) =>
+    roomsText(closure.roomId === null ? null : lookup(data.rooms, closure.roomId, 'room'));
+  const reopen = async (closure: Closure) => {
+    setReopenAsked(false);
     const before = data.clinic;
-    const closure = before.closures.find(({ id }) => id === closureId);
-    if (!closure) throw new Error(`No closure ${closureId}`);
-    const without = { ...before, closures: before.closures.filter(({ id }) => id !== closureId) };
+    const without = { ...before, closures: before.closures.filter(({ id }) => id !== closure.id) };
     const undo = await data.changeClinic(changesFrom(before, without));
     if (!undo) return;
     data.offerUndo({
-      text: `${capitalize(roomsText(closure.roomId === null ? null : lookup(data.rooms, closure.roomId, 'room')))} відкрито`,
+      text: `${capitalize(closedRooms(closure))} відкрито`,
       detail: closureWhen(closure),
       undo,
     });
@@ -237,7 +244,7 @@ const CloseTime = () => {
         )}
         {closures.length > 0 && (
           <View style={{ gap: space.sm, paddingTop: space.md }}>
-            <Text variant="caption" weight="bold" color="textMuted">
+            <Text variant="caption" weight="bold" color="textMuted" accessibilityRole="header">
               УЖЕ ЗАКРИТО
             </Text>
             {closures.map((closure) => (
@@ -256,7 +263,10 @@ const CloseTime = () => {
                   label="Відкрити"
                   accessibilityLabel={`Відкрити: ${closureLine(closure, data.rooms)}`}
                   variant="soft"
-                  onPress={() => reopen(closure.id)}
+                  onPress={() => {
+                    setReopening(closure);
+                    setReopenAsked(true);
+                  }}
                 />
               </Card>
             ))}
@@ -264,6 +274,7 @@ const CloseTime = () => {
         )}
       </ScrollView>
       <BottomBar>
+        {blocker !== null && <DisabledReason reason={blocker} />}
         <Button
           label={draft.mode === 'days' ? 'Закрити ці дні' : 'Закрити цей час'}
           icon={Lock}
@@ -278,6 +289,17 @@ const CloseTime = () => {
         <Button label={under.length > 0 ? 'Перенести їх і закрити' : 'Так, закрити'} size="large" onPress={close} />
         <Button label="Ні, не закривати" variant="outline" size="large" onPress={() => setConfirm(false)} />
       </BottomSheet>
+      {reopening && (
+        <BottomSheet
+          visible={reopenAsked}
+          onClose={() => setReopenAsked(false)}
+          title={`Відкрити ${closedRooms(reopening)}?`}
+          subtitle={closureWhen(reopening)}
+        >
+          <Button label="Так, відкрити" size="large" onPress={() => reopen(reopening)} />
+          <Button label="Ні, залишити" variant="outline" size="large" onPress={() => setReopenAsked(false)} />
+        </BottomSheet>
+      )}
       {editing && (
         <TimeSheet
           visible={sheetOpen}

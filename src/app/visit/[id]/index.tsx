@@ -50,7 +50,7 @@ const VisitCard = () => {
   const active = appointment.status === 'active';
   const started = new Date(appointment.startsAt).getTime() <= new Date(data.now).getTime();
   const attended = appointment.attended;
-  const { startMove } = useMoveDraft();
+  const { startMove, fromReminders } = useMoveDraft();
   const hasAddons = addonsOf(data.serviceAddons, service.id).length > 0;
   const changeable = canChange(appointment, data.now);
   // The hint speaks of «Перенести» and «Скасувати запис», so it waits for a visit that offers them.
@@ -65,7 +65,7 @@ const VisitCard = () => {
       detail: null,
       undo: () => data.restore(previous),
     });
-    router.dismissTo({ pathname: '/', params: { date: day } });
+    router.dismissTo(fromReminders ? '/reminders' : { pathname: '/', params: { date: day } });
   };
 
   return (
@@ -120,6 +120,15 @@ const VisitCard = () => {
             )}
           </ButtonRow>
         </View>
+        {!active && (
+          <Button
+            label="Записати знову"
+            size="large"
+            onPress={() =>
+              router.push({ pathname: '/book/[day]/patient', params: { day: today, again: appointment.id } })
+            }
+          />
+        )}
         {active && (hasAddons || appointment.addons.length > 0) && (
           // Not only while the visit can be moved: a biopsy is often decided during the procedure.
           <Button
@@ -147,6 +156,9 @@ const VisitCard = () => {
                 onPress={() => data.setAttended(appointment.id, false)}
               />
             </ButtonRow>
+            {attended !== null && (
+              <Button label="Прибрати позначку" variant="soft" onPress={() => data.setAttended(appointment.id, null)} />
+            )}
           </Card>
         )}
         {changeable && <Button label="Скасувати запис" variant="dangerSoft" onPress={() => setConfirmCancel(true)} />}

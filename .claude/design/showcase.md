@@ -9,6 +9,8 @@
   or the switch at the top of the UI kit.
 - Large system font: `adb shell settings put system font_scale 1.3`, then
   back to `1.0`. Nothing may be cut off; the action button stays visible.
+- The limit check, after a layout change: `font_scale 2.0` with the largest
+  display size (Settings → Display). Everything must stay reachable.
 
 ## Routes
 

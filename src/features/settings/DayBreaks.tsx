@@ -1,5 +1,6 @@
 import { useWindowDimensions, View } from 'react-native';
 
+import { useAnnounce } from '@/hooks/useAnnounce';
 import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
@@ -24,6 +25,8 @@ export const DayBreaks = ({ dayName, breaks, faults, onEdit, onRemove }: DayBrea
   const { fontScale } = useWindowDimensions();
   // What the two times and the dash need; "Прибрати" goes under them when a large font leaves it no room.
   const timesWidth = (size.controlLarge * 2 + space.xl) * fontScale;
+  const fault = faults.some(Boolean) ? 'Перерва має бути в робочих годинах і не перетинатися з іншою.' : null;
+  useAnnounce(fault);
   if (breaks.length === 0) return null;
   return (
     <View style={{ gap: space.sm }}>
@@ -66,9 +69,9 @@ export const DayBreaks = ({ dayName, breaks, faults, onEdit, onRemove }: DayBrea
           />
         </View>
       ))}
-      {faults.some(Boolean) && (
+      {fault !== null && (
         <Text variant="caption" color="dangerText">
-          Перерва має бути в робочих годинах і не перетинатися з іншою.
+          {fault}
         </Text>
       )}
     </View>

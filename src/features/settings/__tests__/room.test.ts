@@ -14,6 +14,7 @@ import {
   newRoomDraft,
   openDay,
   removeBreak,
+  roomChanged,
   roomDraftOf,
   setBreak,
   setDayOff,
@@ -172,5 +173,19 @@ describe('copyDay', () => {
     expect(copyAllowed(week, 6, { hours: false, breaks: true })).toBe(false);
     expect(copyAllowed(week, 6, both)).toBe(true);
     expect(copyAllowed(week, 2, { hours: false, breaks: true })).toBe(true);
+  });
+});
+
+describe('roomChanged', () => {
+  const draft = newRoomDraft([]);
+
+  it('is false for the same room, spaces around the name aside', () => {
+    expect(roomChanged(draft, { ...draft, name: '  ' })).toBe(false);
+  });
+
+  it('sees a new name, colour or hours', () => {
+    expect(roomChanged(draft, { ...draft, name: 'УЗІ' })).toBe(true);
+    expect(roomChanged(draft, { ...draft, color: 'pink' })).toBe(true);
+    expect(roomChanged(draft, setDayOff(draft, 1))).toBe(true);
   });
 });

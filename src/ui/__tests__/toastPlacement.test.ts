@@ -2,25 +2,28 @@ import { describe, expect, it } from '@jest/globals';
 
 import { size, space } from '@/theme/tokens';
 
-import { barHeightOf, tabBarHeight, toastBottom, toastSpace, withBar } from '../toastPlacement';
+import { barHeightOf, tabBarHeight, tabItemHeight, toastBottom, toastSpace, withBar } from '../toastPlacement';
 
 const INSET = 24;
+const LABEL = 24;
 
 describe('toastBottom', () => {
   it('sits above the tab bar while the tabs show', () => {
     for (const segments of [['(tabs)'], ['(tabs)', 'search']]) {
-      expect(toastBottom(segments, size, space, INSET, 0)).toBe(tabBarHeight(size, space, INSET) + space.sm);
+      expect(toastBottom(segments, size, space, INSET, LABEL, 0)).toBe(
+        tabBarHeight(size, space, INSET, LABEL) + space.sm,
+      );
     }
   });
 
   it('sits above the system inset on a screen over the tabs', () => {
     for (const segments of [['clinic', 'conflicts'], ['reminders']]) {
-      expect(toastBottom(segments, size, space, INSET, 0)).toBe(INSET + space.sm);
+      expect(toastBottom(segments, size, space, INSET, LABEL, 0)).toBe(INSET + space.sm);
     }
   });
 
   it('sits above a bottom bar, whose height includes the system inset', () => {
-    expect(toastBottom(['book', '[day]'], size, space, INSET, 110)).toBe(110 + space.sm);
+    expect(toastBottom(['book', '[day]'], size, space, INSET, LABEL, 110)).toBe(110 + space.sm);
   });
 });
 
@@ -43,5 +46,12 @@ describe('toastSpace', () => {
     expect(toastSpace(true, 90, space)).toBe(90 + space.sm);
     expect(toastSpace(false, 90, space)).toBe(0);
     expect(toastSpace(true, 0, space)).toBe(0);
+  });
+});
+
+describe('tabItemHeight', () => {
+  it('keeps the usual height until the label no longer fits it', () => {
+    expect(tabItemHeight(size, space, LABEL)).toBe(size.tabBar);
+    expect(tabItemHeight(size, space, LABEL * 2)).toBe(size.icon + space.xs + LABEL * 2);
   });
 });

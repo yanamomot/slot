@@ -4,11 +4,12 @@ import { useDeferredValue, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SEARCH_MIN_DIGITS } from '@/config';
 import { useData } from '@/data/store';
 import { parseQuery, searchPatients } from '@/features/search/search';
 import { SearchResultCard } from '@/features/search/SearchResultCard';
 import { dayKeyOf } from '@/format/date';
-import { countPatients } from '@/format/plural';
+import { countPatients, pluralUk } from '@/format/plural';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
@@ -49,11 +50,11 @@ const SearchScreen = () => {
           paddingHorizontal: space.lg,
           paddingBottom: space.lg,
           gap: space.md,
-          borderBottomWidth: space.xxs,
+          borderBottomWidth: space.hairline,
           borderBottomColor: colors.border,
         }}
       >
-        <Text variant="title" accessibilityRole="header">
+        <Text variant="time" accessibilityRole="header">
           Пошук
         </Text>
         <SearchField
@@ -65,14 +66,24 @@ const SearchScreen = () => {
         />
       </View>
 
-      {query.kind === 'none' ? null : results.length > 0 ? (
+      {query.kind === 'none' ? null : query.kind === 'short' ? (
+        <Text variant="caption" color="textMuted" style={{ textAlign: 'center', padding: space.xl }}>
+          Введіть щонайменше {SEARCH_MIN_DIGITS} {pluralUk(SEARCH_MIN_DIGITS, ['цифру', 'цифри', 'цифр'])} номера
+        </Text>
+      ) : results.length > 0 ? (
         // A short query can match a large part of the base, so only the cards on screen are drawn.
         <FlashList
           data={results}
           keyExtractor={(result) => result.patient.id}
           renderItem={({ item }) => <SearchResultCard result={item} onBook={() => book(item.patient.id)} />}
           ListHeaderComponent={
-            <Text variant="caption" weight="semibold" color="textMuted" style={{ paddingBottom: space.md }}>
+            <Text
+              variant="caption"
+              weight="semibold"
+              color="textMuted"
+              accessibilityLiveRegion="polite"
+              style={{ paddingBottom: space.md }}
+            >
               Знайдено {countPatients(results.length)}
             </Text>
           }

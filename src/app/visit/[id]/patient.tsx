@@ -6,11 +6,14 @@ import { KeyboardAvoidingView, ScrollView } from 'react-native';
 import { useData } from '@/data/store';
 import { visitRow } from '@/features/day/dayView';
 import { checkPhone, formatPhone, phoneProblemText, typePhone } from '@/format/phone';
+import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
+import { LeaveSheet } from '@/ui/LeaveSheet';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
@@ -21,6 +24,7 @@ const PatientEdit = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
   const { space } = useTheme();
+  const toastSpace = useToastSpace();
   const { patient } = visitRow(data, id);
   const [name, setName] = useState(patient.name);
   const [phoneText, setPhoneText] = useState(formatPhone(patient.phoneE164));
@@ -30,6 +34,12 @@ const PatientEdit = () => {
   const trimmed = name.trim();
   const changed = trimmed !== patient.name || !phone.ok || phone.e164 !== patient.phoneE164;
   const ready = trimmed !== '' && phone.ok && changed;
+  const [asking, setAsking] = useState(false);
+  const leave = () => {
+    if (changed) setAsking(true);
+    else router.back();
+  };
+  useBackPress(leave);
 
   const save = async () => {
     if (!phone.ok) {
@@ -40,8 +50,11 @@ const PatientEdit = () => {
 
   return (
     <KeyboardAvoidingView behavior="height" style={{ flex: 1 }}>
-      <ScreenHeader title="Змінити пацієнта" onBack={() => router.back()} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.lg, gap: space.lg }}>
+      <ScreenHeader title="Змінити пацієнта" onBack={leave} />
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ padding: space.lg, paddingBottom: space.lg + toastSpace, gap: space.lg }}
+      >
         <TextField label="Пацієнт" value={name} onChangeText={setName} placeholder="Введіть, як звати пацієнта" />
         <TextField
           label="Номер телефону"
@@ -61,6 +74,15 @@ const PatientEdit = () => {
       <BottomBar>
         <Button label="Зберегти" icon={Check} size="large" disabled={!ready} onPress={save} />
       </BottomBar>
+      <LeaveSheet
+        visible={asking}
+        subtitle="Зміни пацієнта не збережені."
+        onLeave={() => {
+          setAsking(false);
+          router.back();
+        }}
+        onStay={() => setAsking(false)}
+      />
     </KeyboardAvoidingView>
   );
 };

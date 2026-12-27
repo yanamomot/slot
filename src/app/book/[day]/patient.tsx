@@ -4,13 +4,15 @@ import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { BOOKING_STEPS, NO_SHOW_WARNING_FROM } from '@/config';
 import { useData } from '@/data/store';
 import { useCalls } from '@/features/calls/CallsProvider';
-import { lineBanner, logBanner, noShowBanner, type NumberBanner } from '@/features/booking/calls';
+import { cancelledBanner, lineBanner, logBanner, noShowBanner, type NumberBanner } from '@/features/booking/calls';
 import { knownPatient, useBookingDraft, type NumberSource } from '@/features/booking/draft';
 import { noShowCount, patientsOnPhone, personRecords, type PersonRecord } from '@/features/booking/person';
 import { PersonRecordRow } from '@/features/booking/PersonRecordRow';
+import { reportError } from '@/features/crashes/reportProblem';
 import { checkPhone, phoneProblemText, typePhone } from '@/format/phone';
 import { pluralUk } from '@/format/plural';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
@@ -30,9 +32,11 @@ const PatientStep = () => {
   const router = useGuardedRouter();
   const data = useData();
   const calls = useCalls();
-  const { draft, setName, typePhone: setPhoneText, takeNumber } = useBookingDraft();
+  const { draft, setName, typePhone: setPhoneText, takeNumber, otherPerson } = useBookingDraft();
   const { space } = useTheme();
+  const toastSpace = useToastSpace();
   const [phoneTouched, setPhoneTouched] = useState(false);
+  const [contactsFailed, setContactsFailed] = useState(false);
 
   const phone = checkPhone(draft.phoneText);
   const onPhone = phone.ok ? patientsOnPhone(data.patients, phone.e164) : [];
@@ -45,12 +49,15 @@ const PatientStep = () => {
   const banner = bannerOf(draft.source, data, calls);
 
   const nameMissing = draft.name.trim() === '';
+  const phoneError = !phone.ok && phoneTouched && draft.phoneText.trim() !== '' ? phoneProblemText(phone) : undefined;
+  // Why "Далі" is grey, unless the field already says it.
   const hint = nameMissing
     ? phone.ok
       ? 'Введіть ім’я пацієнта, щоб продовжити'
       : 'Введіть номер та ім’я, щоб продовжити'
-    : null;
-  const phoneError = !phone.ok && phoneTouched && draft.phoneText.trim() !== '' ? phoneProblemText(phone) : undefined;
+    : phone.ok || phoneError !== undefined
+      ? null
+      : phoneProblemText(phone);
   const ready = phone.ok && !nameMissing;
 
   const openRecord = (record: PersonRecord) => {
@@ -70,11 +77,16 @@ const PatientStep = () => {
       />
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.md }}
+        contentContainerStyle={{
+          padding: space.lg,
+          paddingTop: space.md,
+          paddingBottom: space.lg + toastSpace,
+          gap: space.md,
+        }}
       >
         <StepProgress step={1} total={BOOKING_STEPS} />
         {banner && (
-          <Banner tone={draft.source.kind === 'search' || draft.source.kind === 'noShow' ? 'repeat' : 'call'}>
+          <Banner tone={draft.source.kind === 'search' || draft.source.kind === 'again' ? 'repeat' : 'call'}>
             <Text weight="bold" color="primaryText">
               {banner.title}
             </Text>
@@ -93,6 +105,9 @@ const PatientStep = () => {
               note={known && !askWho ? '✓ Уже є в записах' : undefined}
               autoFocus={draft.phoneText !== '' && nameMissing && !askWho}
             />
+            {!askWho && known && (
+              <Button label="Інша людина" variant="soft" style={{ alignSelf: 'flex-start' }} onPress={otherPerson} />
+            )}
             {!askWho && noShows >= NO_SHOW_WARNING_FROM && (
               <Banner tone="warning">
                 <Text variant="caption" weight="semibold" color="warningText">
@@ -139,7 +154,7 @@ const PatientStep = () => {
 
         {records.length > 0 && (
           <Card style={{ paddingTop: space.md, paddingHorizontal: space.lg, paddingBottom: space.xs }}>
-            <Text weight="bold" style={{ paddingBottom: space.sm }}>
+            <Text weight="bold" accessibilityRole="header" style={{ paddingBottom: space.sm }}>
               Записи цієї людини
             </Text>
             {records.map((record) => (
@@ -160,6 +175,7 @@ const PatientStep = () => {
               label="Контакти"
               variant="outline"
               onPress={() => {
+                setContactsFailed(false);
                 calls.pickContact().then(
                   (picked) => {
                     if (!picked) return;
@@ -171,11 +187,19 @@ const PatientStep = () => {
                       setPhoneTouched(true);
                     }
                   },
-                  (error: unknown) => console.error('Could not take the number from the contacts', error),
+                  (error: unknown) => {
+                    reportError('Could not take the number from the contacts', error);
+                    setContactsFailed(true);
+                  },
                 );
               }}
             />
           </ButtonRow>
+        )}
+        {contactsFailed && (
+          <Text variant="caption" weight="semibold" color="dangerText">
+            Не вдалося відкрити контакти. Введіть номер вручну.
+          </Text>
         )}
       </ScrollView>
 
@@ -216,12 +240,12 @@ const bannerOf = (
     return entry ? logBanner(entry, now) : null;
   }
   if (source.kind === 'search') return { title: 'Повторний запис', subtitle: 'Дані взято з пошуку' };
-  if (source.kind === 'noShow') {
+  if (source.kind === 'again') {
     const missed = appointments.find(({ id }) => id === source.appointmentId);
     if (!missed) {
       throw new Error(`No visit ${source.appointmentId} to book again`);
     }
-    return noShowBanner(missed.startsAt, now);
+    return (missed.status === 'cancelled' ? cancelledBanner : noShowBanner)(missed.startsAt, now);
   }
   return null;
 };

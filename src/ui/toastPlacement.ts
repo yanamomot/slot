@@ -1,8 +1,16 @@
 import type { size as sizes, space as spaces } from '@/theme/tokens';
 
+/** A tab: its icon over its label. A very large system font (past about 1.3) makes it higher. */
+export const tabItemHeight = (size: typeof sizes, space: typeof spaces, labelHeight: number): number =>
+  Math.max(size.tabBar, size.icon + space.xs + labelHeight);
+
 /** The bottom tabs' height with their padding and the system inset under them. */
-export const tabBarHeight = (size: typeof sizes, space: typeof spaces, insetBottom: number): number =>
-  size.tabBar + space.sm + space.lg + insetBottom;
+export const tabBarHeight = (
+  size: typeof sizes,
+  space: typeof spaces,
+  insetBottom: number,
+  labelHeight: number,
+): number => tabItemHeight(size, space, labelHeight) + space.sm + space.lg + insetBottom;
 
 /** The heights of the bottom bars in front, by the bar's id. */
 export type BarHeights = Readonly<Record<string, number>>;
@@ -23,9 +31,11 @@ export const toastBottom = (
   size: typeof sizes,
   space: typeof spaces,
   insetBottom: number,
+  labelHeight: number,
   barHeight: number,
 ): number =>
-  Math.max(segments[0] === '(tabs)' ? tabBarHeight(size, space, insetBottom) : insetBottom, barHeight) + space.sm;
+  Math.max(segments[0] === '(tabs)' ? tabBarHeight(size, space, insetBottom, labelHeight) : insetBottom, barHeight) +
+  space.sm;
 
 /** The room a scroll leaves under its last item while the toast is over it. */
 export const toastSpace = (shown: boolean, toastHeight: number, space: typeof spaces): number =>

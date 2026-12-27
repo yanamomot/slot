@@ -15,6 +15,7 @@ import { addMinutesToClock, ceilToStep, hoursOf, spanOfVisit } from '@/features/
 import { formatMinutes, formatShortDate, momentOf } from '@/format/date';
 import { joinWithDots, lowerFirst, surnameOf } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
@@ -32,6 +33,7 @@ const ManualTime = () => {
   const { draft } = useBookingDraft();
   const takeTime = useTakeTime();
   const { space } = useTheme();
+  const toastSpace = useToastSpace();
   // at: the time chosen on the step-3 screen for this day, if any.
   const { index: indexParam, at } = useLocalSearchParams<{ index?: string; at?: string }>();
   const index = Number(indexParam ?? '0');
@@ -90,43 +92,46 @@ const ManualTime = () => {
         )}
         onBack={() => router.back()}
       />
-      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg }}>
+      <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: space.lg + toastSpace, gap: space.lg }}>
         <Text variant="caption" color="textMuted">
           Для випадків, коли лікар погодився взяти пацієнта поза вільними вікнами.
         </Text>
         <ClockWheels value={start} onChange={setStart} />
-        {!future && (
-          <Banner tone="warning">
-            <Text variant="caption" weight="bold" color="warningText">
-              Цей час уже минув. Виберіть інший.
-            </Text>
-          </Banner>
-        )}
-        {future && (others.length > 0 || sentences.length > 0) && (
-          <Banner tone="warning">
-            <Text variant="caption" color="warningText">
-              {others.length > 0 && (
-                <>
-                  <Text variant="caption" weight="bold" color="warningText">
-                    {start}–{end} накладається
-                  </Text>{' '}
-                  {others.length === 1 ? 'на запис' : 'на записи'} {others.join(', ')}.{' '}
-                </>
-              )}
-              {sentences.map((sentence, position) => (
-                <Text
-                  key={sentence}
-                  variant="caption"
-                  weight={others.length === 0 && position === 0 ? 'bold' : 'regular'}
-                  color="warningText"
-                >
-                  {sentence}{' '}
-                </Text>
-              ))}
-              Записати все одно?
-            </Text>
-          </Banner>
-        )}
+        {/* Stays mounted, so TalkBack says a warning as the wheels bring it up. */}
+        <View accessibilityLiveRegion="polite">
+          {!future && (
+            <Banner tone="warning">
+              <Text variant="caption" weight="bold" color="warningText">
+                Цей час уже минув. Виберіть інший.
+              </Text>
+            </Banner>
+          )}
+          {future && (others.length > 0 || sentences.length > 0) && (
+            <Banner tone="warning">
+              <Text variant="caption" color="warningText">
+                {others.length > 0 && (
+                  <>
+                    <Text variant="caption" weight="bold" color="warningText">
+                      {start}–{end} накладається
+                    </Text>{' '}
+                    {others.length === 1 ? 'на запис' : 'на записи'} {others.join(', ')}.{' '}
+                  </>
+                )}
+                {sentences.map((sentence, position) => (
+                  <Text
+                    key={sentence}
+                    variant="caption"
+                    weight={others.length === 0 && position === 0 ? 'bold' : 'regular'}
+                    color="warningText"
+                  >
+                    {sentence}{' '}
+                  </Text>
+                ))}
+                Записати все одно?
+              </Text>
+            </Banner>
+          )}
+        </View>
       </ScrollView>
       <BottomBar gap="md">
         <Button

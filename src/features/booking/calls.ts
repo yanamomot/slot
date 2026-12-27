@@ -65,6 +65,13 @@ export const noShowBanner = (startsAt: string, now: string): NumberBanner => {
   return { title: 'Повторний запис', subtitle: `Не прийшов ${day} ${formatAt(when.time)}` };
 };
 
+/** Banner of step 1 for "Записати знову" on a cancelled visit. */
+export const cancelledBanner = (startsAt: string, now: string): NumberBanner => {
+  const when = whenOf(startsAt, now);
+  const day = when.day === 'today' ? 'сьогодні' : when.day === 'yesterday' ? 'вчора' : formatShortDate(when.date);
+  return { title: 'Повторний запис', subtitle: `Скасований запис на ${day} ${formatAt(when.time)}` };
+};
+
 /** Banner of step 1 when the number was picked in "Останні дзвінки" (3.2, 3.3). */
 export const logBanner = (entry: CallLogEntry, now: string): NumberBanner => {
   const when = whenOf(entry.at, now);

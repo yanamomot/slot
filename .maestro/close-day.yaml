@@ -1,5 +1,5 @@
-# Closes the whole of today for all rooms: the visits still to come are moved first (11.1-11.4),
-# then the closure is listed under "УЖЕ ЗАКРИТО" and "Відкрити" opens the day again.
+# Closes the whole of today for all rooms: the visits still to come are moved first (11.1-11.4) and listed to
+# be called; then the closure is listed under "УЖЕ ЗАКРИТО" and "Відкрити" opens the day again.
 appId: com.yanamomot.slot
 tags: [settings]
 ---
@@ -12,7 +12,10 @@ tags: [settings]
 - tapOn: 'Перенести їх і закрити'
 - assertVisible: 'Перенести записи'
 - tapOn: 'Перенести всі й закрити'
+- assertVisible: 'Попередьте пацієнтів'
+- tapOn: 'Готово'
 - tapOn: 'Закрити день або час'
 - assertVisible: 'УЖЕ ЗАКРИТО'
-- tapOn: 'Відкрити.*'
+- tapOn: 'Відкрити:.*'
+- tapOn: 'Так, відкрити'
 - assertNotVisible: 'УЖЕ ЗАКРИТО'

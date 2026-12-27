@@ -4,9 +4,10 @@ import { pushOutbox, type CloudWriter, type PushResult } from './push';
 
 export type Cloud = { send: CloudWriter; read: CloudReader; count: CloudCounter };
 
-/** How one sync ended: what went up and what came down, or why it stopped. */
+/** How one sync ended: what went up and what came down, or why it stopped. `requeued`: rows a full
+ * reload found missing in the cloud; they go up with the next push. */
 export type SyncOutcome =
-  | { kind: 'done'; sent: number; rejected: number; pulled: number }
+  | { kind: 'done'; sent: number; rejected: number; pulled: number; requeued: number }
   | Exclude<PushResult, { kind: 'done' }>
   | Exclude<PullResult, { kind: 'done' }>;
 
@@ -29,5 +30,6 @@ export const syncOnce = async (
   if (pushed.kind !== 'done') return pushed;
   const pulled = await pullChanges(db, cloud.read, { fromScratch: full, onApplied });
   if (pulled.kind !== 'done') return pulled;
-  return { kind: 'done', sent: pushed.sent, rejected: pushed.rejected, pulled: pulled.changed };
+  const { sent, rejected } = pushed;
+  return { kind: 'done', sent, rejected, pulled: pulled.changed, requeued: pulled.requeued };
 };

@@ -105,9 +105,10 @@ export const TimeGroupCard = ({ group, now, justAdded }: TimeGroupCardProps) => 
                     formatMinutes(appointment.durationMin),
                   )}
                   color={room.color}
+                  roomName={room.name}
                 />
                 {justAdded.has(appointment.id) && (
-                  <Text variant="caption" weight="bold" color="primaryText">
+                  <Text variant="caption" weight="bold" color="primaryText" accessibilityLabel="щойно додано">
                     ✓ щойно додано
                   </Text>
                 )}
