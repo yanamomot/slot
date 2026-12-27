@@ -2,6 +2,8 @@ import { describe, expect, it } from '@jest/globals';
 
 import { rooms, services, workingHours } from '@/data/demo';
 import type { Appointment, ClinicState, WorkingHours } from '@/data/types';
+import { nearestFree } from '@/features/booking/slots';
+import { addDaysToKey, dayKeyOf, isoAt } from '@/format/date';
 
 import { conflictsOf, proposeResolutions, withResolutions } from '../conflicts';
 import { demoId } from '@/data/demoIds';
@@ -90,6 +92,32 @@ describe('proposeResolutions and withResolutions', () => {
       { appointmentId: 'a', action: { kind: 'move', slot: { day: THURSDAY, time: '08:30' } } },
       { appointmentId: 'b', action: { kind: 'move', slot: { day: THURSDAY, time: '08:00' } } },
     ]);
+  });
+
+  it('gives the same times over a long closure with many visits as a search through all of them', () => {
+    const CLOSED_FROM = WEDNESDAY;
+    const CLOSED_TO = '2026-12-23';
+    // Four weeks before and after the closure, so most visits are of other days than the searched one.
+    const visits = Array.from({ length: 60 }, (_, offset) => addDaysToKey('2026-11-20', offset)).flatMap((day) =>
+      ['08:00', '09:00', '10:00', '11:00', '12:00'].map((time) => visit(`${day} ${time}`, isoAt(day, time))),
+    );
+    const closed: ClinicState = {
+      ...state(visits),
+      closures: [{ id: 'c1', roomId: null, kind: 'days', from: CLOSED_FROM, to: CLOSED_TO }],
+    };
+    const conflicts = conflictsOf(state(visits), closed, NOW);
+    const moving = new Set(ids(conflicts));
+    let taken = visits.filter(({ id }) => !moving.has(id));
+    const expected = conflicts.map((conflict) => {
+      const day = dayKeyOf(conflict.startsAt);
+      const slot = nearestFree({ ...closed, appointments: taken }, conflict.roomId, conflict.durationMin, day, NOW);
+      if (!slot) throw new Error('Every visit has a free time here');
+      taken = [...taken, { ...conflict, startsAt: isoAt(slot.day, slot.time) }];
+      return { appointmentId: conflict.id, action: { kind: 'move', slot } };
+    });
+
+    expect(conflicts.length).toBeGreaterThan(20);
+    expect(proposeResolutions(closed, conflicts, NOW)).toEqual(expected);
   });
 
   it('cancels a visit whose room no longer works on any day', () => {

@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import {
   Pressable,
   ScrollView,
+  useWindowDimensions,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -11,9 +12,17 @@ import {
 import { useTheme } from '@/theme/theme';
 
 import { Text } from './Text';
+import { wheelRowHeight } from './wheelRow';
 
 /** Rows shown above and below the picked one. */
 export const WHEEL_ROWS_AROUND = 2;
+
+/** The height of a wheel row on this phone; the band of a WheelCard has the same. */
+export const useWheelRow = (): number => {
+  const { size, font, space } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  return wheelRowHeight(size.controlCompact, font.size.time * font.lineHeight.tight, space.xs, fontScale);
+};
 
 export type WheelProps = {
   values: readonly string[];
@@ -28,8 +37,7 @@ export type WheelProps = {
  * Like a scroll-snap list on the web; the picked row is large and dark, the rest muted.
  */
 export const Wheel = ({ values, value, onChange, accessibilityLabel }: WheelProps) => {
-  const { size } = useTheme();
-  const row = size.controlCompact;
+  const row = useWheelRow();
   const ref = useRef<ScrollViewInstance>(null);
   const index = values.indexOf(value);
   if (index === -1) {
@@ -48,8 +56,19 @@ export const Wheel = ({ values, value, onChange, accessibilityLabel }: WheelProp
   };
 
   return (
-    <View style={{ flex: 1, height: row * (WHEEL_ROWS_AROUND * 2 + 1) }}>
+    // TalkBack's adjustable element is this wrapper: on the ScrollView its own scrolling takes the
+    // increment and decrement gestures, so the value never changed.
+    <View
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityValue={{ text: value }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={(event) => select(index + (event.nativeEvent.actionName === 'increment' ? 1 : -1), true)}
+      style={{ flex: 1, height: row * (WHEEL_ROWS_AROUND * 2 + 1) }}
+    >
       <ScrollView
+        importantForAccessibility="no-hide-descendants"
         ref={ref}
         snapToInterval={row}
         decelerationRate="fast"
@@ -59,12 +78,6 @@ export const Wheel = ({ values, value, onChange, accessibilityLabel }: WheelProp
         onLayout={() => ref.current?.scrollTo({ y: index * row, animated: false })}
         onScrollEndDrag={settle}
         onMomentumScrollEnd={settle}
-        accessible
-        accessibilityRole="adjustable"
-        accessibilityLabel={accessibilityLabel}
-        accessibilityValue={{ text: value }}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={(event) => select(index + (event.nativeEvent.actionName === 'increment' ? 1 : -1), true)}
       >
         {values.map((item, at) => {
           const picked = item === value;

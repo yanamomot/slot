@@ -30,6 +30,7 @@ each render it from their own `calendar` route and pass `pastDisabled` and
 | ---- | ---- |
 | booking, a move | `pastDisabled`; `isClosed` per room from `hoursOf` |
 | day view | past days open (7.4); closed days crossed out |
+| touch area | month cells take half the gap on each side (`DayCell` `inset`): about 49 × 60 on a 390 phone, 45 × 60 on 360; 52 wide does not fit seven columns |
 
 ## Don't
 

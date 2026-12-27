@@ -5,6 +5,7 @@ import { ScrollView, View } from 'react-native';
 import { BOOKING_STEPS } from '@/config';
 import { useData } from '@/data/store';
 import type { Service } from '@/data/types';
+import { withoutBooking } from '@/features/booking/correction';
 import { knownPatient, useBookingDraft } from '@/features/booking/draft';
 import { proceduresOf, useTakeTime } from '@/features/booking/flow';
 import { NoFreeTimeCard } from '@/features/booking/NoFreeTimeCard';
@@ -24,6 +25,7 @@ import {
 import { WeekStrip } from '@/features/day/WeekStrip';
 import { dayKeyOf } from '@/format/date';
 import { joinWithDots, lowerFirst } from '@/format/text';
+import { useBottomSpace } from '@/hooks/useBottomSpace';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
@@ -41,6 +43,7 @@ const TimeStep = () => {
   const { draft, pick, browse } = useBookingDraft();
   const takeTime = useTakeTime();
   const { space } = useTheme();
+  const bottomSpace = useBottomSpace();
   const { index: indexParam } = useLocalSearchParams<{ index?: string }>();
 
   const procedures = proceduresOf(draft, data.services, data.serviceAddons);
@@ -59,7 +62,11 @@ const TimeStep = () => {
   const others = procedures.filter((item) => item.id !== service.id).flatMap(pickedOf);
   const previousService = procedures[index - 1];
   const previous = previousService ? pickedOf(previousService)[0] : undefined;
-  const view = timeStepView(data, service, day, data.now, others, previous);
+  const patient = knownPatient(draft, data.patients);
+  // The booking being corrected does not stand in its own way.
+  const appointments = withoutBooking(data.appointments, draft.correcting);
+  const schedule = { ...data, appointments };
+  const view = timeStepView(schedule, service, day, data.now, patient?.id ?? null, others, previous);
   const suggestion = view.kind === 'times' ? view.suggestion : null;
   // Only a time on the day shown counts: her own pick, else the suggested one. A time on a day she is
   // not looking at is never booked from this screen.
@@ -71,10 +78,12 @@ const TimeStep = () => {
   if (!room) {
     throw new Error(`Service ${service.id} has no room ${service.roomId}`);
   }
-  const patient = knownPatient(draft, data.patients);
-  const repeats = patient ? repeatsOf(data.appointments, patient.id, service.id, day) : [];
+  const repeats = patient ? repeatsOf(appointments, patient.id, service.id, day) : [];
   const warning = patient && repeats.length > 0 ? repeatWarning(patient.name, service, day, today, repeats) : null;
   const next = procedures[index + 1];
+
+  // A full or closed day has nothing to save (4.3): the way on is the suggestion or "Інший час".
+  const hasBar = view.kind === 'times' && (view.free.length > 0 || chosen !== null);
 
   const choose = (slot: Slot) => {
     pick(service.id, slot);
@@ -92,7 +101,15 @@ const TimeStep = () => {
         }
         onBack={() => router.back()}
       />
-      <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.md }}>
+      <ScrollView
+        contentContainerStyle={{
+          padding: space.lg,
+          paddingTop: space.md,
+          // With no bar under it, the scroll itself keeps clear of the system navigation.
+          paddingBottom: hasBar ? space.lg : bottomSpace,
+          gap: space.md,
+        }}
+      >
         <StepProgress step={3} total={BOOKING_STEPS} />
         {warning && (
           <Banner tone="warning">
@@ -158,8 +175,7 @@ const TimeStep = () => {
           </>
         )}
       </ScrollView>
-      {/* A full or closed day has nothing to save (4.3): the way on is the suggestion or "Інший час". */}
-      {view.kind === 'times' && (view.free.length > 0 || chosen) && (
+      {hasBar && (
         <BottomBar>
           <Button
             label={next ? `Далі — ${next.name}` : finishLabel(procedures.length)}

@@ -88,7 +88,7 @@ export const ServiceOption = ({
             justifyContent: 'center',
             backgroundColor: selected ? room.dot : undefined,
             borderWidth: selected ? 0 : space.xxs,
-            borderColor: colors.border,
+            borderColor: colors.borderInput,
           }}
         >
           {selected && <Check size={size.iconSmall - space.xs} color={colors.surface} strokeWidth={size.strokeBold} />}

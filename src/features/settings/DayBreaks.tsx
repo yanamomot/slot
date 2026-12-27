@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
@@ -20,7 +20,10 @@ export type DayBreaksProps = {
 /** The breaks of one working day on "Години роботи" (10.2): each one's times and "Прибрати". Nothing
  * when the day has none. */
 export const DayBreaks = ({ dayName, breaks, faults, onEdit, onRemove }: DayBreaksProps) => {
-  const { space } = useTheme();
+  const { size, space } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  // What the two times and the dash need; "Прибрати" goes under them when a large font leaves it no room.
+  const timesWidth = (size.controlLarge * 2 + space.xl) * fontScale;
   if (breaks.length === 0) return null;
   return (
     <View style={{ gap: space.sm }}>
@@ -28,20 +31,33 @@ export const DayBreaks = ({ dayName, breaks, faults, onEdit, onRemove }: DayBrea
         {breaks.length === 1 ? 'Перерва' : 'Перерви'}
       </Text>
       {breaks.map((item, index) => (
-        <View key={index} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-          <TimeBox
-            time={item.start}
-            accessibilityLabel={`${dayName} перерва з`}
-            invalid={faults[index] === true}
-            onPress={() => onEdit(index, 'start')}
-          />
-          <Text color="textMuted">—</Text>
-          <TimeBox
-            time={item.end}
-            accessibilityLabel={`${dayName} перерва до`}
-            invalid={faults[index] === true}
-            onPress={() => onEdit(index, 'end')}
-          />
+        <View
+          key={index}
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'flex-end',
+            gap: space.md,
+          }}
+        >
+          <View
+            style={{ flexGrow: 1, flexBasis: timesWidth, flexDirection: 'row', alignItems: 'center', gap: space.md }}
+          >
+            <TimeBox
+              time={item.start}
+              accessibilityLabel={`${dayName} перерва з`}
+              invalid={faults[index] === true}
+              onPress={() => onEdit(index, 'start')}
+            />
+            <Text color="textMuted">—</Text>
+            <TimeBox
+              time={item.end}
+              accessibilityLabel={`${dayName} перерва до`}
+              invalid={faults[index] === true}
+              onPress={() => onEdit(index, 'end')}
+            />
+          </View>
           <Button
             label="Прибрати"
             variant="muted"

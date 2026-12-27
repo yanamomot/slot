@@ -1,0 +1,23 @@
+# "Щось не так? Виправити" keeps the saved visit until the corrected one is saved (2.6): saving the
+# correction replaces it, and leaving the steps without saving keeps it. Ten visits either way.
+appId: com.yanamomot.slot
+tags: [booking]
+---
+- runFlow: common/launch.yaml
+- tapOn: 'Записати'
+- tapOn: 'Далі — вибрати послугу'
+- tapOn: 'Гастроскопія'
+- tapOn: 'Далі — час.*'
+- tapOn: 'Найближче вільне'
+- tapOn: 'Записати'
+- assertVisible: 'Записано!'
+- tapOn: 'Щось не так.*'
+- tapOn: 'Далі — час.*'
+- tapOn: '12:45'
+- tapOn: 'Записати'
+- assertVisible: 'Записано!'
+- tapOn: 'Щось не так.*'
+- assertVisible: 'Які процедури.*'
+- back
+- back
+- assertVisible: 'Сьогодні.*10 записів'

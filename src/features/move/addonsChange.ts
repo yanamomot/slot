@@ -1,6 +1,6 @@
 import type { AddonPick, Appointment, ClinicState } from '@/data/types';
 import { appointmentsOfDay, startOf, withAddonPicks } from '@/data/visit';
-import { busyOf, hoursOf, minutesOf } from '@/features/booking/slots';
+import { busyOf, hoursOf, minutesOf, patientVisitsOf } from '@/features/booking/slots';
 import { dayKeyOf, formatTime } from '@/format/date';
 
 // Other add-ons on a visit that is already booked (the add-ons design, "Changing add-ons on a visit").
@@ -33,12 +33,17 @@ const clashOf = (clinic: ClinicState, appointment: Appointment, next: Appointmen
   const added: Span = { start: spanOf(appointment).end, end: spanOf(next).end };
   if (added.end <= added.start) return null;
   const day = dayKeyOf(appointment.startsAt);
-  const others = appointmentsOfDay(clinic.appointments, day)
-    .filter((item) => item.id !== appointment.id && item.status === 'active' && overlaps(spanOf(item), added))
-    .sort((a, b) => startOf(a) - startOf(b));
-  const sameRoom = others.find((item) => item.roomId === appointment.roomId);
+  const firstInTheWay = (visits: readonly Appointment[]): Appointment | undefined =>
+    visits
+      .filter((item) => item.id !== appointment.id && overlaps(spanOf(item), added))
+      .sort((a, b) => startOf(a) - startOf(b))[0];
+  const sameRoom = firstInTheWay(
+    appointmentsOfDay(clinic.appointments, day).filter(
+      (item) => item.status === 'active' && item.roomId === appointment.roomId,
+    ),
+  );
   if (sameRoom) return { kind: 'visit', visit: sameRoom };
-  const samePerson = others.find((item) => item.patientId === appointment.patientId);
+  const samePerson = firstInTheWay(patientVisitsOf(clinic.appointments, appointment.patientId, day));
   if (samePerson) return { kind: 'patient', visit: samePerson };
   const hours = hoursOf(clinic, appointment.roomId, day);
   const fixed = busyOf({ ...clinic, appointments: [] }, appointment.roomId, day);

@@ -64,6 +64,16 @@ export const hoursOf = (data: ScheduleData, roomId: string, day: DayKey): Workin
 export const breaksOf = (data: Pick<ScheduleData, 'dailyBreaks'>, roomId: string, day: DayKey): DailyBreak[] =>
   data.dailyBreaks.filter((item) => item.roomId === roomId && item.weekday === isoWeekdayOf(day));
 
+/** The time a visit takes on its day. */
+export const spanOfVisit = (appointment: Appointment): ClockSpan => {
+  const start = formatTime(appointment.startsAt);
+  return { start, end: addMinutesToClock(start, appointment.durationMin) };
+};
+
+/** The active visits of one person on a day, in any room: a person is in one room at a time. */
+export const patientVisitsOf = (appointments: readonly Appointment[], patientId: string, day: DayKey): Appointment[] =>
+  appointmentsOfDay(appointments, day).filter((item) => item.patientId === patientId && item.status === 'active');
+
 /** The breaks, the closed time and the active visits of a room on a day, as wall-clock spans. */
 export const busyOf = (
   data: ScheduleData,
@@ -76,10 +86,7 @@ export const busyOf = (
   ),
   ...appointmentsOfDay(data.appointments, day)
     .filter((item) => item.roomId === roomId && item.status === 'active')
-    .map((appointment) => {
-      const start = formatTime(appointment.startsAt);
-      return { start, end: addMinutesToClock(start, appointment.durationMin), appointment };
-    }),
+    .map((appointment) => ({ ...spanOfVisit(appointment), appointment })),
 ];
 
 const overlaps = (a: Span, b: Span): boolean => a.start < b.end && b.start < a.end;
@@ -118,7 +125,9 @@ export const freeTimes = (
     .filter((time) => momentOf(day, time).getTime() > nowMs);
 };
 
-/** The first free time from a day on; null when the room has no working hours at all. */
+/** The first free time from a day on; null when the room has no working hours at all. A caller that
+ * searches many times passes `visitsOn` with the visits of one day, so a search does not go through
+ * all of them on every day it walks. */
 export const nearestFree = (
   data: ScheduleData,
   roomId: string,
@@ -126,11 +135,15 @@ export const nearestFree = (
   fromDay: DayKey,
   now: string,
   patientBusyOn: (day: DayKey) => readonly ClockSpan[] = () => [],
+  visitsOn: (day: DayKey) => readonly Appointment[] = () => data.appointments,
 ): Slot | null => {
   if (!data.workingHours.some((hours) => hours.roomId === roomId)) return null;
   for (let offset = 0; offset < NEAREST_FREE_SEARCH_DAYS; offset += 1) {
     const day = addDaysToKey(fromDay, offset);
-    const [time] = freeTimes(data, roomId, day, durationMin, now, patientBusyOn(day));
+    // A day off or closed whole: nothing to gather for it.
+    if (!hoursOf(data, roomId, day)) continue;
+    const schedule = { ...data, appointments: visitsOn(day) };
+    const [time] = freeTimes(schedule, roomId, day, durationMin, now, patientBusyOn(day));
     if (time !== undefined) return { day, time };
   }
   return null;
