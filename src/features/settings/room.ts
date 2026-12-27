@@ -83,6 +83,10 @@ const weekOf = (draft: RoomDraft) =>
 /** Whether the hours or the breaks differ from the saved ones. */
 export const hoursChanged = (before: RoomDraft, after: RoomDraft): boolean => weekOf(before) !== weekOf(after);
 
+/** Whether leaving the editor now would lose something typed or picked. */
+export const roomChanged = (before: RoomDraft, after: RoomDraft): boolean =>
+  before.name.trim() !== after.name.trim() || before.color !== after.color || hoursChanged(before, after);
+
 const withDay = (
   draft: RoomDraft,
   day: Weekday,
