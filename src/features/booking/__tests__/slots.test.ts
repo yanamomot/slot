@@ -1,8 +1,8 @@
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
 
 import { DEMO_NOW, appointments, closures, dailyBreaks, workingHours } from '@/data/demo';
 
-import { ceilToStep, freeTimes, hoursOf, nearestFree, overlapsWith } from '../slots';
+import { ceilToStep, freeTimes, hoursOf, nearestFree, overlapsWith, type ScheduleData } from '../slots';
 import { demoId } from '@/data/demoIds';
 
 const data = { appointments, dailyBreaks, workingHours, closures };
@@ -153,5 +153,23 @@ describe('a time on the wheel step', () => {
 
   it('stays on the last step of the day instead of passing midnight', () => {
     expect(ceilToStep('23:58', 5)).toBe('23:55');
+  });
+});
+
+describe('a procedure longer than every working day', () => {
+  it('has no nearest time, and no day is looked at', () => {
+    const data: ScheduleData = {
+      workingHours: [{ id: 'h', roomId: 'r', weekday: 2, start: '09:00', end: '10:00' }],
+      dailyBreaks: [],
+      appointments: [],
+      closures: [],
+    };
+    const visitsOn = jest.fn(() => []);
+    expect(nearestFree(data, 'r', 61, '2026-12-15', '2026-12-15T08:00:00+02:00', () => [], visitsOn)).toBeNull();
+    expect(visitsOn).not.toHaveBeenCalled();
+    expect(nearestFree(data, 'r', 60, '2026-12-15', '2026-12-15T08:00:00+02:00')).toEqual({
+      day: '2026-12-15',
+      time: '09:00',
+    });
   });
 });

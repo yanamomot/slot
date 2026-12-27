@@ -1,7 +1,7 @@
 import { SEARCH_MIN_DIGITS, SEARCH_PAST_VISITS } from '@/config';
 import type { Appointment, Patient, Room, Service } from '@/data/types';
 import { lookup } from '@/data/lookup';
-import { endOf, startOf } from '@/data/visit';
+import { isOver, startOf } from '@/data/visit';
 import { dayKeyOf, type DayKey } from '@/format/date';
 import { onlyDigits } from '@/format/text';
 
@@ -69,14 +69,14 @@ const matches = (patient: Patient, query: Exclude<SearchQuery, { kind: 'none' }>
 export const visitsOf = (data: VisitData, appointments: readonly Appointment[]): SearchVisit[] => {
   const nowMs = new Date(data.now).getTime();
   const own = [...appointments].sort((a, b) => startOf(b) - startOf(a));
-  const coming = own.filter((item) => endOf(item) > nowMs);
-  const past = own.filter((item) => endOf(item) <= nowMs).slice(0, SEARCH_PAST_VISITS);
+  const coming = own.filter((item) => !isOver(item, nowMs));
+  const past = own.filter((item) => isOver(item, nowMs)).slice(0, SEARCH_PAST_VISITS);
   return [...coming, ...past].map((appointment) => ({
     appointment,
     service: lookup(data.services, appointment.serviceId, 'service'),
     room: lookup(data.rooms, appointment.roomId, 'room'),
     day: dayKeyOf(appointment.startsAt),
-    past: endOf(appointment) <= nowMs,
+    past: isOver(appointment, nowMs),
     cancelled: appointment.status === 'cancelled',
   }));
 };

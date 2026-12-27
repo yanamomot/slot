@@ -25,7 +25,8 @@ export type ScheduleData = {
 /** A span of one day by wall-clock times; also the other procedures of the same patient. */
 export type ClockSpan = { start: ClockTime; end: ClockTime };
 
-type Span = { start: number; end: number };
+/** A span of one day in minutes from its start. */
+export type Span = { start: number; end: number };
 
 export type Slot = { day: DayKey; time: ClockTime };
 
@@ -75,6 +76,9 @@ export const spanOfVisit = (appointment: Appointment): ClockSpan => {
   return { start, end: addMinutesToClock(start, appointment.durationMin) };
 };
 
+/** The time a visit takes on its day, in minutes. */
+export const minuteSpanOfVisit = (appointment: Appointment): Span => toSpan(spanOfVisit(appointment));
+
 /** The active visits of one person on a day, in any room: a person is in one room at a time. */
 export const patientVisitsOf = (appointments: readonly Appointment[], patientId: string, day: DayKey): Appointment[] =>
   appointmentsOfDay(appointments, day).filter((item) => item.patientId === patientId && item.status === 'active');
@@ -94,7 +98,13 @@ export const busyOf = (
     .map((appointment) => ({ ...spanOfVisit(appointment), appointment })),
 ];
 
-const overlaps = (a: Span, b: Span): boolean => a.start < b.end && b.start < a.end;
+/** Whether two spans of one day share any time; by minutes or by zero-padded wall-clock times, which
+ * compare as text. */
+export const overlaps = <T extends number | string>(a: { start: T; end: T }, b: { start: T; end: T }): boolean =>
+  a.start < b.end && b.start < a.end;
+
+/** A wall-clock span in minutes. */
+export const toSpan = ({ start, end }: ClockSpan): Span => ({ start: minutesOf(start), end: minutesOf(end) });
 
 /** Every free start time of a procedure in a room on a day, later than now. */
 export const freeTimes = (
@@ -109,10 +119,7 @@ export const freeTimes = (
   if (!hours) return [];
   const open = minutesOf(hours.start);
   const close = minutesOf(hours.end);
-  const busy: Span[] = [...busyOf(data, roomId, day), ...patientBusy].map(({ start, end }) => ({
-    start: minutesOf(start),
-    end: minutesOf(end),
-  }));
+  const busy = [...busyOf(data, roomId, day), ...patientBusy].map(toSpan);
   const anchors = [open, ...busy.map(({ end }) => end)].filter((anchor) => anchor >= open && anchor < close);
   const nowMs = new Date(now).getTime();
 
@@ -130,7 +137,7 @@ export const freeTimes = (
     .filter((time) => momentOf(day, time).getTime() > nowMs);
 };
 
-/** The first free time from a day on; null when the room has no working hours at all. A caller that
+/** The first free time from a day on; null when no working day of the room is long enough. A caller that
  * searches many times passes `visitsOn` with the visits of one day, so a search does not go through
  * all of them on every day it walks. */
 export const nearestFree = (
@@ -142,7 +149,11 @@ export const nearestFree = (
   patientBusyOn: (day: DayKey) => readonly ClockSpan[] = () => [],
   visitsOn: (day: DayKey) => readonly Appointment[] = () => data.appointments,
 ): Slot | null => {
-  if (!data.workingHours.some((hours) => hours.roomId === roomId)) return null;
+  // Longer than every working day of the room: walking the calendar would find nothing.
+  const fits = data.workingHours.some(
+    (hours) => hours.roomId === roomId && minutesOf(hours.end) - minutesOf(hours.start) >= durationMin,
+  );
+  if (!fits) return null;
   for (let offset = 0; offset < NEAREST_FREE_SEARCH_DAYS; offset += 1) {
     const day = addDaysToKey(fromDay, offset);
     // A day off or closed whole: nothing to gather for it.
@@ -156,8 +167,7 @@ export const nearestFree = (
 
 /** The visits of a room that a span of a day would overlap ("Інший час вручну", 4.2). */
 export const overlapsWith = (data: ScheduleData, roomId: string, day: DayKey, span: ClockSpan): Appointment[] => {
-  const target = { start: minutesOf(span.start), end: minutesOf(span.end) };
   return busyOf(data, roomId, day)
-    .filter((item) => overlaps({ start: minutesOf(item.start), end: minutesOf(item.end) }, target))
+    .filter((item) => overlaps(item, span))
     .flatMap(({ appointment }) => (appointment ? [appointment] : []));
 };

@@ -1,6 +1,6 @@
 import type { Appointment, Patient, Room, Service } from '@/data/types';
 import { lookup } from '@/data/lookup';
-import { endOf, startOf } from '@/data/visit';
+import { isOver, startOf } from '@/data/visit';
 import { dayKeyOf, type DayKey } from '@/format/date';
 import { checkPhone } from '@/format/phone';
 
@@ -59,8 +59,8 @@ export const personRecords = (data: PersonData, patientId: string, now: string):
   const today = dayKeyOf(now);
   const own = data.appointments.filter((item) => item.patientId === patientId && item.status === 'active');
   const byStart = (a: Appointment, b: Appointment) => startOf(a) - startOf(b);
-  const coming = own.filter((item) => endOf(item) > nowMs).sort(byStart);
-  const past = own.filter((item) => endOf(item) <= nowMs).sort((a, b) => byStart(b, a));
+  const coming = own.filter((item) => !isOver(item, nowMs)).sort(byStart);
+  const past = own.filter((item) => isOver(item, nowMs)).sort((a, b) => byStart(b, a));
   const nextOtherDay = coming.find((item) => dayKeyOf(item.startsAt) !== today);
 
   const toRecord = (appointment: Appointment, isPast: boolean): PersonRecord => {

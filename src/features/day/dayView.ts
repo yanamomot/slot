@@ -1,6 +1,6 @@
 import { lookup } from '@/data/lookup';
 import type { Appointment, ClockTime, Closure, DailyBreak, Patient, Room, Service, WorkingHours } from '@/data/types';
-import { appointmentsOfDay, endOf, startOf } from '@/data/visit';
+import { appointmentsOfDay, hasStarted, isOver, startOf } from '@/data/visit';
 import { hoursOf } from '@/features/booking/slots';
 import { NEAREST_FREE_SEARCH_DAYS } from '@/config';
 import { addDaysToKey, dayKeyOf, isoWeekdayOf, MS_PER_MINUTE, momentOf, type DayKey } from '@/format/date';
@@ -127,13 +127,13 @@ export const buildDayView = (data: DayData, day: DayKey, roomId: string | null):
   }
 
   const groups = groupByStart(rows);
-  const isOver = (group: TimeGroup) => kind === 'today' && group.rows.every((row) => endOf(row.appointment) <= now);
+  const isPast = (group: TimeGroup) => kind === 'today' && group.rows.every((row) => isOver(row.appointment, now));
   const isOn = (group: TimeGroup) =>
-    kind === 'today' && !isOver(group) && group.rows.some((row) => startOf(row.appointment) <= now);
+    kind === 'today' && !isPast(group) && group.rows.some((row) => hasStarted(row.appointment, now));
 
-  const past = groups.filter(isOver).flatMap((group) => group.rows);
+  const past = groups.filter(isPast).flatMap((group) => group.rows);
   const current = groups.filter(isOn);
-  const later = groups.filter((group) => !isOver(group) && !isOn(group));
+  const later = groups.filter((group) => !isPast(group) && !isOn(group));
 
   const breaks: UpcomingItem[] = data.dailyBreaks
     .filter((item) => (roomId === null ? !lookup(data.rooms, item.roomId, 'room').hidden : item.roomId === roomId))

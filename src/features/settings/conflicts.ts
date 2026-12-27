@@ -1,16 +1,19 @@
 import type { Appointment, ClinicState } from '@/data/types';
-import { appointmentsOfDay, endOf, startOf } from '@/data/visit';
+import { appointmentsOfDay, hasStarted, isOver, startOf } from '@/data/visit';
 import {
-  addMinutesToClock,
   busyOf,
   hoursOf,
   minutesOf,
+  minuteSpanOfVisit,
+  overlaps,
+  spanOfVisit,
+  toSpan,
   freeTimes,
   nearestFree,
   type ClockSpan,
   type Slot,
 } from '@/features/booking/slots';
-import { dayKeyOf, formatTime, isoAt, momentOf, type DayKey } from '@/format/date';
+import { dayKeyOf, isoAt, momentOf, type DayKey } from '@/format/date';
 
 // What a change of the settings does to the visits already booked (specification, "Зміни
 // налаштувань, що зачіпають записи"): new hours, a closure or a longer procedure can leave visits
@@ -24,14 +27,6 @@ const startsBefore = (a: Appointment, b: Appointment): boolean =>
   startOf(a) === startOf(b) ? a.id < b.id : startOf(a) < startOf(b);
 
 const byStart = (a: Appointment, b: Appointment): number => (startsBefore(a, b) ? -1 : 1);
-
-const spanOf = (appointment: Appointment): { start: number; end: number } => {
-  const start = minutesOf(formatTime(appointment.startsAt));
-  return { start, end: start + appointment.durationMin };
-};
-
-const clear = (a: { start: number; end: number }, b: { start: number; end: number }): boolean =>
-  a.end <= b.start || b.end <= a.start;
 
 /** The active visits of today and later: earlier ones neither conflict nor take a time to come. */
 const activeSinceToday = (appointments: readonly Appointment[], now: string): Appointment[] => {
@@ -56,22 +51,19 @@ const misfits = (state: ClinicState, now: string): Appointment[] => {
 
   const found: Appointment[] = [];
   for (const { roomId, day, visits } of days.values()) {
-    if (!visits.some((item) => startOf(item) > nowMs)) continue;
+    if (visits.every((item) => hasStarted(item, nowMs))) continue;
     const hours = hoursOf(state, roomId, day);
-    const fixed = busyOf({ ...state, appointments: [] }, roomId, day).map((span) => ({
-      start: minutesOf(span.start),
-      end: minutesOf(span.end),
-    }));
+    const fixed = busyOf({ ...state, appointments: [] }, roomId, day).map(toSpan);
     const sorted = [...visits].sort(byStart);
     sorted.forEach((appointment, index) => {
-      if (startOf(appointment) <= nowMs) return;
-      const span = spanOf(appointment);
+      if (hasStarted(appointment, nowMs)) return;
+      const span = minuteSpanOfVisit(appointment);
       const fits =
         hours !== undefined &&
         span.start >= minutesOf(hours.start) &&
         span.end <= minutesOf(hours.end) &&
-        fixed.every((busy) => clear(busy, span)) &&
-        sorted.slice(0, index).every((earlier) => clear(spanOf(earlier), span));
+        fixed.every((busy) => !overlaps(busy, span)) &&
+        sorted.slice(0, index).every((earlier) => !overlaps(minuteSpanOfVisit(earlier), span));
       if (!fits) found.push(appointment);
     });
   }
@@ -104,10 +96,7 @@ const personBusy = (visitsOfDay: readonly Appointment[], appointment: Appointmen
     .filter(
       (item) => item.patientId === appointment.patientId && item.id !== appointment.id && item.status === 'active',
     )
-    .map((item) => {
-      const start = formatTime(item.startsAt);
-      return { start, end: addMinutesToClock(start, item.durationMin) };
-    });
+    .map(spanOfVisit);
 
 /** Visits by the day they start on. */
 const byDay = (appointments: readonly Appointment[]): Map<DayKey, Appointment[]> => {
@@ -179,7 +168,7 @@ export const comingVisits = (
   match: (appointment: Appointment) => boolean,
 ): Appointment[] => {
   const nowMs = new Date(now).getTime();
-  return state.appointments.filter((item) => item.status === 'active' && endOf(item) > nowMs && match(item));
+  return state.appointments.filter((item) => item.status === 'active' && !isOver(item, nowMs) && match(item));
 };
 
 /** The free times "Інший час" offers one conflict on a day (9.5): the room of the visit after the

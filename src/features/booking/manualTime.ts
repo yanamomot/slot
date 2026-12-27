@@ -5,6 +5,7 @@ import {
   breaksOf,
   closuresOf,
   hoursOf,
+  overlaps,
   overlapsWith,
   patientVisitsOf,
   spanOfVisit,
@@ -35,9 +36,6 @@ export type ManualClashes = {
   /** Why the room does not work then, as whole sentences for the warning. */
   schedule: string[];
 };
-
-// Wall-clock times are zero-padded ("09:05"), so they compare as text.
-const overlaps = (a: ClockSpan, b: ClockSpan): boolean => a.start < b.end && b.start < a.end;
 
 /** A day off or a day closed whole; else what of the hours, breaks and closed time the time runs into. */
 const scheduleWarnings = (data: ScheduleData, roomId: string, day: DayKey, time: ClockSpan): string[] => {

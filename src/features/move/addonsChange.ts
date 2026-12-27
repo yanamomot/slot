@@ -1,7 +1,16 @@
 import type { AddonPick, Appointment, ClinicState } from '@/data/types';
-import { appointmentsOfDay, startOf, withAddonPicks } from '@/data/visit';
-import { busyOf, hoursOf, minutesOf, patientVisitsOf } from '@/features/booking/slots';
-import { dayKeyOf, formatTime } from '@/format/date';
+import { appointmentsOfDay, hasStarted, startOf, withAddonPicks } from '@/data/visit';
+import {
+  busyOf,
+  hoursOf,
+  minutesOf,
+  minuteSpanOfVisit,
+  overlaps,
+  patientVisitsOf,
+  toSpan,
+  type Span,
+} from '@/features/booking/slots';
+import { dayKeyOf } from '@/format/date';
 
 // Other add-ons on a visit that is already booked (the add-ons design, "Changing add-ons on a visit").
 // Only the time the add-ons add is checked: what was there before is not this change's doing, and a
@@ -20,22 +29,13 @@ export type AddonsChange =
   /** It fits as it is, it is not longer, or it has already started: it records what was done. */
   { kind: 'save'; next: Appointment } | { kind: 'doesNotFit'; next: Appointment; clash: AddonsClash };
 
-type Span = { start: number; end: number };
-
-const overlaps = (a: Span, b: Span): boolean => a.start < b.end && b.start < a.end;
-
-const spanOf = (appointment: Appointment): Span => {
-  const start = minutesOf(formatTime(appointment.startsAt));
-  return { start, end: start + appointment.durationMin };
-};
-
 const clashOf = (clinic: ClinicState, appointment: Appointment, next: Appointment): AddonsClash | null => {
-  const added: Span = { start: spanOf(appointment).end, end: spanOf(next).end };
+  const added: Span = { start: minuteSpanOfVisit(appointment).end, end: minuteSpanOfVisit(next).end };
   if (added.end <= added.start) return null;
   const day = dayKeyOf(appointment.startsAt);
   const firstInTheWay = (visits: readonly Appointment[]): Appointment | undefined =>
     visits
-      .filter((item) => item.id !== appointment.id && overlaps(spanOf(item), added))
+      .filter((item) => item.id !== appointment.id && overlaps(minuteSpanOfVisit(item), added))
       .sort((a, b) => startOf(a) - startOf(b))[0];
   const sameRoom = firstInTheWay(
     appointmentsOfDay(clinic.appointments, day).filter(
@@ -48,9 +48,7 @@ const clashOf = (clinic: ClinicState, appointment: Appointment, next: Appointmen
   const hours = hoursOf(clinic, appointment.roomId, day);
   const fixed = busyOf({ ...clinic, appointments: [] }, appointment.roomId, day);
   const outOfHours =
-    hours === undefined ||
-    added.end > minutesOf(hours.end) ||
-    fixed.some((span) => overlaps({ start: minutesOf(span.start), end: minutesOf(span.end) }, added));
+    hours === undefined || added.end > minutesOf(hours.end) || fixed.some((span) => overlaps(toSpan(span), added));
   return outOfHours ? { kind: 'hours' } : null;
 };
 
@@ -61,7 +59,7 @@ export const addonsChangeOutcome = (
   now: string,
 ): AddonsChange => {
   const next = withAddonPicks(appointment, addons);
-  if (startOf(appointment) <= new Date(now).getTime()) return { kind: 'save', next };
+  if (hasStarted(appointment, new Date(now).getTime())) return { kind: 'save', next };
   const clash = clashOf(clinic, appointment, next);
   return clash === null ? { kind: 'save', next } : { kind: 'doesNotFit', next, clash };
 };
