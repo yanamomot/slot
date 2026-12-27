@@ -22,7 +22,7 @@ import {
   wipeAll,
   type StoredData,
 } from './db/repository';
-import { applyRetention, cleanupDue, lastCleanup } from './db/retention';
+import { applyRetention, cleanupDue, lastCleanup, newestStamp } from './db/retention';
 import { useClock } from './clock';
 import { demoDataOn } from './demo';
 import { addonMinutes, addonPriceKop } from './addons';
@@ -135,6 +135,8 @@ type DataContextValue = {
   savedCount: number;
   /** The rows waiting for the cloud, and those of them the cloud refused. */
   countQueued: () => Promise<QueuedCount>;
+  /** The newest time the server has stamped on a record of this phone (ms), or null before any. */
+  newestServerStamp: () => Promise<number | null>;
   refusedChanges: () => Promise<RefusedChange[]>;
   /** Takes the records off the phone after a sign-out, all but those the cloud refused; refuses while
    * changes wait for the cloud. */
@@ -420,6 +422,7 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     },
     savedCount,
     countQueued: () => queueWrite(() => countQueued(db)),
+    newestServerStamp: () => queueWrite(() => newestStamp(db)),
     refusedChanges: () =>
       queueWrite(async () => {
         const rows = await db.getAllAsync<{ table_name: string; row_id: string; rejected: string }>(
