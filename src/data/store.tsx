@@ -6,12 +6,14 @@ import { AppState } from 'react-native';
 import { RETENTION_CLEANUP_EVERY_MS } from '@/config';
 import { dayKeyOf } from '@/format/date';
 
+import { changesFrom, type ClinicChange } from './clinicChange';
 import { commitChange, type Change } from './commit';
 import { countInCloud, readFromCloud, sendToCloud } from './cloud/client';
 import type { PullResult } from './cloud/pull';
 import { restoreFromCloud, type RestoreProgress } from './cloud/restore';
 import { syncOnce, type SyncOptions, type SyncOutcome } from './cloud/sync';
 import {
+  countQueued,
   EMPTY_DATA,
   loadAll,
   queueEverything,
@@ -24,6 +26,7 @@ import { applyRetention, lastCleanup } from './db/retention';
 import { useClock } from './clock';
 import { demoDataOn } from './demo';
 import { addonMinutes, addonPriceKop } from './addons';
+import type { QueuedCount } from './queue';
 import type {
   AddonPick,
   Appointment,
@@ -101,11 +104,11 @@ type DataContextValue = {
   updatePatient: (patient: Patient) => Promise<boolean>;
   /** Puts a visit back as it was before a move or a cancel ("Відмінити"). */
   restore: (previous: Appointment) => Promise<boolean>;
-  /** The settings and the visits as one snapshot: what a change of the settings starts from. */
+  /** The settings and the visits together: what a change of the settings starts from. */
   clinic: ClinicState;
-  /** Saves a change of the settings with the visits it moved or cancelled, all at once (rows 9–11);
-   * "Відмінити" saves the snapshot taken before it. */
-  replaceClinic: (next: ClinicState) => Promise<boolean>;
+  /** Saves a change of the settings with the visits it moved or cancelled, all at once (rows 9–11).
+   * Gives "Відмінити", which puts back only the rows this save wrote, or null when it was not saved. */
+  changeClinic: (change: ClinicChange) => Promise<(() => void) | null>;
   /** A new id (a UUID made on the phone) for a room, a procedure, hours or a closure. */
   newId: () => string;
   /** The database refused a change: «Не вдалося зберегти на телефоні» is on screen until she picks.
@@ -133,11 +136,12 @@ type DataContextValue = {
   /** The rows waiting for the cloud, and those of them the cloud refused. */
   countQueued: () => Promise<QueuedCount>;
   refusedChanges: () => Promise<RefusedChange[]>;
-  /** Takes every record off the phone after a sign-out; refuses while changes wait for the cloud. */
+  /** Takes the records off the phone after a sign-out, all but those the cloud refused; refuses while
+   * changes wait for the cloud. */
   wipeLocal: () => Promise<void>;
 };
 
-export type QueuedCount = { pending: number; refused: number };
+export type { QueuedCount };
 
 /** A change the cloud refused, as the report to Yana names it: no names or numbers of patients, only
  * where it is and the database's error code (docs: code, the error log). */
@@ -313,6 +317,19 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     return saved ? previous : null;
   };
 
+  const changeClinic = async (change: ClinicChange): Promise<(() => void) | null> => {
+    let before: StoredData | null = null;
+    const saved = await commit((state) => {
+      before = state;
+      return { ...change(state), patients: state.patients };
+    });
+    if (!saved || !before) return null;
+    const undo = changesFrom(saved, before);
+    return () => {
+      void changeClinic(undo);
+    };
+  };
+
   const value: DataContextValue = {
     now,
     ...data,
@@ -355,7 +372,7 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     },
     cancel: (appointmentId) => changeVisit(appointmentId, (_state, previous) => ({ ...previous, status: 'cancelled' })),
     restore: async (previous) => (await commit(changeAppointment(previous.id, () => previous))) !== null,
-    replaceClinic: async (next) => (await commit((state) => ({ ...next, patients: state.patients }))) !== null,
+    changeClinic,
     newId,
     updatePatient: async (patient) =>
       (await commit((state) => {
@@ -401,14 +418,7 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
       return result;
     },
     savedCount,
-    countQueued: () =>
-      queueWrite(async () => {
-        const row = await db.getFirstAsync<QueuedCount>(
-          'SELECT count(*) AS pending, count(rejected) AS refused FROM outbox',
-          [],
-        );
-        return row ?? { pending: 0, refused: 0 };
-      }),
+    countQueued: () => queueWrite(() => countQueued(db)),
     refusedChanges: () =>
       queueWrite(async () => {
         const rows = await db.getAllAsync<{ table_name: string; row_id: string; rejected: string }>(

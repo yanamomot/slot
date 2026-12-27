@@ -19,11 +19,12 @@ const ConflictCalendar = () => {
     return <Redirect href="/settings" />;
   }
 
+  const after = change.apply(data.clinic);
   return (
     <DayPickerScreen
       selected={choiceDay}
       today={dayKeyOf(data.now)}
-      isClosed={(day) => !hoursOf(change.after, appointment.roomId, day)}
+      isClosed={(day) => !hoursOf(after, appointment.roomId, day)}
       pastDisabled
       onPick={(day) => {
         browse(day);

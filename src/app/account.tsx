@@ -2,6 +2,7 @@ import { Check, Clock } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
+import { waitingOf } from '@/data/queue';
 import { useData } from '@/data/store';
 import { useAuth, useSignedInEmail } from '@/features/auth/AuthProvider';
 import { useSync } from '@/features/sync/SyncProvider';
@@ -79,20 +80,24 @@ const CloudBanner = ({
 
 // "Акаунт" (12.1): who is signed in, whether everything is in the cloud, the theme and "Вийти" (12.2).
 // While changes wait for the cloud, "Вийти" only explains why not yet (13.12); after a sign-out the
-// records leave the phone, and the next sign-in restores them from the cloud.
+// records leave the phone, and the next sign-in restores them from the cloud. Changes the cloud refused
+// do not hold the sign-out: they stay on the phone, and the sheet says so and offers the report.
 const Account = () => {
   const router = useGuardedRouter();
   const { space } = useTheme();
   const { preference, setPreference } = useThemePreference();
   const [sheet, setSheet] = useState<'confirm' | 'blocked' | null>(null);
+  // Changes the cloud refused, as counted when the sign-out was asked for.
+  const [refused, setRefused] = useState(0);
   const { signOut } = useAuth();
   const { countQueued, wipeLocal } = useData();
   const sync = useSync();
   const email = useSignedInEmail();
 
   const askToLeave = async () => {
-    const { pending } = await countQueued();
-    if (pending === 0) {
+    const queued = await countQueued();
+    if (waitingOf(queued) === 0) {
+      setRefused(queued.refused);
       setSheet('confirm');
       return;
     }
@@ -102,7 +107,7 @@ const Account = () => {
 
   const leave = async () => {
     // A change made since the sheet opened stays on the phone until it reaches the cloud.
-    if ((await countQueued()).pending > 0) {
+    if (waitingOf(await countQueued()) > 0) {
       setSheet('blocked');
       return;
     }
@@ -163,7 +168,14 @@ const Account = () => {
             Записи залишаться в хмарі, а з цього телефона зникнуть. Щоб знову їх побачити, увійдіть через Google — вони
             відновляться.
           </Text>
+          {refused > 0 && (
+            <Text color="dangerText">
+              Хмара не прийняла частину змін ({countChanges(refused)}). Тільки вони залишаться на цьому телефоні.
+              Надішліть звіт Яні — вона подивиться.
+            </Text>
+          )}
         </SheetBox>
+        {refused > 0 && <Button label="Надіслати звіт" variant="outline" size="large" onPress={sync.sendReport} />}
         <Button
           label="Так, вийти"
           variant="danger"

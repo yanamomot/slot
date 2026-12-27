@@ -102,8 +102,8 @@ export type Appointment = {
   reminderAt: string | null;
 };
 
-/** Everything the settings change at once, with the visits: one snapshot, so a change and its
- * conflicts are saved together and "Відмінити" puts the copy back (rows 9–11). */
+/** Everything the settings change at once, with the visits: a change and its conflicts are saved
+ * together (rows 9–11). */
 export type ClinicState = {
   rooms: readonly Room[];
   services: readonly Service[];

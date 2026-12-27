@@ -1,5 +1,6 @@
 import type { SQLiteBindValue } from 'expo-sqlite';
 
+import { waitingOf, type QueuedCount } from '../queue';
 import type { ClinicState, Patient } from '../types';
 import { diffById } from './diff';
 import type { LocalDb } from './local';
@@ -133,6 +134,15 @@ export const loadAll = async (db: LocalDb): Promise<StoredData> => {
   };
 };
 
+/** Puts a row the database holds into the outbox; one the database no longer has is not queued. */
+const queueRow = (db: LocalDb, table: Table, id: string) =>
+  db.runAsync(
+    // A row changed again may now be fine for the cloud: its refusal is forgotten.
+    `INSERT INTO outbox (table_name, row_id) SELECT ?, id FROM ${table} WHERE id = ?
+     ON CONFLICT DO UPDATE SET seq = seq + 1, rejected = NULL`,
+    [table, id],
+  );
+
 /** Writes one table's changes: removed rows marked deleted so the removal can reach the cloud, then
  * new and changed rows as upserts (a row taken back by "Відмінити" comes back to life). Removals go
  * first: a row brought back may take the place of a removed one in a unique index (a room's weekday).
@@ -161,11 +171,7 @@ const writeTable = async (
     );
   }
   for (const id of [...removedIds, ...upserts.map((upserted) => upserted.id)]) {
-    await db.runAsync(
-      // A row changed again may now be fine for the cloud: its refusal is forgotten.
-      'INSERT INTO outbox (table_name, row_id) VALUES (?, ?) ON CONFLICT DO UPDATE SET seq = seq + 1, rejected = NULL',
-      [table, id],
-    );
+    await queueRow(db, table, id);
   }
 };
 
@@ -196,10 +202,10 @@ export const queueWrite = <T>(write: () => Promise<T>): Promise<T> => {
 /** Resolves once every write queued so far is over. */
 export const writesSettled = (): Promise<void> => writes;
 
-/** Saves the difference between two states, and puts every row it touched into the outbox, in one
- * transaction: all of it or nothing (docs: reliability, K3). The transaction is not exclusive (an
- * exclusive one opens a new connection, which would not have the key), so only the write queue of the
- * data provider may use the connection while it runs. */
+/** Saves the difference between two states, and puts every row it touched into the outbox, with the
+ * patient of every visit written, in one transaction: all of it or nothing (docs: reliability, K3). The
+ * transaction is not exclusive (an exclusive one opens a new connection, which would not have the key),
+ * so only the write queue of the data provider may use the connection while it runs. */
 export const saveChanges = (db: LocalDb, before: StoredData, after: StoredData) =>
   db.withTransactionAsync(async () => {
     const write = async <T extends Table, Item extends { id: string }>(
@@ -209,14 +215,21 @@ export const saveChanges = (db: LocalDb, before: StoredData, after: StoredData) 
     ) => {
       const { upserts, removedIds } = changesOf(pick(before), pick(after), toRow);
       await writeTable(db, table, upserts, removedIds);
+      return upserts;
     };
     await write('rooms', (data) => data.rooms, roomRow);
     await write('working_hours', (data) => data.workingHours, workingHoursRow);
     await write('daily_breaks', (data) => data.dailyBreaks, dailyBreakRow);
     await write('services', (data) => data.services, serviceRow);
     await write('service_addons', (data) => data.serviceAddons, serviceAddonRow);
-    await write('patients', (data) => data.patients, patientRow);
-    await write('appointments', (data) => data.appointments, appointmentRow);
+    const patients = await write('patients', (data) => data.patients, patientRow);
+    const visits = await write('appointments', (data) => data.appointments, appointmentRow);
+    // The cloud deletes for good a patient with no visit left in the window, which the phone never hears
+    // of, and refuses a visit of a patient it does not have: the patient goes along (and is sent first).
+    const queued = new Set(patients.map(({ id }) => id));
+    for (const patientId of new Set(visits.map(({ row }) => row.patient_id))) {
+      if (!queued.has(patientId)) await queueRow(db, 'patients', patientId);
+    }
     await write('closures', (data) => data.closures, closureRow);
   });
 
@@ -234,14 +247,31 @@ export const queueEverything = (db: LocalDb) =>
     }
   });
 
-/** Takes every record off the phone after a sign-out (docs: behavior, reliability): the cloud keeps
- * them, and the next sign-in restores them. Refuses while changes wait for the cloud, so nothing that
- * only the phone has is ever lost. VACUUM drops the freed pages, so the file keeps no trace of them. */
+export const countQueued = async (db: LocalDb): Promise<QueuedCount> => {
+  const row = await db.getFirstAsync<QueuedCount>(
+    'SELECT count(*) AS pending, count(rejected) AS refused FROM outbox',
+    [],
+  );
+  if (!row) throw new Error('Could not count the outbox');
+  return row;
+};
+
+/** Takes the records off the phone after a sign-out (docs: behavior, reliability): the cloud keeps
+ * them, and the next sign-in restores them. Refuses while changes wait for the cloud. A row the cloud
+ * refused stays, still queued, because only the phone has it. VACUUM drops the freed pages, so the file
+ * keeps no trace of the rest. */
 export const wipeAll = async (db: LocalDb) => {
   await db.withTransactionAsync(async () => {
-    const queued = await db.getFirstAsync<{ count: number }>('SELECT count(*) AS count FROM outbox', []);
-    if (queued && queued.count > 0) throw new Error(`Not wiping: ${queued.count} changes wait for the cloud`);
-    for (const table of [...TABLES, 'settings', 'app_users', 'sync_state']) {
+    const waiting = waitingOf(await countQueued(db));
+    if (waiting > 0) throw new Error(`Not wiping: ${waiting} changes wait for the cloud`);
+    for (const table of TABLES) {
+      await db.runAsync(
+        `DELETE FROM ${table}
+         WHERE NOT EXISTS (SELECT 1 FROM outbox WHERE table_name = '${table}' AND row_id = ${table}.id)`,
+        [],
+      );
+    }
+    for (const table of ['settings', 'app_users', 'sync_state']) {
       await db.runAsync(`DELETE FROM ${table}`, []);
     }
   });

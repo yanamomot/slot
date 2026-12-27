@@ -4,9 +4,10 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
 import { NEW_SERVICE_DURATION_MIN, PRICE_MAX_DIGITS, SERVICE_MAX_HOURS, WHEEL_STEP_MIN } from '@/config';
+import { changesFrom, type ClinicChange } from '@/data/clinicChange';
 import { lookup } from '@/data/lookup';
 import { useData } from '@/data/store';
-import type { ClinicState, Service } from '@/data/types';
+import type { Service } from '@/data/types';
 import { useChange } from '@/features/settings/change';
 import { comingVisits, conflictsOf } from '@/features/settings/conflicts';
 import { addonDraftsOf, addonNameMissing, addonsOfDrafts, type AddonDraft } from '@/features/settings/addonDraft';
@@ -40,7 +41,9 @@ const ServiceEdit = () => {
   const data = useData();
   const { start } = useChange();
   const { space } = useTheme();
-  const existing = id === 'new' ? undefined : lookup(data.services, id, 'service');
+  // The settings as the screen opened: the form starts from them, and a save writes what differs.
+  const [base] = useState(() => data.clinic);
+  const existing = id === 'new' ? undefined : lookup(base.services, id, 'service');
 
   const [roomId, setRoomId] = useState<string | null>(existing?.roomId ?? room ?? null);
   const [name, setName] = useState(existing?.name ?? '');
@@ -49,9 +52,7 @@ const ServiceEdit = () => {
   const [sheet, setSheet] = useState<'duration' | 'hide' | null>(null);
   // A new procedure gets its id once: its add-ons point to it.
   const [serviceId] = useState(() => existing?.id ?? data.newId());
-  const [addons, setAddons] = useState<AddonDraft[]>(() => addonDraftsOf(data.clinic.serviceAddons, serviceId));
-  // The add-ons on the screen when it opened: only these can she have taken away.
-  const [shownAddonIds] = useState(() => new Set(addons.map(({ id: addonId }) => addonId)));
+  const [addons, setAddons] = useState<AddonDraft[]>(() => addonDraftsOf(base.serviceAddons, serviceId));
   const [addedId, setAddedId] = useState<string | null>(null);
 
   const hours = Math.floor(minutes / MINUTES_PER_HOUR);
@@ -73,21 +74,22 @@ const ServiceEdit = () => {
     };
   };
   /** The procedure as typed, with its add-ons. */
-  const asTyped = (): ClinicState =>
-    withAddons(withService(data.clinic, edited()), serviceId, addonsOfDrafts(addons, serviceId), shownAddonIds);
+  const asTyped = (): ClinicChange =>
+    changesFrom(base, withAddons(withService(base, edited()), serviceId, addonsOfDrafts(addons, serviceId)));
   /** The change for the booked visits too: each of them takes the new length. */
-  const forBooked = (): ClinicState =>
-    withAddons(
-      withLengthForBooked(data.clinic, edited(), new Set(coming.map(({ id: visitId }) => visitId))),
-      serviceId,
-      addonsOfDrafts(addons, serviceId),
-      shownAddonIds,
-    );
-  const overlapping = sheet === 'duration' ? conflictsOf(data.clinic, forBooked(), data.now) : [];
+  const forBooked = (): ClinicChange => {
+    const typed = asTyped();
+    const visitIds = new Set(coming.map(({ id: visitId }) => visitId));
+    return (current) => {
+      const next = typed(current);
+      return withLengthForBooked(next, lookup(next.services, serviceId, 'service'), visitIds);
+    };
+  };
+  const overlapping = sheet === 'duration' ? conflictsOf(data.clinic, forBooked()(data.clinic), data.now) : [];
 
   /** Leaves the screen only once the change is saved; otherwise «Не вдалося зберегти на телефоні» shows over it. */
-  const saveAndClose = async (next: ClinicState) => {
-    if (await data.replaceClinic(next)) router.back();
+  const saveAndClose = async (change: ClinicChange) => {
+    if (await data.changeClinic(change)) router.back();
   };
   const save = async () => {
     if (existing && existing.durationMin !== minutes && coming.length > 0) {
@@ -98,24 +100,24 @@ const ServiceEdit = () => {
   };
   const saveForBooked = async () => {
     setSheet(null);
-    const after = forBooked();
+    const apply = forBooked();
     if (overlapping.length === 0) {
-      const before = data.clinic;
-      if (!(await data.replaceClinic(after))) return;
-      data.offerUndo({ text: 'Тривалість змінено', detail: null, undo: () => data.replaceClinic(before) });
+      const undo = await data.changeClinic(apply);
+      if (!undo) return;
+      data.offerUndo({ text: 'Тривалість змінено', detail: null, undo });
       router.back();
       return;
     }
     start(
       {
-        before: data.clinic,
-        after,
+        apply,
         conflicts: overlapping,
         returnTo: '/clinic/services',
         subtitle: `${countAppointments(overlapping.length)} ${pluralUk(overlapping.length, ['накладається', 'накладаються', 'накладаються'])}`,
         saveLabel: 'Перенести й зберегти',
         done: 'тривалість змінено',
       },
+      data.clinic,
       data.now,
     );
     router.push('/clinic/conflicts');
@@ -124,7 +126,10 @@ const ServiceEdit = () => {
   const setHidden = async (hidden: boolean) => {
     if (!existing) throw new Error('Only a saved procedure can be hidden');
     setSheet(null);
-    await saveAndClose(withService(data.clinic, { ...existing, hidden }));
+    await saveAndClose((current) => ({
+      ...current,
+      services: current.services.map((item) => (item.id === existing.id ? { ...item, hidden } : item)),
+    }));
   };
   const people = new Set(coming.map(({ patientId }) => patientId)).size;
 

@@ -55,10 +55,8 @@ describe('add-ons of a procedure', () => {
     ),
   };
 
-  const shown = new Set(['used', 'unused']);
-
   it('hides a removed add-on a visit has, drops one no visit has, and leaves other procedures alone', () => {
-    const saved = withAddons(withPicked, gastro.id, [addon('new')], shown);
+    const saved = withAddons(withPicked, gastro.id, [addon('new')]);
     expect(saved.serviceAddons).toEqual([
       addon('used', { hidden: true }),
       addon('other', { serviceId: demoId('svc-colono') }),
@@ -67,7 +65,7 @@ describe('add-ons of a procedure', () => {
   });
 
   it('keeps an edited add-on in its place', () => {
-    const saved = withAddons(withPicked, gastro.id, [addon('used', { name: 'Біопсія' }), addon('unused')], shown);
+    const saved = withAddons(withPicked, gastro.id, [addon('used', { name: 'Біопсія' }), addon('unused')]);
     expect(saved.serviceAddons.map(({ id, name }) => [id, name])).toEqual([
       ['used', 'Біопсія'],
       ['unused', 'Доповнення unused'],
@@ -75,10 +73,10 @@ describe('add-ons of a procedure', () => {
     ]);
   });
 
-  it('keeps an add-on a sync brought in while the screen was open', () => {
-    const synced = { ...withPicked, serviceAddons: [...withPicked.serviceAddons, addon('synced')] };
-    const saved = withAddons(synced, gastro.id, [addon('used'), addon('unused')], shown);
-    expect(saved.serviceAddons.map(({ id }) => id)).toContain('synced');
+  it('keeps a hidden add-on, which the screen does not show', () => {
+    const hidden = addon('old', { hidden: true });
+    const saved = withAddons({ ...withPicked, serviceAddons: [hidden] }, gastro.id, []);
+    expect(saved.serviceAddons).toEqual([hidden]);
   });
 
   it('gives booked visits the new length with their own add-on minutes on top', () => {

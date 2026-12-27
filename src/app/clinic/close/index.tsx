@@ -2,6 +2,7 @@ import { Lock } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
+import { changesFrom } from '@/data/clinicChange';
 import { lookup } from '@/data/lookup';
 import { useData } from '@/data/store';
 import type { Appointment } from '@/data/types';
@@ -86,39 +87,39 @@ const CloseTime = () => {
 
   const close = async () => {
     setConfirm(false);
-    const after = withClosure(data.newId());
+    const apply = changesFrom(data.clinic, withClosure(data.newId()));
     if (under.length > 0) {
       start(
         {
-          before: data.clinic,
-          after,
+          apply,
           conflicts: under,
           returnTo: '/settings',
           subtitle: `${countAppointments(under.length)} ${pluralUk(under.length, ['потрапляє', 'потрапляють', 'потрапляють'])} під закриття`,
           saveLabel: moveLabel(under.length),
           done: `${who} закрито`,
         },
+        data.clinic,
         data.now,
       );
       router.push('/clinic/conflicts');
       return;
     }
-    const before = data.clinic;
-    if (!(await data.replaceClinic(after))) return;
-    data.offerUndo({ text: `${capitalize(who)} закрито`, detail: when, undo: () => data.replaceClinic(before) });
+    const undo = await data.changeClinic(apply);
+    if (!undo) return;
+    data.offerUndo({ text: `${capitalize(who)} закрито`, detail: when, undo });
     router.dismissTo('/settings');
   };
   const reopen = async (closureId: string) => {
     const before = data.clinic;
     const closure = before.closures.find(({ id }) => id === closureId);
     if (!closure) throw new Error(`No closure ${closureId}`);
-    if (!(await data.replaceClinic({ ...before, closures: before.closures.filter(({ id }) => id !== closureId) }))) {
-      return;
-    }
+    const without = { ...before, closures: before.closures.filter(({ id }) => id !== closureId) };
+    const undo = await data.changeClinic(changesFrom(before, without));
+    if (!undo) return;
     data.offerUndo({
       text: `${capitalize(roomsText(closure.roomId === null ? null : lookup(data.rooms, closure.roomId, 'room')))} відкрито`,
       detail: closureWhen(closure),
-      undo: () => data.replaceClinic(before),
+      undo,
     });
   };
   const closures = comingClosures(data.closures, today);

@@ -30,9 +30,10 @@ const ConflictTime = () => {
     return <Redirect href="/settings" />;
   }
 
+  const after = change.apply(data.clinic);
   const patient = lookup(data.patients, appointment.patientId, 'patient');
-  const room = lookup(change.after.rooms, appointment.roomId, 'room');
-  const times = choiceTimes(change.after, resolutions, appointment, day, data.now);
+  const room = lookup(after.rooms, appointment.roomId, 'room');
+  const times = choiceTimes(after, resolutions, appointment, day, data.now);
 
   return (
     <View style={{ flex: 1 }}>
@@ -41,13 +42,13 @@ const ConflictTime = () => {
         <WeekStrip
           day={day}
           today={today}
-          isClosed={(item) => !hoursOf(change.after, appointment.roomId, item)}
+          isClosed={(item) => !hoursOf(after, appointment.roomId, item)}
           pastDisabled
           onSelect={browse}
           onOpenCalendar={() => router.push({ pathname: '/clinic/conflict-calendar', params: { id } })}
         />
         {times.length === 0 ? (
-          <NoFreeTimeCard day={day} roomName={room.name} closed={!hoursOf(change.after, appointment.roomId, day)} />
+          <NoFreeTimeCard day={day} roomName={room.name} closed={!hoursOf(after, appointment.roomId, day)} />
         ) : (
           <FreeTimes
             day={day}

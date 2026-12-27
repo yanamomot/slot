@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
+import type { ClinicChange } from '@/data/clinicChange';
 import type { Appointment, ClinicState } from '@/data/types';
 import type { DayKey } from '@/format/date';
 import { countAppointments } from '@/format/plural';
@@ -10,8 +11,8 @@ import { proposeResolutions, type Resolution } from './conflicts';
 // screen that moves those visits (9.5, 10.6, 11.4), like the state of a two-page form.
 
 export type PendingChange = {
-  before: ClinicState;
-  after: ClinicState;
+  /** The settings change, without the moves of the visits. */
+  apply: ClinicChange;
   conflicts: readonly Appointment[];
   /** Under the title: "2 записи накладаються". */
   subtitle: string;
@@ -26,8 +27,8 @@ export type PendingChange = {
 type ChangeValue = {
   change: PendingChange | null;
   resolutions: readonly Resolution[];
-  /** Holds a change and gives every conflict the nearest free time. */
-  start: (change: PendingChange, now: string) => void;
+  /** Holds a change and gives every conflict the nearest free time in `clinic` as changed. */
+  start: (change: PendingChange, clinic: ClinicState, now: string) => void;
   /** Another time or a cancel for one conflict ("Інший час", "Скасувати запис"). */
   resolve: (resolution: Resolution) => void;
   /** The day "Інший час" shows; its calendar changes it. */
@@ -43,7 +44,8 @@ export const ChangeProvider = ({ children }: { children: ReactNode }) => {
   const value: ChangeValue = {
     change: held?.change ?? null,
     resolutions: held?.resolutions ?? [],
-    start: (change, now) => setHeld({ change, resolutions: proposeResolutions(change.after, change.conflicts, now) }),
+    start: (change, clinic, now) =>
+      setHeld({ change, resolutions: proposeResolutions(change.apply(clinic), change.conflicts, now) }),
     resolve: (resolution) =>
       setHeld((current) => {
         if (!current) throw new Error('No change to resolve');

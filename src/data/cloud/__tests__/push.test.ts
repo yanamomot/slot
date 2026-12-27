@@ -162,9 +162,24 @@ describe('pushOutbox', () => {
       ...demoData,
       appointments: demoData.appointments.map((item) => (item.id === first.id ? { ...item, attended: true } : item)),
     });
-    expect(await queued()).toEqual([{ table_name: 'appointments', row_id: first.id, seq: 2, rejected: null }]);
-    expect(await pushOutbox(db, cloud.send)).toEqual({ kind: 'done', sent: 1, rejected: 0 });
+    expect(await queued()).toEqual([
+      { table_name: 'appointments', row_id: first.id, seq: 2, rejected: null },
+      { table_name: 'patients', row_id: first.patientId, seq: 1, rejected: null },
+    ]);
+    // The visit and its patient.
+    expect(await pushOutbox(db, cloud.send)).toEqual({ kind: 'done', sent: 2, rejected: 0 });
     expect(await queued()).toEqual([]);
+  });
+
+  it('sends the patient of a visit first, so a patient the cloud purged is there again', async () => {
+    await pushOutbox(db, cloud.send);
+    cloud.stored.delete(first.patientId);
+    const visit = { ...first, id: '00000000-0000-4000-8000-00000000000a', attended: null };
+    await saveChanges(db, demoData, { ...demoData, appointments: [...demoData.appointments, visit] });
+    cloud.calls.length = 0;
+    await pushOutbox(db, cloud.send);
+    expect(cloud.calls.map(({ table }) => table)).toEqual(['patients', 'appointments']);
+    expect(cloud.stored.has(first.patientId)).toBe(true);
   });
 
   it.each(['offline', 'signedOut', 'cloudDown'] as const)('keeps the whole queue when %s', async (kind) => {
