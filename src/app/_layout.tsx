@@ -17,6 +17,7 @@ import { dismissFailedDial, useFailedDial } from '@/features/calls/dial';
 import { reportError } from '@/features/crashes/reportProblem';
 import { startCrashReporting } from '@/features/crashes/crashReporting';
 import { DataProvider, useData } from '@/data/store';
+import { UndoProvider, useUndo } from '@/data/undo';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { formatPhone } from '@/format/phone';
 import { RestoreScreen } from '@/features/sync/RestoreScreen';
@@ -55,9 +56,11 @@ const LocalData = ({ children }: { children: ReactNode }) => {
   if (local.status === 'failed') throw local.error;
   if (local.status === 'loading') return null;
   return (
-    <DataProvider db={local.db} initial={local.data} restored={local.restored}>
-      {children}
-    </DataProvider>
+    <UndoProvider>
+      <DataProvider db={local.db} initial={local.data} restored={local.restored}>
+        {children}
+      </DataProvider>
+    </UndoProvider>
   );
 };
 
@@ -145,7 +148,7 @@ const GuardedStack = () => {
 
 /** The "Відмінити" toast (5.5) over whatever screen is open, so a change made anywhere can be taken back. */
 const UndoToastHost = () => {
-  const { undoOffer, dismissUndo } = useData();
+  const { undoOffer, dismissUndo } = useUndo();
   const { app } = useAppOpen();
   const { font, size, space } = useTheme();
   const { fontScale } = useWindowDimensions();

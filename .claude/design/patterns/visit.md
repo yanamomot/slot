@@ -2,7 +2,8 @@
 
 The screens under `src/app/visit/[id]/` (5.1–5.5, 6.1–6.3). The move draft
 lives in `MoveDraftProvider` (`src/features/move/draft.tsx`); data changes in
-`src/data/store.tsx` (`move`, `cancel`, `restore`, `updatePatient`).
+`src/data/store.tsx` (`move`, `cancel`, `restore`, `updatePatient`), built in
+`src/data/changes.ts`.
 
 ## Order on the card (5.1)
 

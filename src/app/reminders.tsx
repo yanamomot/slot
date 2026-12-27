@@ -3,6 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useData } from '@/data/store';
+import { useUndo } from '@/data/undo';
 import { markReminder } from '@/features/reminders/markReminder';
 import { ReminderCard } from '@/features/reminders/ReminderCard';
 import { buildRemindersView } from '@/features/reminders/remindersView';
@@ -20,6 +21,7 @@ import { Text } from '@/ui/Text';
 const RemindersScreen = () => {
   const router = useGuardedRouter();
   const data = useData();
+  const { offerUndo } = useUndo();
   const { space } = useTheme();
   const toastSpace = useToastSpace();
   const insets = useSafeAreaInsets();
@@ -59,7 +61,7 @@ const RemindersScreen = () => {
           <ReminderCard
             key={row.appointment.id}
             row={row}
-            onSetReminder={(item, reminder) => markReminder(data, item, reminder)}
+            onSetReminder={(item, reminder) => markReminder({ ...data, offerUndo }, item, reminder)}
           />
         ))}
       </ScrollView>

@@ -48,7 +48,7 @@
 - Icons: `lucide-react-native` components (`design/ui/icon.md`), drawn by
   `react-native-svg` (native: a new native package needs a rebuild).
 - Screens read data through `useData()` (`src/data/store.tsx`, shapes in
-  `src/data/types.ts`). `src/data/demo.ts` is the demo day, for the dev
+  `src/data/types.ts`, the changes as plain functions in `src/data/changes.ts`). `src/data/demo.ts` is the demo day, for the dev
   routes, demo calls and tests.
 
 ## New shared block, step by step

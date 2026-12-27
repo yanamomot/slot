@@ -1,4 +1,5 @@
 import { useData } from '@/data/store';
+import { useUndo } from '@/data/undo';
 import type { Slot } from '@/features/booking/slots';
 import { visitRow } from '@/features/day/dayView';
 import { dayKeyOf, formatShortDate, isoAt } from '@/format/date';
@@ -14,6 +15,7 @@ import { useLeaveVisit } from './useLeaveVisit';
 export const useMoveVisit = (id: string) => {
   const leaveVisit = useLeaveVisit();
   const data = useData();
+  const { offerUndo } = useUndo();
   const { draft, from } = useMoveDraft();
   // A second tap on "Перенести" before the day opens must not move the visit twice (specification).
   const once = useSingleFlight();
@@ -30,7 +32,7 @@ export const useMoveVisit = (id: string) => {
         });
         // Not saved: the screen stays, and "Перенести" can be tapped again.
         if (!previous) return false;
-        data.offerUndo({
+        offerUndo({
           text: `${surnameOf(patient.name)} перенесено на`,
           detail: `${formatShortDate(slot.day)}, ${slot.time}`,
           undo: () => data.restore(previous),

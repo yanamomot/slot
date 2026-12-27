@@ -1,13 +1,29 @@
 import { randomUUID } from 'expo-crypto';
 import type { LocalDb } from './db/local';
-import { createContext, useContext, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
-import { AppState } from 'react-native';
+import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 
-import { reportError } from '@/features/crashes/reportProblem';
 import { dayKeyOf } from '@/format/date';
 
+import {
+  addonsChanged,
+  attendedSet,
+  booked,
+  cancelled,
+  clinicChanged,
+  moved,
+  newBooking,
+  patientUpdated,
+  reminderSet,
+  unbooked,
+  visitIn,
+  visitRestored,
+  type Booking,
+  type BookingItem,
+  type BookingPatient,
+  type MoveTo,
+} from './changes';
 import { changesFrom, revertOf, type ClinicChange, type ClinicRevert } from './clinicChange';
-import { commitChange, type Change } from './commit';
+import { commitChange, saveUntilTaken, type Change, type Saved } from './commit';
 import { countInCloud, readFromCloud, sendToCloud } from './cloud/client';
 import type { PullResult } from './cloud/pull';
 import { restoreFromCloud, type RestoreProgress } from './cloud/restore';
@@ -18,14 +34,16 @@ import {
   loadAll,
   queueEverything,
   queueWrite,
+  refusedChanges,
   saveChanges,
   wipeAll,
+  type RefusedChange,
   type StoredData,
 } from './db/repository';
-import { applyRetention, cleanupDue, lastCleanup, newestStamp } from './db/retention';
+import { newestStamp } from './db/retention';
+import { useRetention } from './db/useRetention';
 import { useClock } from './clock';
 import { demoDataOn } from './demo';
-import { totalsOf } from './addons';
 import { createSerial } from './serial';
 import type { QueuedCount } from './queue';
 import type {
@@ -41,7 +59,7 @@ import type {
   ServiceAddon,
   WorkingHours,
 } from './types';
-import { canChange, movedVisit, withAddonPicks, withReplaced } from './visit';
+import { useUndo } from './undo';
 
 const CLOUD = { send: sendToCloud, read: readFromCloud, count: countInCloud };
 
@@ -50,31 +68,10 @@ const CLOUD = { send: sendToCloud, read: readFromCloud, count: countInCloud };
 const afterSyncs = createSerial();
 
 // The data the screens read and change. It is loaded from the local database once and kept in memory;
-// every change goes to the database first and reaches memory only once it is saved (docs: stack).
+// every change goes to the database first and reaches memory only once it is saved (docs: stack). The
+// changes themselves are in `changes.ts`, the "Відмінити" offer in `undo.tsx`.
 
-/** Who a booking is for: someone already in the records, or a new person. */
-export type BookingPatient = { id: string } | { name: string; phoneE164: string };
-
-/** One procedure of a booking: its time and the add-ons ticked for it, kept on the visit as they are now. */
-export type BookingItem = { serviceId: string; startsAt: string; addons: readonly AddonPick[] };
-
-/** What "Записано!" shows and "Щось не так? Виправити" takes back. */
-export type Booking = { patientId: string; appointmentIds: readonly string[]; newPatient: boolean };
-
-/** A new procedure and time for a visit (row 5). */
-/** Where a visit goes: its procedure, time and the add-ons it keeps (none when the procedure changes). */
-export type MoveTo = { serviceId: string; startsAt: string; addons: readonly AddonPick[] };
-
-/** The toast after a move or a cancel (5.5, 6.2): its text and how to take the change back. */
-export type UndoOffer = {
-  /** Changes with every offer, so the toast restarts its time. */
-  key: number;
-  /** "Бондар перенесено на", "Запис Бондар скасовано". */
-  text: string;
-  /** A second, bold line: the new day and time of a move. */
-  detail: string | null;
-  undo: () => void;
-};
+export type { Booking, BookingItem, BookingPatient, MoveTo, QueuedCount, RefusedChange };
 
 type DataContextValue = {
   /** The current moment (`useClock`): the phone's clock, or the pinned demo moment in a dev build. */
@@ -89,8 +86,9 @@ type DataContextValue = {
   appointments: readonly Appointment[];
   // Every change below resolves once the database took it: to its result, or to null / false when it
   // was not saved and she closed «Не вдалося зберегти на телефоні» (nothing changed). A screen goes on only after a save.
-  /** Saves the visits of one patient (step 3) and marks them "щойно додано" on the day. */
-  book: (patient: BookingPatient, items: readonly BookingItem[]) => Promise<Booking | null>;
+  /** Saves the visits of one patient (step 3) and marks them "щойно додано" on the day. `replacing`: the
+   * booking this one corrects ("Щось не так? Виправити"), taken off in the same write. */
+  book: (patient: BookingPatient, items: readonly BookingItem[], replacing?: Booking | null) => Promise<Booking | null>;
   /** Takes a booking back before it is corrected ("Щось не так? Виправити"). */
   unbook: (booking: Booking) => Promise<boolean>;
   /** Visits of the last booking, marked "✓ щойно додано" on the day (2.7). */
@@ -123,10 +121,6 @@ type DataContextValue = {
   saveFailed: boolean;
   retrySave: () => void;
   dismissSaveFailed: () => void;
-  /** The change "Відмінити" can take back, until the next change or until the toast ends. */
-  undoOffer: UndoOffer | null;
-  offerUndo: (offer: Omit<UndoOffer, 'key'>) => void;
-  dismissUndo: () => void;
   /** Dev only: puts the demo data back with its demo day on the clock's day (the pinned 15 December in
    * the Maestro flows, today on a real clock), so every flow starts from the same day. `empty`: no rooms,
    * procedures or visits at all, the first start (13.1). */
@@ -150,12 +144,6 @@ type DataContextValue = {
   wipeLocal: () => Promise<void>;
 };
 
-export type { QueuedCount };
-
-/** A change the cloud refused, as the report to Yana names it: no names or numbers of patients, only
- * where it is and the database's error code (docs: code, the error log). */
-export type RefusedChange = { table: string; rowId: string; code: string };
-
 const DataContext = createContext<DataContextValue | null>(null);
 
 type DataProviderProps = { db: LocalDb; initial: StoredData; restored: boolean; children: ReactNode };
@@ -164,6 +152,7 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
   // What the screens show: always what the database holds, because a change reaches it only after
   // the database took it (`commit`).
   const { now } = useClock();
+  const { dismissUndo } = useUndo();
   const [data, setData] = useState<StoredData>(initial);
   const current = useRef(initial);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -176,9 +165,6 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
   if (bug) throw bug;
   const [justAdded, setJustAdded] = useState<ReadonlySet<string>>(new Set());
   const newId = () => randomUUID();
-  const [undoOffer, setUndoOffer] = useState<UndoOffer | null>(null);
-  // Counts every offer, so a new toast always remounts and its 10 s start again.
-  const undoCount = useRef(0);
 
   /** Waits for her answer to «Не вдалося зберегти на телефоні», outside the write queue, so the sync and
    * the other writes go on while the sheet is open. */
@@ -194,27 +180,28 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     for (const resolve of waiting) resolve(again);
   };
 
-  /** Saves one change, after the changes before it. Resolves to the new data, or null when it was not
-   * saved and she closed «Не вдалося зберегти на телефоні» (nothing else changes). Never rejects. */
-  const commit = async (change: Change): Promise<StoredData | null> => {
-    setUndoOffer(null);
-    try {
-      for (;;) {
-        const next = await queueWrite(() =>
-          commitChange(current.current, change, (before, after) => saveChanges(db, before, after)),
-        );
-        if (next !== null) {
-          current.current = next;
-          setData(next);
-          setSavedCount((count) => count + 1);
-          return next;
-        }
-        if (!(await askAgain())) return null;
+  /** Saves one change, after the changes before it. Resolves to the data before and after it, or null
+   * when it was not saved and she closed «Не вдалося зберегти на телефоні» (nothing else changes).
+   * Never rejects. */
+  const commit = (change: Change): Promise<Saved | null> => {
+    dismissUndo();
+    const attempt = async (): Promise<Saved | null> => {
+      const saved = await queueWrite(async () => {
+        const before = current.current;
+        const after = await commitChange(before, change, (from, to) => saveChanges(db, from, to));
+        return after === null ? null : { before, after };
+      });
+      if (saved !== null) {
+        current.current = saved.after;
+        setData(saved.after);
+        setSavedCount((count) => count + 1);
       }
-    } catch (error: unknown) {
+      return saved;
+    };
+    return saveUntilTaken(attempt, askAgain).catch((error: unknown) => {
       setBug(error instanceof Error ? error : new Error('A change of the data failed', { cause: error }));
       return null;
-    }
+    });
   };
 
   /** Reads everything again after the cloud's changes were written, so the screens show them. */
@@ -225,113 +212,17 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
       setData(next);
     });
 
-  // The sliding window on the phone (docs: data rules): on start and on a return to the app, at most once
-  // a day. A failed cleanup changes nothing and is tried at the next chance; the day goes on without it.
-  const cleanUpIfDue = useEffectEvent(async () => {
-    if (!cleanupDue(await lastCleanup(db), Date.now())) return;
-    const deleted = await applyRetention(db, new Date());
-    if (deleted !== null && deleted > 0) await reload();
-  });
-  useEffect(() => {
-    const run = () => {
-      cleanUpIfDue().catch((error: unknown) => {
-        reportError('Could not clean up the records older than the retention window', error);
-      });
-    };
-    run();
-    const subscription = AppState.addEventListener('change', (next) => {
-      if (next === 'active') run();
-    });
-    return () => subscription.remove();
-  }, []);
-
-  const changeAppointment =
-    (appointmentId: string, edit: (appointment: Appointment) => Appointment): Change =>
-    (state) => {
-      const found = state.appointments.find(({ id }) => id === appointmentId);
-      if (!found) throw new Error(`No appointment ${appointmentId}`);
-      return { ...state, appointments: withReplaced(state.appointments, edit(found)) };
-    };
-
-  /** A visit that may be moved or cancelled; the screens only offer those, so anything else is a bug. */
-  const changeable = (state: StoredData, appointmentId: string): Appointment => {
-    const found = state.appointments.find(({ id }) => id === appointmentId);
-    if (!found) throw new Error(`No appointment ${appointmentId}`);
-    if (!canChange(found, now)) throw new Error(`Appointment ${appointmentId} can no longer be changed`);
-    return found;
-  };
-
-  const serviceOf = (state: StoredData, serviceId: string): Service => {
-    const found = state.services.find(({ id }) => id === serviceId);
-    if (!found) throw new Error(`No service ${serviceId}`);
-    return found;
-  };
-
-  const book = async (patient: BookingPatient, items: readonly BookingItem[]): Promise<Booking | null> => {
-    const newPatient = !('id' in patient);
-    const patientId = 'id' in patient ? patient.id : newId();
-    const appointmentIds = items.map(() => newId());
-    const saved = await commit((state) => {
-      const created = items.map(({ serviceId, startsAt, addons }, index): Appointment => {
-        const service = serviceOf(state, serviceId);
-        return {
-          id: appointmentIds[index] ?? newId(),
-          patientId,
-          serviceId,
-          roomId: service.roomId,
-          startsAt,
-          ...totalsOf(service, addons),
-          addons,
-          status: 'active',
-          attended: null,
-          reminder: null,
-          reminderAt: null,
-        };
-      });
-      return {
-        ...state,
-        patients: 'id' in patient ? state.patients : [...state.patients, { id: patientId, ...patient }],
-        appointments: [...state.appointments, ...created],
-      };
-    });
-    if (!saved) return null;
-    setJustAdded(new Set(appointmentIds));
-    return { patientId, appointmentIds, newPatient };
-  };
-
-  const unbook = async ({ patientId, appointmentIds, newPatient }: Booking): Promise<boolean> => {
-    const ids = new Set(appointmentIds);
-    const saved = await commit((state) => ({
-      ...state,
-      appointments: state.appointments.filter(({ id }) => !ids.has(id)),
-      patients: newPatient ? state.patients.filter(({ id }) => id !== patientId) : state.patients,
-    }));
-    if (saved) setJustAdded(new Set());
-    return saved !== null;
-  };
+  useRetention(db, reload);
 
   /** Runs a change of one visit that "Відмінити" can take back, and gives the visit as it was. */
-  const changeVisit = async (
-    appointmentId: string,
-    edit: (state: StoredData, previous: Appointment) => Appointment,
-  ): Promise<Appointment | null> => {
-    let previous: Appointment | null = null;
-    const saved = await commit((state) => {
-      const found = changeable(state, appointmentId);
-      previous = found;
-      return { ...state, appointments: withReplaced(state.appointments, edit(state, found)) };
-    });
-    return saved ? previous : null;
+  const changeVisit = async (appointmentId: string, change: Change): Promise<Appointment | null> => {
+    const saved = await commit(change);
+    return saved && visitIn(saved.before, appointmentId);
   };
 
   const changeClinic = async (change: ClinicChange): Promise<ClinicRevert | null> => {
-    let before: StoredData | null = null;
-    const saved = await commit((state) => {
-      before = state;
-      return { ...change(state), patients: state.patients };
-    });
-    if (!saved || !before) return null;
-    return revertOf(before, saved);
+    const saved = await commit(clinicChanged(change));
+    return saved && revertOf(saved.before, saved.after);
   };
 
   const value: DataContextValue = {
@@ -346,62 +237,33 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
       closures: data.closures,
       appointments: data.appointments,
     },
-    book,
-    unbook,
-    justAdded,
-    setAttended: async (appointmentId, attended) =>
-      (await commit(changeAppointment(appointmentId, (item) => ({ ...item, attended })))) !== null,
-    setReminder: async (appointmentId, reminder) =>
-      (await commit(
-        changeAppointment(appointmentId, (item) => ({
-          ...item,
-          reminder,
-          reminderAt: reminder === null ? null : now,
-        })),
-      )) !== null,
-    move: (appointmentId, { serviceId, startsAt, addons }) =>
-      changeVisit(appointmentId, (state, previous) =>
-        movedVisit(previous, serviceOf(state, serviceId), startsAt, addons),
-      ),
-    changeAddons: async (appointmentId, addons) => {
-      let previous: Appointment | null = null;
-      const saved = await commit(
-        changeAppointment(appointmentId, (found) => {
-          if (found.status !== 'active') throw new Error(`Appointment ${appointmentId} is cancelled`);
-          previous = found;
-          return withAddonPicks(found, addons);
-        }),
-      );
-      return saved ? previous : null;
+    book: async (patient, items, replacing = null) => {
+      const booking = newBooking(patient, items.length, newId, replacing);
+      if (!(await commit(booked(patient, items, booking, replacing)))) return null;
+      setJustAdded(new Set(booking.appointmentIds));
+      return booking;
     },
-    cancel: (appointmentId) => changeVisit(appointmentId, (_state, previous) => ({ ...previous, status: 'cancelled' })),
-    restore: async (previous) => (await commit(changeAppointment(previous.id, () => previous))) !== null,
+    unbook: async (booking) => {
+      const saved = await commit(unbooked(booking));
+      if (saved) setJustAdded(new Set());
+      return saved !== null;
+    },
+    justAdded,
+    setAttended: async (appointmentId, attended) => (await commit(attendedSet(appointmentId, attended))) !== null,
+    setReminder: async (appointmentId, reminder) => (await commit(reminderSet(appointmentId, reminder, now))) !== null,
+    move: (appointmentId, to) => changeVisit(appointmentId, moved(appointmentId, to, now)),
+    changeAddons: (appointmentId, addons) => changeVisit(appointmentId, addonsChanged(appointmentId, addons)),
+    cancel: (appointmentId) => changeVisit(appointmentId, cancelled(appointmentId, now)),
+    restore: async (previous) => (await commit(visitRestored(previous))) !== null,
     changeClinic,
     revertClinic: ({ base, next }) => {
       void changeClinic(changesFrom(base, next));
     },
     newId,
-    updatePatient: async (patient) =>
-      (await commit((state) => {
-        if (!state.patients.some(({ id }) => id === patient.id)) throw new Error(`No patient ${patient.id}`);
-        return { ...state, patients: state.patients.map((item) => (item.id === patient.id ? patient : item)) };
-      })) !== null,
+    updatePatient: async (patient) => (await commit(patientUpdated(patient))) !== null,
     saveFailed,
     retrySave: () => answerFailure(true),
     dismissSaveFailed: () => answerFailure(false),
-    undoOffer,
-    offerUndo: (offer) => {
-      undoCount.current += 1;
-      setUndoOffer({
-        ...offer,
-        key: undoCount.current,
-        undo: () => {
-          setUndoOffer(null);
-          offer.undo();
-        },
-      });
-    },
-    dismissUndo: () => setUndoOffer(null),
     resetDemo: async (empty = false) => {
       if (!__DEV__) throw new Error('The demo data is put back only in a dev build');
       const saved = await commit(() => (empty ? EMPTY_DATA : demoDataOn(dayKeyOf(now))));
@@ -430,19 +292,7 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     savedCount,
     countQueued: () => queueWrite(() => countQueued(db)),
     newestServerStamp: () => queueWrite(() => newestStamp(db)),
-    refusedChanges: () =>
-      queueWrite(async () => {
-        const rows = await db.getAllAsync<{ table_name: string; row_id: string; rejected: string }>(
-          'SELECT table_name, row_id, rejected FROM outbox WHERE rejected IS NOT NULL ORDER BY rowid',
-          [],
-        );
-        // The message may quote the row; only the code before it goes into the report.
-        return rows.map(({ table_name: table, row_id: rowId, rejected }) => ({
-          table,
-          rowId,
-          code: rejected.split(':')[0] ?? '',
-        }));
-      }),
+    refusedChanges: () => queueWrite(() => refusedChanges(db)),
     wipeLocal: () =>
       afterSyncs(() =>
         queueWrite(async () => {

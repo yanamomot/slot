@@ -118,11 +118,7 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
     if (!needsFullReload(lastSyncedAt, Date.now())) return syncWithCloud();
     // In the background, the old records on screen; 13.4 only when the writing holds the phone long.
     const progress = delayedProgress(FULL_RELOAD_SCREEN_AFTER_MS, setReload);
-    try {
-      return await syncWithCloud({ full: true, onApplied: progress.update });
-    } finally {
-      progress.done();
-    }
+    return syncWithCloud({ full: true, onApplied: progress.update }).finally(progress.done);
   });
   const refreshQueued = useEffectEvent(() => {
     countQueued().then(setQueued, (error: unknown) => reportError('Could not count the queue', error));
