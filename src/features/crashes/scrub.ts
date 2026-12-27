@@ -9,24 +9,27 @@ const HIDDEN_PHONE = '***';
 // labels on screen, console lines and requests can carry a patient's name or number, so they stay out.
 const KEPT_CATEGORIES: ReadonlySet<string> = new Set(['navigation', 'app.lifecycle', 'device.event']);
 
-export const hidePhones = (text: string): string => text.replace(PHONE, HIDDEN_PHONE);
+// A signed link to a release file carries its own pass, and an error of the download can quote it.
+const LINK_TOKEN = /(token=)[^&\s"']+/g;
 
-const hidePhonesIn = (text: string | undefined): string | undefined =>
-  text === undefined ? undefined : hidePhones(text);
+export const hidePrivate = (text: string): string => text.replace(PHONE, HIDDEN_PHONE).replace(LINK_TOKEN, '$1***');
 
-/** A breadcrumb fit for a report, its message without phones, or null to leave it out. */
+const hidePrivateIn = (text: string | undefined): string | undefined =>
+  text === undefined ? undefined : hidePrivate(text);
+
+/** A breadcrumb fit for a report, its message without phones or tokens, or null to leave it out. */
 export const keepBreadcrumb = (breadcrumb: Breadcrumb): Breadcrumb | null =>
   breadcrumb.category !== undefined && KEPT_CATEGORIES.has(breadcrumb.category)
-    ? { ...breadcrumb, message: hidePhonesIn(breadcrumb.message) }
+    ? { ...breadcrumb, message: hidePrivateIn(breadcrumb.message) }
     : null;
 
-/** The event as it may leave the phone: phones hidden in its message, exceptions and breadcrumbs. */
+/** The event as it may leave the phone: phones and link tokens hidden in its message, exceptions and breadcrumbs. */
 export const scrubEvent = (event: ErrorEvent): ErrorEvent => ({
   ...event,
-  message: hidePhonesIn(event.message),
+  message: hidePrivateIn(event.message),
   exception: event.exception && {
     ...event.exception,
-    values: event.exception.values?.map((value) => ({ ...value, value: hidePhonesIn(value.value) })),
+    values: event.exception.values?.map((value) => ({ ...value, value: hidePrivateIn(value.value) })),
   },
   breadcrumbs: event.breadcrumbs?.flatMap((breadcrumb) => keepBreadcrumb(breadcrumb) ?? []),
 });

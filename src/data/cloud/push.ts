@@ -1,9 +1,11 @@
 import { SYNC_BATCH_ROWS } from '@/config';
+import { reportProblem } from '@/features/crashes/reportProblem';
 
 import { parseAddonPicks } from '../addons';
 import type { AddonPick } from '../types';
 import type { LocalDb } from '../db/local';
 import { COLUMNS, queueWrite, TABLES, type Table } from '../db/repository';
+import { codeOf } from './failure';
 
 /** A row as the cloud takes it: the columns of the phone, booleans as booleans, a visit's add-ons as a
  * list for its jsonb column. */
@@ -124,7 +126,7 @@ export const pushOutbox = async (db: LocalDb, send: CloudWriter): Promise<PushRe
       return null;
     }
     if (answer.failure.kind !== 'rejected') return answer.failure.kind;
-    console.error(`The cloud refused ${table} ${item.rowId}; it stays queued`, answer.failure.message);
+    reportProblem('The cloud refused a row, it stays queued', `${table}, ${codeOf(answer.failure.message)}`);
     await markRejected(db, table, item, answer.failure.message);
     rejected += 1;
     return null;

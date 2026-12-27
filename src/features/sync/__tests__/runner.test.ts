@@ -63,7 +63,7 @@ describe('createSyncRunner', () => {
     expect(last()?.running).toBe(true);
     await jest.advanceTimersByTimeAsync(200);
     await script.answer(DONE);
-    expect(last()).toEqual({ running: false, problem: null, problemSince: null, lastSyncedAt: 200 });
+    expect(last()).toEqual({ running: false, problem: null, detail: null, problemSince: null, lastSyncedAt: 200 });
   });
 
   it('waits after a change, so a burst of changes syncs once', async () => {
@@ -118,6 +118,15 @@ describe('createSyncRunner', () => {
     expect(last()?.problem).toBe('failed');
     await jest.advanceTimersByTimeAsync(10 * (DELAYS[1] ?? 0));
     expect(script.sync).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps what an invalid pull said until a sync goes through', async () => {
+    runner.syncNow();
+    await script.answer({ kind: 'invalid', message: 'services read refused, 42703' });
+    expect(last()).toMatchObject({ problem: 'failed', detail: 'services read refused, 42703' });
+    runner.syncNow();
+    await script.answer(DONE);
+    expect(last()).toMatchObject({ problem: null, detail: null });
   });
 
   it('hands a sync that threw to onError', async () => {

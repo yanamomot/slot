@@ -15,3 +15,9 @@ export const failureOf = (status: number, message: string): CloudFailure => {
   if (isCloudDownStatus(status)) return { kind: 'cloudDown', message };
   return { kind: 'rejected', message };
 };
+
+// A Postgres SQLSTATE or a PostgREST code, the start of a failure's message.
+const ERROR_CODE = /^(?:[0-9A-Z]{5}|PGRST\d+)(?=:)/;
+
+/** The only part of a refusal that may leave the phone: the text after the code can quote a record. */
+export const codeOf = (message: string): string => ERROR_CODE.exec(message)?.[0] ?? 'no code';

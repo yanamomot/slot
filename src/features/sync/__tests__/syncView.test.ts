@@ -9,6 +9,7 @@ const NOW = Date.parse('2026-12-15T12:00:00+02:00');
 const status = (problem: SyncStatus['problem'], problemSince: number | null = null): SyncStatus => ({
   running: false,
   problem,
+  detail: null,
   problemSince,
   lastSyncedAt: null,
 });

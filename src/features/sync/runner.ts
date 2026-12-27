@@ -8,6 +8,8 @@ export type SyncProblem = 'offline' | 'signedOut' | 'failed' | 'cloudDown';
 export type SyncStatus = {
   running: boolean;
   problem: SyncProblem | null;
+  /** What the cloud refused or sent wrong, for the report; no value of any record. */
+  detail: string | null;
   /** When the problem began (ms), for the report after a day of not syncing (K2). */
   problemSince: number | null;
   /** When a sync last went through (ms). */
@@ -64,7 +66,7 @@ export const createSyncRunner = ({
   retryDelaysMs,
   now,
 }: RunnerOptions) => {
-  let status: SyncStatus = { running: false, problem: null, problemSince: null, lastSyncedAt };
+  let status: SyncStatus = { running: false, problem: null, detail: null, problemSince: null, lastSyncedAt };
   let again = false;
   let attempt = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -104,6 +106,7 @@ export const createSyncRunner = ({
     update({
       running: false,
       problem,
+      detail: outcome.kind === 'invalid' ? outcome.message : null,
       problemSince: problem === null ? null : (status.problemSince ?? now()),
       lastSyncedAt: outcome.kind === 'done' ? now() : status.lastSyncedAt,
     });
