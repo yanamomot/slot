@@ -14,5 +14,5 @@ tags: [settings]
 - tapOn: 'Перенести всі й закрити'
 - tapOn: 'Закрити день або час'
 - assertVisible: 'УЖЕ ЗАКРИТО'
-- tapOn: 'Відкрити'
+- tapOn: 'Відкрити.*'
 - assertNotVisible: 'УЖЕ ЗАКРИТО'
