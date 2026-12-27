@@ -31,6 +31,8 @@ export type ButtonProps = {
   size?: ButtonSize;
   icon?: LucideIcon;
   accessibilityLabel?: string;
+  /** One of a few options (the theme): TalkBack reads it as a radio button, checked or not. */
+  checked?: boolean;
   /** Not ready yet (a step with empty fields): muted text, and a tap does nothing. */
   disabled?: boolean;
   /** What a disabled button stands on: white on the grey page (a step's main button), grey on a white
@@ -84,6 +86,7 @@ export const Button = ({
   size = 'regular',
   icon: Icon,
   accessibilityLabel,
+  checked,
   disabled = false,
   disabledOn = 'bg',
   style,
@@ -94,9 +97,9 @@ export const Button = ({
 
   return (
     <Tappable
-      accessibilityRole="button"
+      accessibilityRole={checked === undefined ? 'button' : 'radio'}
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled }}
+      accessibilityState={{ checked, disabled }}
       disabled={disabled}
       onPress={onPress}
       style={[

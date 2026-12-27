@@ -20,7 +20,7 @@ a screen's scroll: **BottomBar**. UI kit: `/dev/ui-kit`, sections "Button",
 
 | Block | Path | API that matters | Role |
 | ----- | ---- | ---------------- | ---- |
-| Button | `src/ui/Button.tsx` | `variant`: `primary` · `picked` · `soft` · `secondary` · `outline` · `primaryOutline` · `muted` · `danger` (filled red) · `dangerOutline` · `dangerSoft` · `inverse` · `dashed`; `size`: `regular` 52 · `large` 60; `icon`; `style` for layout only | every text button |
+| Button | `src/ui/Button.tsx` | `variant`: `primary` · `picked` · `soft` · `secondary` · `outline` · `primaryOutline` · `muted` · `danger` (filled red) · `dangerOutline` · `dangerSoft` · `inverse` · `dashed`; `size`: `regular` 52 · `large` 60; `icon`; `checked` (one of a few options); `style` for layout only | every text button |
 | ButtonRow | `src/ui/ButtonRow.tsx` | children | two or more buttons in one row; a button whose label does not fit wraps to its own full-width line |
 | BottomBar | `src/ui/BottomBar.tsx` | children; `gap`: `sm` (default) · `md` (two `large` buttons, `done.tsx`, `manual.tsx`) | the bar under a screen's `ScrollView`, outside it, clear of the system bar |
 | IconButton | `src/ui/IconButton.tsx` | `variant`: `soft` (round call, drawn 44) · `plain` (header back) · `muted` (month arrows); `accessibilityLabel` required | a button with no text |
@@ -37,7 +37,7 @@ a screen's scroll: **BottomBar**. UI kit: `/dev/ui-kit`, sections "Button",
 | add an item at the end of a list | `dashed`: "Новий кабінет" (9.1, 9.2) |
 | destructive | `dangerSoft` on the screen ("Скасувати запис", "Приховати послугу", "Вийти з акаунта"); it opens a `BottomSheet` whose confirm is `danger` `large` |
 | a negative answer that is not the main one | `dangerOutline`: "Не прийшов" in "Пацієнт прийшов?" (7.7) |
-| one of a few options (theme) | `picked` with `Check`, `outline` otherwise; `accessibilityLabel` says "вибрано" (12.1) |
+| one of a few options (theme) | `picked` with `Check`, `outline` otherwise; `checked` makes it a radio button for TalkBack, the options in a `radiogroup` (12.1) |
 | "Не прийшов" once marked | `dangerSoft`; "Прийшов" once marked is `primary` (5.1) |
 | on the dark toast | `inverse`, nowhere else (`UndoToast`) |
 | touch area | 52 everywhere: IconButton drawn at 44 adds `hitSlop` |
