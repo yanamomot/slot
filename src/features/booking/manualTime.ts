@@ -1,8 +1,13 @@
-import type { Appointment } from '@/data/types';
-import type { DayKey } from '@/format/date';
+import { WHEEL_STEP_MIN } from '@/config';
+import { lookup } from '@/data/lookup';
+import type { Appointment, ClockTime, Patient, Service } from '@/data/types';
+import { momentOf, type DayKey } from '@/format/date';
+import { lowerFirst, surnameOf } from '@/format/text';
 
 import {
+  addMinutesToClock,
   breaksOf,
+  ceilToStep,
   closuresOf,
   hoursOf,
   overlaps,
@@ -13,7 +18,8 @@ import {
   type ScheduleData,
 } from './slots';
 
-// What a time set by hand runs into ("Інший час вручну", 4.2). It warns and never blocks.
+// What a time set by hand runs into ("Інший час вручну", 4.2, in a booking and in a move). It warns and never
+// blocks.
 
 /** A procedure the patient has at a time: picked in this booking, or saved before. */
 export type PatientSpan = ClockSpan & { serviceId: string };
@@ -76,5 +82,53 @@ export const manualClashes = (
       .filter((item) => overlaps(item, time))
       .sort((a, b) => a.start.localeCompare(b.start)),
     schedule: scheduleWarnings(data, roomId, day, time),
+  };
+};
+
+/** Where the wheels start: the time picked on the step before, else the room's opening. A free time can
+ * sit off the wheel's step (an add-on of 7 minutes ends a visit at 09:37): the wheels take the next
+ * mark, which is still free of the visit before. */
+export const initialManualTime = (at: ClockTime | undefined, opening: ClockTime | undefined): ClockTime =>
+  ceilToStep(at ?? opening ?? '00:00', WHEEL_STEP_MIN);
+
+export type ManualRequest = Omit<ManualTime, 'time'> & {
+  start: ClockTime;
+  durationMin: number;
+  patientName: string;
+  now: string;
+};
+
+export type ManualData = ScheduleData & { patients: readonly Patient[]; services: readonly Service[] };
+
+export type ManualTimeView = {
+  end: ClockTime;
+  /** A time gone by cannot be saved. */
+  future: boolean;
+  /** Whose visits of the room the time runs over, "Коваль (гастроскопія, 11:00–11:30)". */
+  others: string[];
+  /** Whole sentences for the rest: what the patient has then, why the room does not work then. */
+  sentences: string[];
+};
+
+export const manualTimeView = (
+  data: ManualData,
+  { start, durationMin, patientName, now, ...request }: ManualRequest,
+): ManualTimeView => {
+  const end = addMinutesToClock(start, durationMin);
+  const clashes = manualClashes(data, { ...request, time: { start, end } });
+  const nameOf = (serviceId: string): string => lowerFirst(lookup(data.services, serviceId, 'service').name);
+  const others = clashes.room.map((appointment) => {
+    const patient = lookup(data.patients, appointment.patientId, 'patient');
+    const span = spanOfVisit(appointment);
+    return `${surnameOf(patient.name)} (${nameOf(appointment.serviceId)}, ${span.start}–${span.end})`;
+  });
+  // "У цей час у Коваль гастроскопія (11:00–11:30)": the case-free form, as the surname is not declined.
+  const own = clashes.patient.map((item) => `${nameOf(item.serviceId)} (${item.start}–${item.end})`);
+  const ownSentence = own.length > 0 ? [`У цей час у ${surnameOf(patientName)} ${own.join(' і ')}.`] : [];
+  return {
+    end,
+    future: momentOf(request.day, start).getTime() > new Date(now).getTime(),
+    others,
+    sentences: [...ownSentence, ...clashes.schedule],
   };
 };

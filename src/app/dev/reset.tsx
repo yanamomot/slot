@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { View } from 'react-native';
 
 import { useData } from '@/data/store';
+import { writeSavedChange } from '@/features/settings/savedChange';
 import { useTheme } from '@/theme/theme';
 import { Text } from '@/ui/Text';
 
@@ -20,6 +21,7 @@ const ResetScreen = () => {
   // Once per visit of the route, not again when the data it resets draws the screen anew.
   const reset = useEffectEvent(() => resetDemo(empty === '1'));
   useEffect(() => {
+    writeSavedChange(null);
     reset().then(
       (done) => setState(done ? 'done' : 'failed'),
       (error: unknown) => {

@@ -6,6 +6,7 @@ import { waitingOf } from '@/data/queue';
 import { useData } from '@/data/store';
 import { useAuth, useSignedInEmail } from '@/features/auth/AuthProvider';
 import { reportError } from '@/features/crashes/reportProblem';
+import { writeSavedChange } from '@/features/settings/savedChange';
 import { useSync } from '@/features/sync/SyncProvider';
 import { TROUBLE_TITLES } from '@/features/sync/SyncNotice';
 import { formatLastSynced, type SyncState } from '@/features/sync/syncView';
@@ -117,6 +118,7 @@ const Account = () => {
     if (!(await signOut())) return;
     await wipeLocal();
     sync.forget();
+    writeSavedChange(null);
   };
 
   const fail = (error: unknown) => {

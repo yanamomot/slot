@@ -22,7 +22,9 @@ lives in `MoveDraftProvider` (`src/features/move/draft.tsx`); data changes in
 - Move and cancel only for an active visit of today or later that she has
   not marked «Прийшов».
 - A move is the booking steps in two: `ServicePicker mode="one"`, then the
-  day with `FreeTimes`; a full day offers «Найближче вільне». No manual time.
+  day with `FreeTimes`; a full day offers «Найближче вільне». «Інший час
+  вручну…» opens `manual.tsx`, the booking's `ManualTimeScreen` with the same
+  warnings, and saves the move from there.
 - A move resets the reminder and the mark; the visit takes the new
   procedure's room, length and price, plus the add-ons ticked on step 1.
 - Add-ons (`addons.tsx`) are `CheckOption` rows, «Стане: N хв · ціна» over
