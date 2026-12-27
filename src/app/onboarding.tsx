@@ -1,4 +1,4 @@
-import { Check, Clock, Phone, type LucideIcon } from 'lucide-react-native';
+import { Check, Clock, Phone, type LucideIcon } from '@/ui/icons';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 

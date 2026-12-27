@@ -1,5 +1,5 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
-import { Check } from 'lucide-react-native';
+import { Check } from '@/ui/icons';
 import { ScrollView, View } from 'react-native';
 
 import { BOOKING_STEPS } from '@/config';

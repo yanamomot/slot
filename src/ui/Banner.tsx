@@ -1,4 +1,4 @@
-import { CloudCheck, RotateCcw, TriangleAlert, type LucideIcon } from 'lucide-react-native';
+import { CloudCheck, RotateCcw, TriangleAlert, type LucideIcon } from './icons';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 

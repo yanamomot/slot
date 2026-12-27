@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Calendar, Search, Settings, type LucideIcon } from 'lucide-react-native';
+import { Calendar, Search, Settings, type LucideIcon } from '@/ui/icons';
 import { Pressable, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 

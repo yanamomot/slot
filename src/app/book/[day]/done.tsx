@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { Check, Plus } from 'lucide-react-native';
+import { Check, Plus } from '@/ui/icons';
 import { useCallback } from 'react';
 import { BackHandler, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

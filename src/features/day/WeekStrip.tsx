@@ -1,4 +1,4 @@
-import { Calendar } from 'lucide-react-native';
+import { Calendar } from '@/ui/icons';
 import { View } from 'react-native';
 
 import { formatWeekRange, weekOf, type DayKey } from '@/format/date';

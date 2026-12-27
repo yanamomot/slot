@@ -1,6 +1,6 @@
 import { isWeekend } from 'date-fns';
 import { Redirect } from 'expo-router';
-import { Calendar, Clock, Cloud, Lock, Phone, Search, Settings, User } from 'lucide-react-native';
+import { Calendar, Clock, Cloud, Lock, Phone, Search, Settings, User } from '@/ui/icons';
 import { useRef, useState, type ReactNode } from 'react';
 import { ScrollView, View, type ViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

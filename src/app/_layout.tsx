@@ -3,7 +3,7 @@ import { Stack, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import { TriangleAlert } from 'lucide-react-native';
+import { TriangleAlert } from '@/ui/icons';
 import { useEffect, type ReactNode } from 'react';
 import { Modal, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

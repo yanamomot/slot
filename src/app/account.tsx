@@ -1,4 +1,4 @@
-import { Check, Clock } from 'lucide-react-native';
+import { Check, Clock } from '@/ui/icons';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 

@@ -1,4 +1,4 @@
-import { Lock } from 'lucide-react-native';
+import { Lock } from '@/ui/icons';
 import { View } from 'react-native';
 
 import { joinWithDots } from '@/format/text';

@@ -1,4 +1,4 @@
-import { Check, Clock, Cloud, Hourglass, Lock, TriangleAlert, type LucideIcon } from 'lucide-react-native';
+import { Check, Clock, Cloud, Hourglass, Lock, TriangleAlert, type LucideIcon } from '@/ui/icons';
 import { View } from 'react-native';
 
 import { useAuth } from '@/features/auth/AuthProvider';

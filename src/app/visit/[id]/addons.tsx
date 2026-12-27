@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { Check } from 'lucide-react-native';
+import { Check } from '@/ui/icons';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 

@@ -1,4 +1,4 @@
-import { Calendar, Cloud, Lock, User } from 'lucide-react-native';
+import { Calendar, Cloud, Lock, User } from '@/ui/icons';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

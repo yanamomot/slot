@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react-native';
+import { Check } from './icons';
 import { View } from 'react-native';
 
 import { useTheme } from '@/theme/theme';

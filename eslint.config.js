@@ -6,6 +6,13 @@ const expoConfig = require('eslint-config-expo/flat');
 const COLOR_LITERAL = '/#[0-9a-fA-F]{3,8}\\b|\\b(rgb|rgba|hsl|hsla)\\(/';
 const colorMessage = 'No colour literals outside src/theme: take the colour from useTheme().';
 
+// Lucide's main entry lists every icon and Metro bundles all of them: icons come from src/ui/icons.tsx.
+const LUCIDE_ENTRY = {
+  name: 'lucide-react-native',
+  allowTypeImports: true,
+  message: 'Import icons from @/ui/icons (one file per icon), or add the icon there.',
+};
+
 // The start of an import that reaches another top folder of src/: the alias, or a relative path that climbs.
 const LEAVES_FOLDER = '^(@/|(\\.\\./)+)';
 
@@ -23,6 +30,10 @@ module.exports = defineConfig([
       '@typescript-eslint/no-floating-promises': 'error',
       '@typescript-eslint/no-misused-promises': ['error', { checksVoidReturn: false }],
     },
+  },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    rules: { '@typescript-eslint/no-restricted-imports': ['error', { paths: [LUCIDE_ENTRY] }] },
   },
   {
     files: ['src/**/*.{ts,tsx}'],

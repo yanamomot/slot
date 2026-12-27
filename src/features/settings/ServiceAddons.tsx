@@ -1,5 +1,5 @@
 import { ADDON_MINUTES_MAX_DIGITS, PRICE_MAX_DIGITS } from '@/config';
-import { Plus } from 'lucide-react-native';
+import { Plus } from '@/ui/icons';
 import { View } from 'react-native';
 
 import { onlyDigits } from '@/format/text';

@@ -1,4 +1,4 @@
-import { Copy } from 'lucide-react-native';
+import { Copy } from '@/ui/icons';
 import { useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 

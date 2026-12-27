@@ -1,4 +1,4 @@
-import { Check, Phone } from 'lucide-react-native';
+import { Check, Phone } from '@/ui/icons';
 import { View } from 'react-native';
 
 import { dial } from '@/features/calls/dial';

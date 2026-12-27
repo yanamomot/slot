@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react-native';
+import { Check } from '@/ui/icons';
 import { useState } from 'react';
 
 import { serviceLabel } from '@/format/addons';

@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react-native';
+import { Check } from '@/ui/icons';
 import { View, type TextLayoutEvent } from 'react-native';
 
 import { SERVICE_NAME_MAX_LINES } from '@/config';

@@ -1,4 +1,4 @@
-import { Phone } from 'lucide-react-native';
+import { Phone } from '@/ui/icons';
 import { Fragment } from 'react';
 import { View } from 'react-native';
 

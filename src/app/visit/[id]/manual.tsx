@@ -1,5 +1,5 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
-import { ArrowLeftRight } from 'lucide-react-native';
+import { ArrowLeftRight } from '@/ui/icons';
 
 import { lookup } from '@/data/lookup';
 import { useData } from '@/data/store';

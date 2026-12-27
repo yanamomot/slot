@@ -1,4 +1,4 @@
-import { Cloud, TriangleAlert } from 'lucide-react-native';
+import { Cloud, TriangleAlert } from '@/ui/icons';
 import { View } from 'react-native';
 
 import { countRecordsOf } from '@/format/plural';

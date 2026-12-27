@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react-native';
+import { ArrowRight } from '@/ui/icons';
 import { View } from 'react-native';
 
 import { dayKeyOf, formatShortDate, formatTime, formatWeekdayShort } from '@/format/date';

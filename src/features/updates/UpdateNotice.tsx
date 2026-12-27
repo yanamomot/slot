@@ -1,6 +1,6 @@
 import * as Application from 'expo-application';
 import Storage from 'expo-sqlite/kv-store';
-import { Download } from 'lucide-react-native';
+import { Download } from '@/ui/icons';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { AppState, View } from 'react-native';
 

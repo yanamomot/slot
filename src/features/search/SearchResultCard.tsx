@@ -1,5 +1,5 @@
 import { serviceLabel } from '@/format/addons';
-import { Phone, Plus } from 'lucide-react-native';
+import { Phone, Plus } from '@/ui/icons';
 import { View } from 'react-native';
 
 import { useData } from '@/data/store';

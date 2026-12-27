@@ -1,4 +1,4 @@
-import { Search, X } from 'lucide-react-native';
+import { Search, X } from './icons';
 import { useRef, useState } from 'react';
 import { TextInput, View, type TextInputInstance } from 'react-native';
 

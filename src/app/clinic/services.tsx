@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react-native';
+import { Plus } from '@/ui/icons';
 import { useRef } from 'react';
 import { ScrollView, View, type ViewInstance } from 'react-native';
 

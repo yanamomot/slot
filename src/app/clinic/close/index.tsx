@@ -1,4 +1,4 @@
-import { Lock } from 'lucide-react-native';
+import { Lock } from '@/ui/icons';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 

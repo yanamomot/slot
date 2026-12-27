@@ -1,5 +1,5 @@
 import { Redirect } from 'expo-router';
-import { Check, Phone } from 'lucide-react-native';
+import { Check, Phone } from '@/ui/icons';
 import { ScrollView, View } from 'react-native';
 
 import { useData } from '@/data/store';

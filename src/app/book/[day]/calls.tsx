@@ -1,5 +1,5 @@
 import { FlashList } from '@shopify/flash-list';
-import { Phone } from 'lucide-react-native';
+import { Phone } from '@/ui/icons';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 

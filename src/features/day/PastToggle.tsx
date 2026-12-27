@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp } from 'lucide-react-native';
+import { ChevronDown, ChevronUp } from '@/ui/icons';
 
 import { joinWithDots } from '@/format/text';
 import { useTheme } from '@/theme/theme';

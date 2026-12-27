@@ -5,8 +5,13 @@ prototype is drawn with. UI kit: `/dev/ui-kit`, section "Icons (Lucide)".
 
 ## Use
 
+Icons come from `src/ui/icons.tsx`, which imports each one from its own file
+(`lucide-react-native/icons/<name>`): the package's main entry would put every
+Lucide icon into the bundle, and ESLint allows only type imports from it. A new
+icon is one line in `icons.tsx`.
+
 ```tsx
-import { Calendar } from 'lucide-react-native';
+import { Calendar } from '@/ui/icons';
 
 <Calendar size={size.icon} color={colors.text} />
 ```
