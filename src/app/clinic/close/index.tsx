@@ -243,7 +243,12 @@ const CloseTime = () => {
                 }}
               >
                 <Text style={{ flex: 1 }}>{closureLine(closure, data.rooms)}</Text>
-                <Button label="Відкрити" variant="soft" onPress={() => reopen(closure.id)} />
+                <Button
+                  label="Відкрити"
+                  accessibilityLabel={`Відкрити: ${closureLine(closure, data.rooms)}`}
+                  variant="soft"
+                  onPress={() => reopen(closure.id)}
+                />
               </Card>
             ))}
           </View>
