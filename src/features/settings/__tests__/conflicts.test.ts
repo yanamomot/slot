@@ -5,7 +5,14 @@ import type { Appointment, ClinicState, WorkingHours } from '@/data/types';
 import { nearestFree } from '@/features/booking/slots';
 import { addDaysToKey, dayKeyOf, isoAt } from '@/format/date';
 
-import { conflictsOf, proposeResolutions, withResolutions } from '../conflicts';
+import {
+  conflictsOf,
+  proposeResolutions,
+  scheduleForChoice,
+  undecidedIds,
+  withResolutions,
+  type Resolution,
+} from '../conflicts';
 import { demoId } from '@/data/demoIds';
 
 const NOW = '2026-12-15T10:00:00+02:00';
@@ -120,13 +127,25 @@ describe('proposeResolutions and withResolutions', () => {
     expect(proposeResolutions(closed, conflicts, NOW)).toEqual(expected);
   });
 
-  it('cancels a visit whose room no longer works on any day', () => {
+  it('leaves a visit with no free time for her to decide, not cancelled', () => {
     const a = visit('a', `${WEDNESDAY}T09:00:00+02:00`);
     const noHours = state(
       [a],
       workingHours.filter(({ roomId }) => roomId !== demoId('room-endo')),
     );
-    expect(proposeResolutions(noHours, [a], NOW)).toEqual([{ appointmentId: 'a', action: { kind: 'cancel' } }]);
+    expect(proposeResolutions(noHours, [a], NOW)).toEqual([{ appointmentId: 'a', action: { kind: 'undecided' } }]);
+  });
+
+  it('keeps an undecided visit as it is on save and out of the way of the others’ new times', () => {
+    const a = visit('a', `${WEDNESDAY}T09:00:00+02:00`);
+    const b = visit('b', `${WEDNESDAY}T10:00:00+02:00`);
+    const resolutions: Resolution[] = [
+      { appointmentId: 'a', action: { kind: 'undecided' } },
+      { appointmentId: 'b', action: { kind: 'cancel' } },
+    ];
+    expect(undecidedIds(resolutions)).toEqual(['a']);
+    expect(withResolutions(state([a, b]), resolutions).appointments[0]).toEqual(a);
+    expect(ids(scheduleForChoice(state([a, b]), resolutions, 'b').appointments)).toEqual([]);
   });
 
   it('saves a move with the old call, its time and the mark cleared, and a cancel as cancelled', () => {

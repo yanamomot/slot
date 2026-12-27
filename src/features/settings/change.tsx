@@ -73,7 +73,7 @@ export const useChange = (): ChangeValue => {
 /** "2 записи перенесено, 1 запис скасовано": what the save did to the visits, for the toast. */
 export const resolvedText = (resolutions: readonly Resolution[]): string[] => {
   const moved = resolutions.filter(({ action }) => action.kind === 'move').length;
-  const cancelled = resolutions.length - moved;
+  const cancelled = resolutions.filter(({ action }) => action.kind === 'cancel').length;
   return [
     ...(moved > 0 ? [`${countAppointments(moved)} перенесено`] : []),
     ...(cancelled > 0 ? [`${countAppointments(cancelled)} скасовано`] : []),

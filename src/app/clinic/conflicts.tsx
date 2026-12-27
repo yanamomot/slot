@@ -5,8 +5,9 @@ import { ScrollView, View } from 'react-native';
 import { lookup } from '@/data/lookup';
 import { useData } from '@/data/store';
 import { resolvedText, useChange } from '@/features/settings/change';
-import { withResolutions } from '@/features/settings/conflicts';
+import { undecidedIds, withResolutions } from '@/features/settings/conflicts';
 import { dayKeyOf, formatShortDate, formatTime, formatWeekdayShort } from '@/format/date';
+import { countAppointments } from '@/format/plural';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
@@ -14,6 +15,7 @@ import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
 import { ButtonRow } from '@/ui/ButtonRow';
 import { Card } from '@/ui/Card';
+import { DisabledReason } from '@/ui/DisabledReason';
 import { NameRow } from '@/ui/NameRow';
 import { RoomChip } from '@/ui/RoomChip';
 import { ScreenHeader } from '@/ui/ScreenHeader';
@@ -34,6 +36,7 @@ const Conflicts = () => {
   }
 
   const after = change.apply(data.clinic);
+  const undecided = undecidedIds(resolutions).length;
   const save = async () => {
     const undo = await data.changeClinic((current) => withResolutions(change.apply(current), resolutions));
     if (!undo) return;
@@ -71,9 +74,13 @@ const Conflicts = () => {
                     {action.slot.day === day ? formatWeekdayShort(day) : formatShortDate(action.slot.day)}{' '}
                     {action.slot.time}
                   </Text>
-                ) : (
+                ) : action?.kind === 'cancel' ? (
                   <Text weight="bold" color="dangerText">
                     скасовано
+                  </Text>
+                ) : (
+                  <Text weight="bold" color="warningText">
+                    немає вільного часу
                   </Text>
                 )}
               </View>
@@ -105,7 +112,12 @@ const Conflicts = () => {
         </Banner>
       </ScrollView>
       <BottomBar>
-        <Button label={change.saveLabel} icon={Check} size="large" onPress={save} />
+        {undecided > 0 && (
+          <DisabledReason
+            reason={`Без нового часу: ${countAppointments(undecided)}. Виберіть інший час або скасуйте.`}
+          />
+        )}
+        <Button label={change.saveLabel} icon={Check} size="large" disabled={undecided > 0} onPress={save} />
       </BottomBar>
     </View>
   );
