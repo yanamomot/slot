@@ -13,9 +13,11 @@ import { UNDO_TOAST_SEC } from '@/config';
 import { useLocalDatabase } from '@/data/db/useLocalDatabase';
 import { ClockProvider } from '@/data/clock';
 import { CallsProvider } from '@/features/calls/CallsProvider';
+import { dismissFailedDial, useFailedDial } from '@/features/calls/dial';
 import { startCrashReporting } from '@/features/crashes/crashReporting';
 import { DataProvider, useData } from '@/data/store';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
+import { formatPhone } from '@/format/phone';
 import { RestoreScreen } from '@/features/sync/RestoreScreen';
 import { SyncProvider, useSync } from '@/features/sync/SyncProvider';
 import { ThemeProvider, useTheme } from '@/theme/theme';
@@ -81,6 +83,21 @@ const useAppOpen = (): { inApp: boolean; app: boolean } => {
   const inApp = state.kind === 'signedIn' && !state.welcome;
   // An empty phone shows only the restore until the cloud's records are in (13.4, 13.11).
   return { inApp, app: inApp && restored };
+};
+
+/** The dialer did not open: the number to dial by hand. */
+const DialFailedSheet = () => {
+  const phoneE164 = useFailedDial();
+  return (
+    <BottomSheet
+      visible={phoneE164 !== null}
+      onClose={dismissFailedDial}
+      title="Не вдалося відкрити набір номера"
+      subtitle={phoneE164 === null ? undefined : `Наберіть номер вручну: ${formatPhone(phoneE164)}`}
+    >
+      <Button label="Зрозуміло" variant="primary" size="large" onPress={dismissFailedDial} />
+    </BottomSheet>
+  );
 };
 
 /**
@@ -188,6 +205,7 @@ const ThemedStack = () => {
       <UndoToastHost />
       <ReloadCover />
       <SaveFailedSheet />
+      <DialFailedSheet />
     </>
   );
 };
@@ -219,7 +237,7 @@ const CrashScreen = ({ retry }: Pick<ErrorBoundaryProps, 'retry'>) => {
           Щось пішло не так
         </Text>
         <Text color="textMuted" style={{ textAlign: 'center' }}>
-          Якщо не допомагає, напишіть Яні.
+          Збережені записи не губляться. Якщо не допомагає, напишіть Яні.
         </Text>
       </View>
       <BottomBar>

@@ -1,11 +1,13 @@
 import { Link } from 'expo-router';
 import { Lock, Stethoscope, UserRound } from 'lucide-react-native';
+import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useData } from '@/data/store';
 import { useSignedInEmail } from '@/features/auth/AuthProvider';
 import { useCalls } from '@/features/calls/CallsProvider';
+import { reportError } from '@/features/crashes/reportProblem';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
@@ -25,6 +27,7 @@ const SettingsScreen = () => {
   const { callerIdOn, allowCallerId } = useCalls();
   const { colors, size, space } = useTheme();
   const insets = useSafeAreaInsets();
+  const [askFailed, setAskFailed] = useState(false);
 
   return (
     <View style={{ flex: 1 }}>
@@ -53,7 +56,11 @@ const SettingsScreen = () => {
                 label="Увімкнути визначення номера"
                 size="large"
                 onPress={() => {
-                  allowCallerId().catch((error: unknown) => console.error('Could not ask for caller ID', error));
+                  setAskFailed(false);
+                  allowCallerId().catch((error: unknown) => {
+                    reportError('Could not ask for caller ID', error);
+                    setAskFailed(true);
+                  });
                 }}
               />
             }
@@ -64,6 +71,11 @@ const SettingsScreen = () => {
             <Text variant="caption" color="warningText">
               Увімкніть, щоб номер того, хто дзвонить, підставлявся сам.
             </Text>
+            {askFailed && (
+              <Text variant="caption" weight="semibold" color="dangerText">
+                Не вдалося запитати дозвіл. Спробуйте ще раз.
+              </Text>
+            )}
           </Banner>
         )}
         <Card>
