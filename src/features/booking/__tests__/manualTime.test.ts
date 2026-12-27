@@ -1,9 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { appointments, closures, dailyBreaks, workingHours } from '@/data/demo';
+import { appointments, closures, dailyBreaks, DEMO_NOW, patients, services, workingHours } from '@/data/demo';
 import { demoId } from '@/data/demoIds';
 
-import { manualClashes, type ManualTime } from '../manualTime';
+import { initialManualTime, manualClashes, manualTimeView, type ManualTime } from '../manualTime';
 
 const data = { appointments, dailyBreaks, workingHours, closures };
 const TODAY = '2026-12-15';
@@ -83,5 +83,46 @@ describe('a time set by hand and the schedule of the room', () => {
     ]);
     // Sunday.
     expect(scheduleOf('10:00', '10:20', { day: '2026-12-20' })).toEqual(['Цього дня кабінет не працює.']);
+  });
+});
+
+describe('the screen of a time set by hand', () => {
+  const full = { ...data, patients, services };
+  const request = {
+    roomId: demoId('room-endo'),
+    day: TODAY,
+    durationMin: 30,
+    patientId: koval,
+    patientName: 'Коваль Ірина',
+    picked: [],
+    now: DEMO_NOW,
+  };
+
+  it('says whose visits of the room the time runs over', () => {
+    expect(manualTimeView(full, { ...request, start: '12:00' })).toMatchObject({
+      end: '12:30',
+      future: true,
+      others: [expect.stringMatching(/^[^ ]+ \([^,]+, \d\d:\d\d–\d\d:\d\d\)$/)],
+    });
+  });
+
+  it("says what the patient has then, before the room's schedule", () => {
+    const view = manualTimeView(full, {
+      ...request,
+      roomId: demoId('room-us'),
+      start: '11:00',
+      picked: [{ serviceId: demoId('svc-colono'), start: '10:50', end: '11:35' }],
+    });
+    expect(view.sentences).toEqual(['У цей час у Коваль колоноскопія (10:50–11:35).']);
+  });
+
+  it('refuses a time gone by', () => {
+    expect(manualTimeView(full, { ...request, start: '10:00' }).future).toBe(false);
+  });
+
+  it('starts the wheels on the next mark after the time picked, else the opening, else the first wheel', () => {
+    expect(initialManualTime('09:37', '08:00')).toBe('09:40');
+    expect(initialManualTime(undefined, '08:00')).toBe('08:00');
+    expect(initialManualTime(undefined, undefined)).toBe('00:00');
   });
 });

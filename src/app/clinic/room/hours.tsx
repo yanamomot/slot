@@ -19,18 +19,21 @@ import {
   setBreak,
   setDayOff,
   setHours,
+  hoursChanged,
   type DayHours,
   type RoomDraft,
 } from '@/features/settings/room';
 import { useRoomDraft } from '@/features/settings/roomDraft';
 import { TimeBox } from '@/features/settings/TimeBox';
 import { TimeSheet } from '@/features/settings/TimeSheet';
+import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
 import { ButtonRow } from '@/ui/ButtonRow';
 import { Card } from '@/ui/Card';
+import { LeaveSheet } from '@/ui/LeaveSheet';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
 
@@ -55,6 +58,13 @@ const RoomHours = () => {
   // The same for the copy of a day: the day stays while the sheet fades out.
   const [copyFrom, setCopyFrom] = useState<Weekday | null>(null);
   const [copyOpen, setCopyOpen] = useState(false);
+  const [leaveAsked, setLeaveAsked] = useState(false);
+  // Only "Зберегти години" keeps what was changed here.
+  const leave = () => {
+    if (hoursChanged(opened.draft, draft)) setLeaveAsked(true);
+    else router.back();
+  };
+  useBackPress(leave);
   const edit = (next: Editing) => {
     setEditing(next);
     setSheetOpen(true);
@@ -76,7 +86,7 @@ const RoomHours = () => {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScreenHeader title={id === 'new' ? 'Новий кабінет' : 'Змінити кабінет'} onBack={() => router.back()} />
+      <ScreenHeader title={id === 'new' ? 'Новий кабінет' : 'Змінити кабінет'} onBack={leave} />
       <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.sm }}>
         {WEEKDAYS.map((day) => {
           const hours = draft.hours[day];
@@ -167,6 +177,15 @@ const RoomHours = () => {
           }}
         />
       </BottomBar>
+      <LeaveSheet
+        visible={leaveAsked}
+        subtitle="Зміни кабінету не збережені."
+        onLeave={() => {
+          setLeaveAsked(false);
+          router.back();
+        }}
+        onStay={() => setLeaveAsked(false)}
+      />
 
       {copyFrom !== null && (
         <CopyDaySheet

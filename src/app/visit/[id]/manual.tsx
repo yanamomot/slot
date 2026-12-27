@@ -1,0 +1,43 @@
+import { useLocalSearchParams } from 'expo-router';
+import { ArrowLeftRight } from 'lucide-react-native';
+
+import { lookup } from '@/data/lookup';
+import { useData } from '@/data/store';
+import { withPicks } from '@/features/booking/addons';
+import { ManualTimeScreen } from '@/features/booking/ManualTimeScreen';
+import { visitRow } from '@/features/day/dayView';
+import { useMoveDraft } from '@/features/move/draft';
+import { useMoveVisit } from '@/features/move/useMoveVisit';
+
+// "Інший час вручну" of a move: the rules of 4.2 on step 2 of row 5.
+const MoveManualTime = () => {
+  // at: the time chosen on step 2 for this day, if any.
+  const { id, at } = useLocalSearchParams<{ id: string; at?: string }>();
+  const data = useData();
+  const { draft } = useMoveDraft();
+  const { move, keeps } = useMoveVisit(id);
+  const { appointment, patient } = visitRow(data, id);
+  const service = lookup(data.services, draft.serviceId, 'service');
+  const day = draft.browseDay;
+
+  return (
+    <ManualTimeScreen
+      // The visit does not stand in its own way.
+      schedule={{ ...data, appointments: data.appointments.filter((item) => item.id !== appointment.id) }}
+      now={data.now}
+      service={withPicks(service, draft.addons)}
+      day={day}
+      at={at}
+      patientId={appointment.patientId}
+      patientName={patient.name}
+      picked={[]}
+      question="Перенести все одно?"
+      saveLabel={(start) => `Перенести на ${start}`}
+      saveIcon={ArrowLeftRight}
+      refusalOf={(start) => (keeps({ day, time: start }) ? 'Це теперішній час запису. Виберіть інший.' : null)}
+      onSave={(start) => move({ day, time: start })}
+    />
+  );
+};
+
+export default MoveManualTime;

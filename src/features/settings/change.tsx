@@ -1,12 +1,12 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
 import type { ClinicChange } from '@/data/clinicChange';
-import type { UndoOffer } from '@/data/store';
 import type { Appointment, ClinicState } from '@/data/types';
 import type { DayKey } from '@/format/date';
 import { countAppointments } from '@/format/plural';
 
 import { proposeResolutions, type Resolution } from './conflicts';
+import { readSavedChange, writeSavedChange, type SavedChange } from './savedChange';
 
 // A change of the settings that leaves visits outside the schedule, held between the editor and the
 // screen that moves those visits (9.5, 10.6, 11.4), like the state of a two-page form.
@@ -25,14 +25,6 @@ export type PendingChange = {
   returnTo: '/settings' | '/clinic/services';
 };
 
-/** A change saved together with the moves: whom to call, and the "Відмінити" offered after that. */
-export type SavedChange = {
-  /** The moved and cancelled visits as they were before. */
-  visits: readonly Appointment[];
-  offer: Omit<UndoOffer, 'key'>;
-  returnTo: PendingChange['returnTo'];
-};
-
 type ChangeValue = {
   change: PendingChange | null;
   resolutions: readonly Resolution[];
@@ -43,8 +35,11 @@ type ChangeValue = {
   /** The day "Інший час" shows; its calendar changes it. */
   choiceDay: DayKey | null;
   browse: (day: DayKey) => void;
+  /** Kept on the phone until `dismiss`, so a restart of the app does not lose whom to call. */
   saved: SavedChange | null;
   finish: (saved: SavedChange) => void;
+  /** "Готово" on the list of whom to call. */
+  dismiss: () => void;
 };
 
 const ChangeContext = createContext<ChangeValue | null>(null);
@@ -52,7 +47,7 @@ const ChangeContext = createContext<ChangeValue | null>(null);
 export const ChangeProvider = ({ children }: { children: ReactNode }) => {
   const [held, setHeld] = useState<{ change: PendingChange; resolutions: readonly Resolution[] } | null>(null);
   const [choiceDay, setChoiceDay] = useState<DayKey | null>(null);
-  const [saved, setSaved] = useState<SavedChange | null>(null);
+  const [saved, setSaved] = useState(readSavedChange);
   const value: ChangeValue = {
     change: held?.change ?? null,
     resolutions: held?.resolutions ?? [],
@@ -71,7 +66,12 @@ export const ChangeProvider = ({ children }: { children: ReactNode }) => {
     choiceDay,
     browse: setChoiceDay,
     saved,
-    finish: setSaved,
+    finish: (next) => {
+      writeSavedChange(next);
+      setSaved(next);
+    },
+    // `saved` stays, so the screen does not redirect while it leaves.
+    dismiss: () => writeSavedChange(null),
   };
   return <ChangeContext.Provider value={value}>{children}</ChangeContext.Provider>;
 };
