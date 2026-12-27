@@ -16,9 +16,9 @@ computed for every text and icon pair; token screen checked in the emulator.
   emulator screenshots instead of Playwright fidelity, control page and the
   profile hook postponed until shared blocks exist.
 
-- Primary stays `#0F766E`. The clinic's own turquoise was compared on
-  the button, link, selected day and focus ring and turned down: white
-  text on it falls to about 2:1, and the user prefers the current green.
+- Primary stays `#0F766E`. A lighter turquoise was compared on the button,
+  link, selected day and focus ring and turned down: white text on it falls
+  to about 2:1.
 - Font stays Inter, compared with Roboto: Inter is embedded so it looks
   the same on any phone (the system font differs by maker), and its 600
   weight renders where the system font fell back to regular.

@@ -20,4 +20,4 @@ The app does not start without a Supabase project and a Google web client ID.
 - [Releasing](docs/release.md): OTA updates, new APKs, rollback.
 - [Operations](docs/operations.md): the cloud is paused, restore from backup, lost phone.
 
-The specification and prototype (`docs/tz/`, `docs/prototype/`) are kept outside git. Comments and design notes that mention "docs:", "specification" or screen numbers refer to them.
+The specification and prototype (`docs/tz/`, `docs/prototype/`) are kept outside git. Comments and design notes that mention "docs:", "specification" or screen numbers refer to them, and "decision NN" refers to the decision notes in `docs/decisions/`, kept outside git too.

@@ -2,7 +2,7 @@
 
 ## Tools
 
-- Node 22.13 or later in the 22 line (CI uses Node 22), then `npm ci`.
+- Node 22.13 or later in the 22 line (`.nvmrc`, which CI reads too), then `npm ci`.
 - A JDK, the Android SDK and an emulator with Google Play services and a Google account, as in [Expo's environment guide](https://docs.expo.dev/get-started/set-up-your-environment/).
 - A local build needs 4 GB for Gradle, or `expo-updates` fails to build:
 
@@ -14,16 +14,16 @@
 
 Put them in `.env.local` for local work, and in the EAS environments `preview` and `production` for builds and updates. Do not use `.env` or `.env.production`: git does not ignore them yet.
 
-| Name | Needed for |
-| --- | --- |
-| `EXPO_PUBLIC_SUPABASE_URL` | the app (it does not start without it) |
-| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | the app (it does not start without it) |
-| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Google sign-in (the app does not start without it) |
-| `EXPO_PUBLIC_REPORT_EMAIL` | sending a report; without it that button ends on the crash screen |
-| `EXPO_PUBLIC_SENTRY_DSN` | crash reports; optional locally, an EAS build stops without it |
-| `SENTRY_AUTH_TOKEN` | uploading source maps |
-| `APP_NAME` | the app's name; optional, `slot` without it |
-| `BRANDING_DIR` | a folder with `icon.png`, `adaptive-foreground.png`, `adaptive-monochrome.png`, `splash.png`; optional, neutral images without it |
+| Name                                   | Needed for                                                                                                                        |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_SUPABASE_URL`             | the app (it does not start without it)                                                                                            |
+| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | the app (it does not start without it)                                                                                            |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`     | Google sign-in (the app does not start without it)                                                                                |
+| `EXPO_PUBLIC_REPORT_EMAIL`             | sending a report; without it that button ends on the crash screen                                                                 |
+| `EXPO_PUBLIC_SENTRY_DSN`               | crash reports; optional locally, an EAS build stops without it                                                                    |
+| `SENTRY_AUTH_TOKEN`                    | uploading source maps                                                                                                             |
+| `APP_NAME`                             | the app's name; optional, `slot` without it                                                                                       |
+| `BRANDING_DIR`                         | a folder with `icon.png`, `adaptive-foreground.png`, `adaptive-monochrome.png`, `splash.png`; optional, neutral images without it |
 
 Never put the Supabase `service_role` key or the database password in any of them.
 

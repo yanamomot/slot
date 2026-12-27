@@ -2,10 +2,10 @@
 
 The app reaches the phone in two ways. Pick by what changed.
 
-| Changed | Ship as | Reaches the phone |
-| --- | --- | --- |
-| JavaScript, texts, styles only | [EAS Update (OTA)](release/ota.md) | downloaded in the background at a start, applied at the next start |
-| Native code, a config plugin, a native dependency, or a file the fingerprint reads | [a new APK](release/apk.md) | the update notice on the day screen |
+| Changed                                                                            | Ship as                            | Reaches the phone                                                  |
+| ---------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------ |
+| JavaScript, texts, styles only                                                     | [EAS Update (OTA)](release/ota.md) | downloaded in the background at a start, applied at the next start |
+| Native code, a config plugin, a native dependency, or a file the fingerprint reads | [a new APK](release/apk.md)        | the update notice on the day screen                                |
 
 The runtime version is the native fingerprint, so an OTA update only reaches APKs built from the same native code. The fingerprint also reads files that look like plain JavaScript or settings: `package.json` (its scripts too), `app.json`, `app.config.ts` with `src/theme/tokens.ts` which it imports, `eas.json`, `.gitignore`, the branding images and `modules/`. An update published with another fingerprint succeeds and reaches no phone.
 
@@ -16,4 +16,4 @@ The runtime version is the native fingerprint, so an OTA update only reaches APK
 3. [Check and publish to `preview`](release/ota.md), then try it on a test phone.
 4. Repeat for `production`.
 
-When something is wrong after a release, read [Rollback](release/rollback.md) before running any command.
+When something is wrong after a release, read [Rollback](release/rollback.md) before running any command. When the cloud or the phone is lost, see [Operations](operations.md).
