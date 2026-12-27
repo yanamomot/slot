@@ -1,9 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { rooms } from '@/data/demo';
+import { appointments, rooms } from '@/data/demo';
 import { NBSP } from '@/format/text';
 
-import { closureLine, closureOf, comingClosures, daysBetween, rangeText } from '../closures';
+import { closureLine, closureOf, comingClosures, daysBetween, hasVisitsBetween, rangeText } from '../closures';
 import { demoId } from '@/data/demoIds';
 
 const draft = {
@@ -49,5 +49,24 @@ describe('closures (row 11)', () => {
     const over = { ...time, id: 'c3', day: '2026-12-10' };
     expect(comingClosures([days, over, time], '2026-12-15').map(({ id }) => id)).toEqual(['c2', 'c1']);
     expect(closureLine(days, rooms)).toBe(`УЗІ${NBSP}· 22–26${NBSP}грудня`);
+  });
+});
+
+describe('hasVisitsBetween', () => {
+  const [sample] = appointments;
+  if (!sample) throw new Error('The demo data has visits');
+  const at = { ...sample, roomId: demoId('room-us'), status: 'active' as const, startsAt: '2026-12-23T23:30:00+02:00' };
+
+  it('counts both edge days by the clinic’s clock', () => {
+    expect(hasVisitsBetween([at], null, '2026-12-23', '2026-12-23')).toBe(true);
+    expect(hasVisitsBetween([at], null, '2026-12-22', '2026-12-23')).toBe(true);
+    expect(hasVisitsBetween([at], null, '2026-12-24', '2026-12-26')).toBe(false);
+    expect(hasVisitsBetween([at], null, '2026-12-20', '2026-12-22')).toBe(false);
+  });
+
+  it('looks at the chosen room and leaves out cancelled visits', () => {
+    expect(hasVisitsBetween([at], demoId('room-us'), '2026-12-23', '2026-12-23')).toBe(true);
+    expect(hasVisitsBetween([at], demoId('room-endo'), '2026-12-23', '2026-12-23')).toBe(false);
+    expect(hasVisitsBetween([{ ...at, status: 'cancelled' }], null, '2026-12-23', '2026-12-23')).toBe(false);
   });
 });

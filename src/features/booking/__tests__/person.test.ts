@@ -3,7 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import { DEMO_NOW, appointments, demoActiveCall, patients, recentCalls, rooms, services } from '@/data/demo';
 
 import { formatCallDuration, formatCallLine, lineBanner, logBanner, noShowBanner } from '../calls';
-import { noShowCount, patientsOnPhone, personRecords } from '../person';
+import { nameAfterTyping, noShowCount, patientsOnPhone, personRecords } from '../person';
 import { demoId } from '@/data/demoIds';
 
 const data = { appointments, services, rooms };
@@ -93,5 +93,37 @@ describe('call texts', () => {
       subtitle: 'Не прийшов сьогодні о\u00A008:30',
     });
     expect(noShowBanner('2026-12-14T11:00:00+02:00', DEMO_NOW).subtitle).toBe('Не прийшов вчора об\u00A011:00');
+  });
+});
+
+describe('a number typed by hand (row 3)', () => {
+  const empty = { name: '', nameFromNumber: false, anotherPerson: false };
+
+  it('fills the name of the person on the number', () => {
+    expect(nameAfterTyping(patients, empty, '099 911 00 06')).toEqual({ name: 'Коваль Ірина', nameFromNumber: true });
+  });
+
+  it('matches a number written with the country code', () => {
+    expect(nameAfterTyping(patients, empty, '+380999110006').name).toBe('Коваль Ірина');
+  });
+
+  it('fills nothing until the number is complete, or when nobody has it', () => {
+    expect(nameAfterTyping(patients, empty, '099 911 00 0')).toEqual({ name: '', nameFromNumber: false });
+    expect(nameAfterTyping(patients, empty, '099 911 00 09')).toEqual({ name: '', nameFromNumber: false });
+  });
+
+  it('takes the filled name back when the number changes', () => {
+    const filled = { name: 'Коваль Ірина', nameFromNumber: true, anotherPerson: false };
+    expect(nameAfterTyping(patients, filled, '099 911 00 0')).toEqual({ name: '', nameFromNumber: false });
+  });
+
+  it('keeps a name she typed', () => {
+    const typed = { name: 'Коваль Іра', nameFromNumber: false, anotherPerson: false };
+    expect(nameAfterTyping(patients, typed, '099 911 00 06')).toEqual({ name: 'Коваль Іра', nameFromNumber: false });
+  });
+
+  it('leaves the name empty when booking another person on the number', () => {
+    const another = { ...empty, anotherPerson: true };
+    expect(nameAfterTyping(patients, another, '099 911 00 06').name).toBe('');
   });
 });

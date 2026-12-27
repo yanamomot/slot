@@ -2,6 +2,7 @@ import { serviceLabel } from '@/format/addons';
 import { Phone, Plus } from 'lucide-react-native';
 import { View } from 'react-native';
 
+import { useData } from '@/data/store';
 import { dial } from '@/features/calls/dial';
 import { formatShortDate, formatTime } from '@/format/date';
 import { formatPhone } from '@/format/phone';
@@ -14,7 +15,7 @@ import { Card } from '@/ui/Card';
 import { RoomChip } from '@/ui/RoomChip';
 import { Text } from '@/ui/Text';
 
-import type { SearchResult, SearchVisit } from './search';
+import { visitsOf, type SearchResult, type SearchVisit } from './search';
 import { Tappable } from '@/ui/Tappable';
 
 export type SearchResultCardProps = {
@@ -25,7 +26,9 @@ export type SearchResultCardProps = {
 /** One person found (8.1): name and number, "Подзвонити" and "Записати", then the visits. */
 export const SearchResultCard = ({ result, onBook }: SearchResultCardProps) => {
   const { space } = useTheme();
-  const { patient, visits } = result;
+  const data = useData();
+  const { patient, appointments } = result;
+  const visits = visitsOf(data, appointments);
 
   return (
     <Card style={{ paddingTop: space.lg, paddingHorizontal: space.lg, paddingBottom: space.xs, gap: space.md }}>

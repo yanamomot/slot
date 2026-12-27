@@ -53,7 +53,7 @@ export const PastVisitCard = ({ row, today, onChangeMark, onSetAttended }: PastV
               attended !== null && (
                 <Tappable
                   accessibilityRole="button"
-                  accessibilityLabel={`Змінити позначку: ${attended ? 'прийшов' : 'не прийшов'}`}
+                  accessibilityLabel={`Змінити позначку: ${patient.name}, ${attended ? 'прийшов' : 'не прийшов'}`}
                   onPress={() => onChangeMark(row)}
                   style={{
                     minHeight: size.control,
@@ -80,10 +80,17 @@ export const PastVisitCard = ({ row, today, onChangeMark, onSetAttended }: PastV
 
       {attended === false && (
         <ButtonRow>
-          <Button label="Подзвонити" icon={Phone} variant="soft" onPress={() => dial(patient.phoneE164)} />
+          <Button
+            label="Подзвонити"
+            accessibilityLabel={`Подзвонити: ${patient.name}`}
+            icon={Phone}
+            variant="soft"
+            onPress={() => dial(patient.phoneE164)}
+          />
           {/* Step 1 with this patient and the procedure missed, from today: a booking is never in the past. */}
           <Button
             label="Записати знову"
+            accessibilityLabel={`Записати знову: ${patient.name}`}
             onPress={() =>
               router.push({ pathname: '/book/[day]/patient', params: { day: today, again: appointment.id } })
             }
@@ -93,8 +100,17 @@ export const PastVisitCard = ({ row, today, onChangeMark, onSetAttended }: PastV
 
       {attended === null && (
         <ButtonRow>
-          <Button label="Прийшов" onPress={() => onSetAttended(row, true)} />
-          <Button label="Не прийшов" variant="outline" onPress={() => onSetAttended(row, false)} />
+          <Button
+            label="Прийшов"
+            accessibilityLabel={`Прийшов: ${patient.name}`}
+            onPress={() => onSetAttended(row, true)}
+          />
+          <Button
+            label="Не прийшов"
+            accessibilityLabel={`Не прийшов: ${patient.name}`}
+            variant="outline"
+            onPress={() => onSetAttended(row, false)}
+          />
         </ButtonRow>
       )}
     </Card>

@@ -87,6 +87,7 @@ const Conflicts = () => {
               <ButtonRow>
                 <Button
                   label="Інший час"
+                  accessibilityLabel={`Інший час: ${patient.name}`}
                   variant="soft"
                   onPress={() => {
                     browse(action?.kind === 'move' ? action.slot.day : day);
@@ -95,6 +96,7 @@ const Conflicts = () => {
                 />
                 <Button
                   label="Скасувати запис"
+                  accessibilityLabel={`Скасувати запис: ${patient.name}`}
                   variant="dangerSoft"
                   disabled={action?.kind === 'cancel'}
                   disabledOn="surface"
