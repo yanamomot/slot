@@ -7,6 +7,7 @@ import { addDaysToKey, dayKeyOf, isoAt } from '@/format/date';
 
 import {
   conflictsOf,
+  outcomeOf,
   proposeResolutions,
   scheduleForChoice,
   undecidedIds,
@@ -162,5 +163,13 @@ describe('proposeResolutions and withResolutions', () => {
       { ...a, startsAt: `${THURSDAY}T08:00:00+02:00`, reminder: null, reminderAt: null, attended: null },
       { ...b, status: 'cancelled' },
     ]);
+  });
+});
+
+describe('outcomeOf', () => {
+  it('reads a saved visit back as cancelled or as moved to its new time', () => {
+    const a = visit('a', `${THURSDAY}T08:30:00+02:00`);
+    expect(outcomeOf(a)).toEqual({ kind: 'move', slot: { day: THURSDAY, time: '08:30' } });
+    expect(outcomeOf({ ...a, status: 'cancelled' })).toEqual({ kind: 'cancel' });
   });
 });

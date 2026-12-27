@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
 import type { ClinicChange } from '@/data/clinicChange';
+import type { UndoOffer } from '@/data/store';
 import type { Appointment, ClinicState } from '@/data/types';
 import type { DayKey } from '@/format/date';
 import { countAppointments } from '@/format/plural';
@@ -24,6 +25,14 @@ export type PendingChange = {
   returnTo: '/settings' | '/clinic/services';
 };
 
+/** A change saved together with the moves: whom to call, and the "Відмінити" offered after that. */
+export type SavedChange = {
+  /** The moved and cancelled visits as they were before. */
+  visits: readonly Appointment[];
+  offer: Omit<UndoOffer, 'key'>;
+  returnTo: PendingChange['returnTo'];
+};
+
 type ChangeValue = {
   change: PendingChange | null;
   resolutions: readonly Resolution[];
@@ -34,6 +43,8 @@ type ChangeValue = {
   /** The day "Інший час" shows; its calendar changes it. */
   choiceDay: DayKey | null;
   browse: (day: DayKey) => void;
+  saved: SavedChange | null;
+  finish: (saved: SavedChange) => void;
 };
 
 const ChangeContext = createContext<ChangeValue | null>(null);
@@ -41,6 +52,7 @@ const ChangeContext = createContext<ChangeValue | null>(null);
 export const ChangeProvider = ({ children }: { children: ReactNode }) => {
   const [held, setHeld] = useState<{ change: PendingChange; resolutions: readonly Resolution[] } | null>(null);
   const [choiceDay, setChoiceDay] = useState<DayKey | null>(null);
+  const [saved, setSaved] = useState<SavedChange | null>(null);
   const value: ChangeValue = {
     change: held?.change ?? null,
     resolutions: held?.resolutions ?? [],
@@ -58,6 +70,8 @@ export const ChangeProvider = ({ children }: { children: ReactNode }) => {
       }),
     choiceDay,
     browse: setChoiceDay,
+    saved,
+    finish: setSaved,
   };
   return <ChangeContext.Provider value={value}>{children}</ChangeContext.Provider>;
 };

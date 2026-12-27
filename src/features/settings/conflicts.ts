@@ -171,6 +171,12 @@ export const withResolutions = (state: ClinicState, resolutions: readonly Resolu
   };
 };
 
+/** What a saved change did to a visit it moved: its time now, or that it is cancelled. */
+export const outcomeOf = (appointment: Appointment): Resolution['action'] =>
+  appointment.status === 'cancelled'
+    ? { kind: 'cancel' }
+    : { kind: 'move', slot: { day: dayKeyOf(appointment.startsAt), time: formatTime(appointment.startsAt) } };
+
 /** The schedule a conflict's "Інший час" chooses in: everything after the change and the other
  * resolutions, without this visit and the undecided ones, which cannot stay where they are. */
 export const scheduleForChoice = (
