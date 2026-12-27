@@ -104,7 +104,18 @@ export const UpdateNotice = () => {
               total={step.progress?.total ?? 0}
               accessibilityLabel="Завантаження оновлення"
             />
-          ) : step.kind === 'waiting' ? undefined : (
+          ) : step.kind === 'waiting' ? (
+            <Button
+              label="Пізніше"
+              variant="outline"
+              size="large"
+              onPress={() => {
+                // Leaving the wait too, so the update does not start by itself once all is saved.
+                setStep({ kind: 'offered' });
+                setLater(true);
+              }}
+            />
+          ) : (
             <ButtonRow>
               <Button
                 label="Оновити"

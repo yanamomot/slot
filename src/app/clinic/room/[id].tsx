@@ -234,7 +234,7 @@ const RoomEdit = () => {
             <Text>
               {procedures > 0
                 ? `Зникнуть з вибору ${countProcedures(procedures)} й фільтр на календарі.`
-                : 'Зникне з вибору фільтр на календарі.'}
+                : 'Зникне фільтр на календарі.'}
             </Text>
             {coming > 0 && (
               <Text>
