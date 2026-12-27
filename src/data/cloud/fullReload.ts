@@ -1,6 +1,6 @@
 import type { LocalDb } from '../db/local';
 import { deleteExpired, goneFromCloud } from '../db/retention';
-import { queueRow, type Table } from '../db/repository';
+import { queued, queueRow, unqueued, type Table } from '../db/repository';
 import type { LocalRow } from './pull';
 
 // A full reload puts the cloud's records in place of the phone's, but never takes a row only the phone
@@ -20,11 +20,7 @@ type LocalVersion = { id: string; version: number | null; queued: number };
 /** Takes off the phone the rows the cloud sends at the same or a newer version, and gives the rest. */
 export const dropConfirmed = async (db: LocalDb, table: Table, rows: readonly LocalRow[]) => {
   const cloud = new Map(rows.map((row) => [String(row.id), Number(row.version)]));
-  const local = await db.getAllAsync<LocalVersion>(
-    `SELECT id, version, EXISTS (SELECT 1 FROM outbox WHERE table_name = '${table}' AND row_id = ${table}.id) AS queued
-     FROM ${table}`,
-    [],
-  );
+  const local = await db.getAllAsync<LocalVersion>(`SELECT id, version, ${queued(table)} AS queued FROM ${table}`, []);
   const ids = new Set<string>();
   const unsent: string[] = [];
   let dropped = 0;
@@ -47,7 +43,7 @@ export const freeHourSlots = async (db: LocalDb, rows: readonly LocalRow[]) => {
     if (row.deleted !== 0) continue;
     await db.runAsync(
       `DELETE FROM working_hours WHERE room_id = ? AND weekday = ? AND deleted = 0
-       AND NOT EXISTS (SELECT 1 FROM outbox WHERE table_name = 'working_hours' AND row_id = working_hours.id)`,
+       AND ${unqueued('working_hours')}`,
       [row.room_id ?? null, row.weekday ?? null],
     );
   }

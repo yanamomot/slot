@@ -134,6 +134,14 @@ export const loadAll = async (db: LocalDb): Promise<StoredData> => {
   };
 };
 
+/** SQL that is true while the row `rowId` of `table` waits in the outbox; `rowId` is an SQL expression,
+ * the table's own `id` column unless given. */
+export const queued = (table: string, rowId = `${table}.id`) =>
+  `EXISTS (SELECT 1 FROM outbox WHERE table_name = '${table}' AND row_id = ${rowId})`;
+
+/** SQL that is true while the row is not in the outbox: the cloud has it, so the phone may drop or overwrite it. */
+export const unqueued = (table: string, rowId?: string) => `NOT ${queued(table, rowId)}`;
+
 /** Puts a row the database holds into the outbox; one the database no longer has is not queued. */
 export const queueRow = (db: LocalDb, table: Table, id: string) =>
   db.runAsync(
@@ -282,11 +290,7 @@ export const wipeAll = async (db: LocalDb) => {
     const waiting = waitingOf(await countQueued(db));
     if (waiting > 0) throw new Error(`Not wiping: ${waiting} changes wait for the cloud`);
     for (const table of TABLES) {
-      await db.runAsync(
-        `DELETE FROM ${table}
-         WHERE NOT EXISTS (SELECT 1 FROM outbox WHERE table_name = '${table}' AND row_id = ${table}.id)`,
-        [],
-      );
+      await db.runAsync(`DELETE FROM ${table} WHERE ${unqueued(table)}`, []);
     }
     for (const table of ['settings', 'app_users', 'sync_state']) {
       await db.runAsync(`DELETE FROM ${table}`, []);

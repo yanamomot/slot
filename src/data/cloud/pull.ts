@@ -6,7 +6,7 @@ import { clinicIso } from '@/format/date';
 
 import { ADDON_PICKS } from '../addons';
 import type { LocalDb } from '../db/local';
-import { COLUMNS, queueWrite, TABLES, type Table } from '../db/repository';
+import { COLUMNS, queueWrite, TABLES, unqueued, type Table } from '../db/repository';
 import { isRoomColor } from '../db/rows';
 import { codeOf } from './failure';
 import { dropConfirmed, freeHourSlots, queueUnsent, type Kept } from './fullReload';
@@ -216,7 +216,7 @@ const applyRows = async (db: LocalDb, { table, rows }: Pulled, onRow: () => void
   const upsert = `INSERT INTO ${table} (${names}) VALUES (${slots})
     ON CONFLICT (${key}) DO UPDATE SET ${updates}
     WHERE excluded.version > coalesce(${table}.version, 0)
-      AND NOT EXISTS (SELECT 1 FROM outbox WHERE table_name = '${table}' AND row_id = excluded.${key})`;
+      AND ${unqueued(table, `excluded.${key}`)}`;
   if (rows.length === 0) return 0;
   // Prepared once per table: a restore writes thousands of rows.
   const statement = await db.prepareAsync(upsert);

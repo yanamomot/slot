@@ -4,7 +4,7 @@ import { RETENTION_CLEANUP_EVERY_MS, RETENTION_TRACE_DAYS } from '@/config';
 import { clinicIso } from '@/format/date';
 
 import type { LocalDb } from './local';
-import { queueWrite, TABLES, type Table } from './repository';
+import { queueWrite, TABLES, unqueued, type Table } from './repository';
 
 // The phone's half of the sliding window (docs: data rules): the same rules the server runs each night
 // (supabase/migrations/*_retention.sql), because a row the server deletes for good leaves no trace to
@@ -14,10 +14,6 @@ import { queueWrite, TABLES, type Table } from './repository';
 // the newest stamp the server has given a row of this phone.
 
 const LAST_CLEANUP = 'last_cleanup';
-
-/** Not queued for the cloud: the rows a cleanup may take. */
-const unqueued = (table: string) =>
-  `NOT EXISTS (SELECT 1 FROM outbox WHERE table_name = '${table}' AND row_id = ${table}.id)`;
 
 /** The moments a rule compares with, each bound where its `?` stands. */
 type Limits = { cutoff: string; cutoffDay: string; trace: string };
