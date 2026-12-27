@@ -13,6 +13,7 @@ import { hoursOf, type Slot } from '@/features/booking/slots';
 import { FreeTimes } from '@/features/booking/FreeTimes';
 import { SuggestionCard } from '@/features/booking/SuggestionCard';
 import {
+  chosenSlot,
   finishLabel,
   repeatsOf,
   repeatWarning,
@@ -71,7 +72,7 @@ const TimeStep = () => {
   // Only a time on the day shown counts: her own pick, else the suggested one. A time on a day she is
   // not looking at is never booked from this screen.
   const picked = draft.picks[service.id];
-  const chosen = picked?.day === day ? picked : suggestion?.slot.day === day ? suggestion.slot : null;
+  const chosen = chosenSlot(picked, suggestion, day, data.now);
   const times = shownTimes(view, chosen);
 
   const room = data.rooms.find(({ id }) => id === service.roomId);

@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { Check } from 'lucide-react-native';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { useData } from '@/data/store';
@@ -15,6 +15,7 @@ import { dayKeyOf, formatMinutes, formatTime } from '@/format/date';
 import { formatPrice } from '@/format/money';
 import { joinWithDots, lowerFirst, shortNameOf } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useSingleFlight } from '@/hooks/useSingleFlight';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { BottomSheet } from '@/ui/BottomSheet';
@@ -36,29 +37,27 @@ const VisitAddons = () => {
   const [picks, setPicks] = useState<readonly AddonPick[]>(appointment.addons);
   const [clash, setClash] = useState<AddonsClash | null>(null);
   // One save at a time: a second tap would take the saved visit as the one to undo to.
-  const saving = useRef(false);
+  const once = useSingleFlight();
 
   const rows = addonRowsOf(data.serviceAddons, service.id, appointment.addons);
   const total = withAddonPicks(appointment, picks);
 
   const save = async (anyway: boolean) => {
-    if (saving.current) return;
     const outcome = addonsChangeOutcome(data.clinic, appointment, picks, data.now);
     if (outcome.kind === 'doesNotFit' && !anyway) {
       setClash(outcome.clash);
       return;
     }
     setClash(null);
-    saving.current = true;
-    const previous = await data.changeAddons(appointment.id, picks);
-    if (!previous) {
+    await once(async () => {
+      const previous = await data.changeAddons(appointment.id, picks);
       // Not saved (the save-failed sheet says so): "Зберегти" can be tapped again.
-      saving.current = false;
-      return;
-    }
-    data.offerUndo({ text: 'Доповнення змінено', detail: null, undo: () => data.restore(previous) });
-    // Back to the visit's day, as a cancel or a move: the undo toast lives there.
-    router.dismissTo({ pathname: '/', params: { date: dayKeyOf(appointment.startsAt) } });
+      if (!previous) return false;
+      data.offerUndo({ text: 'Доповнення змінено', detail: null, undo: () => data.restore(previous) });
+      // Back to the visit's day, as a cancel or a move: the undo toast lives there.
+      router.dismissTo({ pathname: '/', params: { date: dayKeyOf(appointment.startsAt) } });
+      return true;
+    });
   };
   // The longer visit goes to a new time: step 2 of a move of its own procedure, with these add-ons.
   const moveInstead = () => {

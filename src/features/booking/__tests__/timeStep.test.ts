@@ -4,7 +4,16 @@ import { DEMO_NOW, appointments, closures, dailyBreaks, services, workingHours }
 import type { Appointment, Service } from '@/data/types';
 import { NBSP } from '@/format/text';
 
-import { finishLabel, repeatsOf, repeatWarning, shownTimes, suggestionText, timeStepView } from '../timeStep';
+import {
+  chosenSlot,
+  stillFree,
+  finishLabel,
+  repeatsOf,
+  repeatWarning,
+  shownTimes,
+  suggestionText,
+  timeStepView,
+} from '../timeStep';
 import { demoId } from '@/data/demoIds';
 
 const data = { appointments, dailyBreaks, workingHours, closures };
@@ -127,5 +136,24 @@ describe("step 3 and the patient's saved visits", () => {
     const cancelled = { ...data, appointments: [...appointments, { ...saved, status: 'cancelled' as const }] };
     const view = timeStepView(cancelled, abdomen, TODAY, DEMO_NOW, koval, [], undefined);
     expect(view).toEqual(freeFor(null));
+  });
+});
+
+describe('a time picked a while ago', () => {
+  const day = '2026-12-15';
+  const slot = { day, time: '10:00' };
+
+  it('is not booked once it has passed, and nothing takes its place', () => {
+    const suggestion = { kind: 'nearest' as const, slot: { day, time: '11:00' } };
+    expect(chosenSlot(slot, suggestion, day, '2026-12-15T09:55:00+02:00')).toEqual(slot);
+    expect(chosenSlot(slot, suggestion, day, '2026-12-15T10:01:00+02:00')).toBeNull();
+    expect(chosenSlot(undefined, suggestion, day, '2026-12-15T10:01:00+02:00')).toEqual(suggestion.slot);
+  });
+
+  it('is not moved to once it is no longer free', () => {
+    const view = { kind: 'times' as const, free: ['10:00'], suggestion: null };
+    expect(stillFree(view, slot, day)).toEqual(slot);
+    expect(stillFree({ ...view, free: ['11:00'] }, slot, day)).toBeNull();
+    expect(stillFree(view, slot, '2026-12-16')).toBeNull();
   });
 });

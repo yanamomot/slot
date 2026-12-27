@@ -16,6 +16,7 @@ import { formatPhone } from '@/format/phone';
 import { joinWithDots, surnameOf } from '@/format/text';
 import { useBottomSpace } from '@/hooks/useBottomSpace';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useSingleFlight } from '@/hooks/useSingleFlight';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomSheet } from '@/ui/BottomSheet';
@@ -39,6 +40,8 @@ const VisitCard = () => {
   const { space } = useTheme();
   const bottomSpace = useBottomSpace();
   const [confirmCancel, setConfirmCancel] = useState(false);
+  // A second "Так, скасувати" would find a visit that can no longer be cancelled.
+  const once = useSingleFlight();
   const actionsRef = useRef<ViewInstance>(null);
 
   const { appointment, patient, service, room } = visitRow(data, id);
@@ -54,17 +57,19 @@ const VisitCard = () => {
   // The hint speaks of «Перенести» and «Скасувати запис», so it waits for a visit that offers them.
   const hint = useHint('visit', changeable);
 
-  const cancel = async () => {
-    setConfirmCancel(false);
-    const previous = await data.cancel(appointment.id);
-    if (!previous) return;
-    data.offerUndo({
-      text: `Запис ${surnameOf(patient.name)} скасовано`,
-      detail: null,
-      undo: () => data.restore(previous),
+  const cancel = () =>
+    once(async () => {
+      setConfirmCancel(false);
+      const previous = await data.cancel(appointment.id);
+      if (!previous) return false;
+      data.offerUndo({
+        text: `Запис ${surnameOf(patient.name)} скасовано`,
+        detail: null,
+        undo: () => data.restore(previous),
+      });
+      router.dismissTo({ pathname: '/', params: { date: day } });
+      return true;
     });
-    router.dismissTo({ pathname: '/', params: { date: day } });
-  };
 
   return (
     <View style={{ flex: 1 }}>

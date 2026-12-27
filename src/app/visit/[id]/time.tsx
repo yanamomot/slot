@@ -1,6 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
 import { ArrowLeftRight } from 'lucide-react-native';
-import { useRef } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { MOVE_STEPS } from '@/config';
@@ -10,7 +9,7 @@ import { NoFreeTimeCard } from '@/features/booking/NoFreeTimeCard';
 import { hoursOf } from '@/features/booking/slots';
 import { SuggestionCard } from '@/features/booking/SuggestionCard';
 import { sameAddons, withPicks } from '@/features/booking/addons';
-import { timeStepView } from '@/features/booking/timeStep';
+import { stillFree, timeStepView } from '@/features/booking/timeStep';
 import { visitRow } from '@/features/day/dayView';
 import { WeekStrip } from '@/features/day/WeekStrip';
 import { useMoveDraft } from '@/features/move/draft';
@@ -19,6 +18,7 @@ import { formatPrice } from '@/format/money';
 import { joinWithDots, NBSP, shortNameOf, surnameOf } from '@/format/text';
 import { useBottomSpace } from '@/hooks/useBottomSpace';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useSingleFlight } from '@/hooks/useSingleFlight';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
@@ -36,7 +36,7 @@ const MoveTime = () => {
   const { space } = useTheme();
   const bottomSpace = useBottomSpace();
   // A second tap on "Перенести" before the day opens must not move the visit twice (specification).
-  const moving = useRef(false);
+  const once = useSingleFlight();
 
   const { appointment, patient } = visitRow(data, id);
   const service = data.services.find((item) => item.id === draft.serviceId);
@@ -58,7 +58,8 @@ const MoveTime = () => {
     [],
     undefined,
   );
-  const chosen = draft.slot?.day === day ? draft.slot : null;
+  // A time picked a while ago may have passed or been taken meanwhile.
+  const chosen = stillFree(view, draft.slot, day);
   const unchanged =
     chosen !== null &&
     service.id === appointment.serviceId &&
@@ -67,26 +68,24 @@ const MoveTime = () => {
   const full = view.kind === 'no_hours' || view.free.length === 0;
   const hasBar = !full;
 
-  const move = async () => {
-    if (!chosen || moving.current) return;
-    moving.current = true;
-    const previous = await data.move(appointment.id, {
-      serviceId: service.id,
-      startsAt: isoAt(chosen.day, chosen.time),
-      addons: draft.addons,
-    });
-    if (!previous) {
+  const move = () =>
+    once(async () => {
+      if (!chosen) return false;
+      const previous = await data.move(appointment.id, {
+        serviceId: service.id,
+        startsAt: isoAt(chosen.day, chosen.time),
+        addons: draft.addons,
+      });
       // Not saved: the screen stays, and "Перенести" can be tapped again.
-      moving.current = false;
-      return;
-    }
-    data.offerUndo({
-      text: `${surnameOf(patient.name)} перенесено на`,
-      detail: `${formatShortDate(chosen.day)}, ${chosen.time}`,
-      undo: () => data.restore(previous),
+      if (!previous) return false;
+      data.offerUndo({
+        text: `${surnameOf(patient.name)} перенесено на`,
+        detail: `${formatShortDate(chosen.day)}, ${chosen.time}`,
+        undo: () => data.restore(previous),
+      });
+      router.dismissTo({ pathname: '/', params: { date: oldDay } });
+      return true;
     });
-    router.dismissTo({ pathname: '/', params: { date: oldDay } });
-  };
 
   return (
     <View style={{ flex: 1 }}>

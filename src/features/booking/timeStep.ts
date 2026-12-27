@@ -7,6 +7,7 @@ import {
   formatDayAccusative,
   formatShortDate,
   formatTime,
+  momentOf,
   type DayKey,
 } from '@/format/date';
 import { lowerFirst } from '@/format/text';
@@ -71,6 +72,22 @@ export const timeStepView = (
   const slot = nearestFree(data, service.roomId, service.durationMin, from, now, busyOn);
   return { kind: 'times', free, suggestion: slot && { kind: 'nearest', slot } };
 };
+
+/** The time step 3 books on the day shown: her own pick, else the suggested one. A pick that has passed
+ * meanwhile is not booked, and no other time takes its place by itself. */
+export const chosenSlot = (
+  picked: Slot | undefined,
+  suggestion: Suggestion | null,
+  day: DayKey,
+  now: string,
+): Slot | null => {
+  if (picked?.day === day) return momentOf(day, picked.time).getTime() > new Date(now).getTime() ? picked : null;
+  return suggestion?.slot.day === day ? suggestion.slot : null;
+};
+
+/** The picked time on the day shown, only while it is still among the free ones. */
+export const stillFree = (view: TimeStepView, picked: Slot | null, day: DayKey): Slot | null =>
+  view.kind === 'times' && picked?.day === day && view.free.includes(picked.time) ? picked : null;
 
 /** Visits of the patient to the same procedure that day, in time order: a possible repeat (2.4). */
 export const repeatsOf = (
