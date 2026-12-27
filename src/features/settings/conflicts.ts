@@ -33,14 +33,20 @@ const spanOf = (appointment: Appointment): { start: number; end: number } => {
 const clear = (a: { start: number; end: number }, b: { start: number; end: number }): boolean =>
   a.end <= b.start || b.end <= a.start;
 
+/** The active visits of today and later: earlier ones neither conflict nor take a time to come. */
+const activeSinceToday = (appointments: readonly Appointment[], now: string): Appointment[] => {
+  const todayMs = momentOf(dayKeyOf(now), '00:00').getTime();
+  return appointments.filter((item) => item.status === 'active' && startOf(item) >= todayMs);
+};
+
 /** Active visits still to come that do not fit the schedule: outside the room's hours, in its break
  * or closed time, or overlapping a visit that starts before them. Visits are taken room by room and
  * day by day, so the schedule of each day is worked out once. */
 const misfits = (state: ClinicState, now: string): Appointment[] => {
   const nowMs = new Date(now).getTime();
   const days = new Map<string, { roomId: string; day: DayKey; visits: Appointment[] }>();
-  for (const appointment of state.appointments) {
-    if (appointment.status !== 'active') continue;
+  // Visits before today cannot conflict, and working out their days would take most of the time.
+  for (const appointment of activeSinceToday(state.appointments, now)) {
     const day = dayKeyOf(appointment.startsAt);
     const key = `${appointment.roomId} ${day}`;
     const group = days.get(key) ?? { roomId: appointment.roomId, day, visits: [] };
@@ -114,12 +120,6 @@ const addToDay = (days: Map<DayKey, Appointment[]>, day: DayKey, appointment: Ap
   const visits = days.get(day);
   if (visits) visits.push(appointment);
   else days.set(day, [appointment]);
-};
-
-/** The active visits of today and later: earlier ones neither conflict nor take a time to come. */
-const activeSinceToday = (appointments: readonly Appointment[], now: string): Appointment[] => {
-  const todayMs = momentOf(dayKeyOf(now), '00:00').getTime();
-  return appointments.filter((item) => item.status === 'active' && startOf(item) >= todayMs);
 };
 
 /** The nearest free time for each conflict in time order, each one leaving room for the next; a
