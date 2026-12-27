@@ -8,7 +8,7 @@ import { formatPhone, typePhone } from '@/format/phone';
 
 import { againTicks } from './again';
 import { followPatient, nameAfterTyping, patientsOnPhone, type TypedName } from './person';
-import type { Slot } from './slots';
+import type { TimePick } from './pick';
 
 // The booking being filled in across its steps, like the state of a multi-page form held above its
 // routes: it lives in the layout of /book/[day] and is gone when the flow is left.
@@ -41,7 +41,7 @@ export type BookingDraft = TypedName & {
   /** Procedures picked on step 2, in the order of the clinic's list. */
   serviceIds: readonly string[];
   /** The time picked on step 3 for each procedure, by service id. */
-  picks: Readonly<Record<string, Slot>>;
+  picks: Readonly<Record<string, TimePick>>;
   /** The add-ons ticked for each procedure, by service id. */
   addonIds: Readonly<Record<string, readonly string[]>>;
   /** The day whose free time step 3 shows; the calendar (4.1) changes it. */
@@ -65,7 +65,7 @@ type BookingDraftValue = {
   otherPerson: () => void;
   toggleService: (serviceId: string) => void;
   toggleAddon: (serviceId: string, addonId: string) => void;
-  pick: (serviceId: string, slot: Slot) => void;
+  pick: (serviceId: string, slot: TimePick) => void;
   browse: (day: DayKey) => void;
   saved: (booking: Booking) => void;
   /** "Щось не так? Виправити": back to the steps, to replace the booking just saved. */

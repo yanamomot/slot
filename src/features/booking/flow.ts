@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 
 import { useData } from '@/data/store';
 import type { Service, ServiceAddon } from '@/data/types';
@@ -7,10 +7,10 @@ import { checkPhone } from '@/format/phone';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 
 import { picksOf, withPicks } from './addons';
-import { replaceBooking } from './correction';
+import { replaceBooking, withoutBooking } from './correction';
 import { useBookingDraft, type BookingDraft } from './draft';
 import { knownPatient } from './person';
-import type { Slot } from './slots';
+import { firstStalePick, type TimePick } from './pick';
 
 /** The procedures picked on step 2, in their order, each with the length and price of its ticked add-ons. */
 export const proceduresOf = (
@@ -25,18 +25,20 @@ export const proceduresOf = (
   );
 
 /**
- * Takes the time of procedure `index` and moves on: to the time of the next procedure, or, after the
+ * `takeTime` takes the time of procedure `index` and moves on: to the time of the next procedure, or, after the
  * last one, saves the visits and opens "Записано!". `replace` leaves the current screen out of the
- * way back, as "Інший час вручну" does.
+ * way back, as "Інший час вручну" does. A time picked that passed or was taken meanwhile is not saved:
+ * its step opens again. `saving` is true while the visits are being written.
  */
 export const useTakeTime = () => {
   const router = useGuardedRouter();
   const data = useData();
-  const { draft, pick, saved } = useBookingDraft();
+  const { draft, pick, browse, saved } = useBookingDraft();
   // A second tap on "Записати" before "Записано!" opens must not book the visits again.
   const booking = useRef(false);
+  const [saving, setSaving] = useState(false);
 
-  return async (index: number, slot: Slot, how: 'push' | 'replace') => {
+  const takeTime = async (index: number, slot: TimePick, how: 'push' | 'replace') => {
     const procedures = proceduresOf(draft, data.services, data.serviceAddons);
     const service = procedures[index];
     if (!service) {
@@ -49,12 +51,25 @@ export const useTakeTime = () => {
       return;
     }
     if (booking.current) return;
+    const picks = { ...draft.picks, [service.id]: slot };
+    const patient = knownPatient(draft, data.patients);
+    const others = withoutBooking(data.appointments, draft.correcting);
+    const stale = firstStalePick(others, procedures, picks, patient?.id ?? null, data.now);
+    const staleProcedure = procedures[stale];
+    const stalePick = staleProcedure && picks[staleProcedure.id];
+    if (stalePick) {
+      browse(stalePick.day);
+      // The step in front already shows the taken time; any other one has to be opened.
+      if (stale !== index || how === 'replace') {
+        go({ pathname: '/book/[day]/time', params: { day: draft.day, index: String(stale) } });
+      }
+      return;
+    }
     booking.current = true;
     const phone = checkPhone(draft.phoneText);
     if (!phone.ok) {
       throw new Error('Step 3 is reached only with a checked number');
     }
-    const picks = { ...draft.picks, [service.id]: slot };
     const items = procedures.map((item) => {
       const picked = picks[item.id];
       if (!picked) {
@@ -63,7 +78,7 @@ export const useTakeTime = () => {
       const addons = picksOf(data.serviceAddons, draft.addonIds[item.id] ?? []);
       return { serviceId: item.id, startsAt: isoAt(picked.day, picked.time), addons };
     });
-    const patient = knownPatient(draft, data.patients);
+    setSaving(true);
     const done = await data.book(
       patient ? { id: patient.id } : { name: draft.name.trim(), phoneE164: phone.e164 },
       items,
@@ -71,9 +86,12 @@ export const useTakeTime = () => {
     if (!done) {
       // Not saved: the step stays, and "Записати" can be tapped again.
       booking.current = false;
+      setSaving(false);
       return;
     }
     saved(draft.correcting ? await replaceBooking(data, draft.correcting, done) : done);
     go({ pathname: '/book/[day]/done', params: { day: draft.day } });
   };
+
+  return { takeTime, saving };
 };
