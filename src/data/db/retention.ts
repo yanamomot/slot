@@ -86,7 +86,7 @@ const readMonths = async (db: LocalDb): Promise<number | null> => {
 
 /** The newest moment the server has stamped on a row of this phone (ms), or null before any: the latest
  * time the phone can be sure has passed. */
-const newestStamp = async (db: LocalDb): Promise<number | null> => {
+export const newestStamp = async (db: LocalDb): Promise<number | null> => {
   // Julian day 2440587.5 is 1970-01-01T00:00:00Z.
   const newestOf = [...TABLES, 'settings'].map((table) => `SELECT max(julianday(updated_at)) AS day FROM ${table}`);
   const row = await db.getFirstAsync<{ ms: number | null }>(
