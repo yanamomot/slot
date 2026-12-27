@@ -135,8 +135,8 @@ const VisitCard = () => {
             <ButtonRow>
               <Button
                 label="Прийшов"
-                icon={Check}
-                variant={attended === true ? 'primary' : 'soft'}
+                icon={attended === true ? Check : undefined}
+                variant={attended === true ? 'primary' : 'muted'}
                 onPress={() => data.setAttended(appointment.id, true)}
               />
               <Button
