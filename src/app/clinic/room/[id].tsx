@@ -13,6 +13,7 @@ import { WEEKDAYS } from '@/data/types';
 import { hoursSummary } from '@/features/settings/hoursText';
 import { hoursChanged, initialRoomDraft, ROOM_COLORS, roomChanged, withRoom } from '@/features/settings/room';
 import { useRoomDraft } from '@/features/settings/roomDraft';
+import { useClinicSave } from '@/features/settings/useClinicSave';
 import { countAppointments, countProcedures, pluralUk } from '@/format/plural';
 import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
@@ -49,6 +50,9 @@ const RoomForm = ({ id }: { id: string }) => {
   const [sheet, setSheet] = useState<'hours' | 'hide' | 'leave' | null>(null);
   // The change with the new hours, made when "Зберегти" asks about them.
   const [asked, setAsked] = useState<{ apply: ClinicChange } | null>(null);
+  const saveOnce = useClinicSave('leave');
+  // Made once, so whatever saves this new room saves it under one id.
+  const [newRoomId] = useState(() => data.newId());
   // The draft belongs to this screen: leaving it, saved or not, drops it.
   useEffect(() => clear, [clear]);
 
@@ -76,11 +80,9 @@ const RoomForm = ({ id }: { id: string }) => {
   };
   useBackPress(leave);
   /** Leaves the screen only once the change is saved; otherwise «Не вдалося зберегти на телефоні» shows over it. */
-  const saveAndClose = async (change: ClinicChange) => {
-    if (await data.changeClinic(change)) close();
-  };
+  const saveAndClose = (change: ClinicChange) => saveOnce(change, close);
   const save = async () => {
-    const apply = changesFrom(base, withRoom(base, roomId ?? data.newId(), draft, data.newId));
+    const apply = changesFrom(base, withRoom(base, roomId ?? newRoomId, draft, data.newId));
     if (roomId && hoursChanged(initialRoomDraft(base, roomId), draft)) {
       setAsked({ apply });
       setSheet('hours');

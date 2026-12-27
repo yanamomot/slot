@@ -20,6 +20,7 @@ import {
   withService,
 } from '@/features/settings/service';
 import { ServiceAddons } from '@/features/settings/ServiceAddons';
+import { useClinicSave } from '@/features/settings/useClinicSave';
 import { formatDuration, MINUTES_PER_HOUR } from '@/format/date';
 import { KOPECKS_PER_HRYVNIA } from '@/format/money';
 import { countAppointments, pluralUk } from '@/format/plural';
@@ -51,6 +52,7 @@ const ServiceEdit = () => {
   const data = useData();
   const { offerUndo } = useUndo();
   const { start } = useChange();
+  const saveOnce = useClinicSave('leave');
   const { space } = useTheme();
   // The settings as the screen opened: the form starts from them, and a save writes what differs.
   const [base] = useState(() => data.clinic);
@@ -111,9 +113,7 @@ const ServiceEdit = () => {
   const overlapping = sheet === 'duration' ? conflictsOf(data.clinic, forBooked()(data.clinic), data.now) : [];
 
   /** Leaves the screen only once the change is saved; otherwise «Не вдалося зберегти на телефоні» shows over it. */
-  const saveAndClose = async (change: ClinicChange) => {
-    if (await data.changeClinic(change)) router.back();
-  };
+  const saveAndClose = (change: ClinicChange) => saveOnce(change, () => router.back());
   const save = async () => {
     if (asksAboutBooked(existing, minutes, coming.length)) {
       setSheet('duration');
@@ -125,10 +125,10 @@ const ServiceEdit = () => {
     setSheet(null);
     const apply = forBooked();
     if (overlapping.length === 0) {
-      const revert = await data.changeClinic(apply);
-      if (!revert) return;
-      offerUndo({ text: 'Тривалість змінено', detail: null, undo: () => data.revertClinic(revert) });
-      router.back();
+      await saveOnce(apply, (revert) => {
+        offerUndo({ text: 'Тривалість змінено', detail: null, undo: () => data.revertClinic(revert) });
+        router.back();
+      });
       return;
     }
     start(

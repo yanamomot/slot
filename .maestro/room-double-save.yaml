@@ -1,0 +1,24 @@
+# A quick double tap on «Створити кабінет» makes one room, not two (10.1): the second tap lands while the
+# first one saves and is ignored.
+appId: com.yanamomot.slot
+tags: [settings]
+---
+- runFlow: common/launch.yaml
+- tapOn: 'Налаштування'
+- tapOn: 'Послуги й кабінети.*'
+- scrollUntilVisible:
+    element: 'Новий кабінет'
+- tapOn: 'Новий кабінет'
+- tapOn: 'Назва'
+- inputText: 'Кардіологія'
+- hideKeyboard
+- tapOn:
+    text: 'Створити кабінет'
+    repeat: 2
+    delay: 50
+- assertVisible: 'Послуги й кабінети'
+- scrollUntilVisible:
+    element: 'Змінити кабінет: Кардіологія,.*'
+- assertNotVisible:
+    text: 'Змінити кабінет: Кардіологія,.*'
+    index: 1
