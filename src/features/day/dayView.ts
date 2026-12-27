@@ -109,20 +109,28 @@ const groupByStart = (rows: readonly DayRow[]): TimeGroup[] => {
   return groups;
 };
 
-// A room on a day off, or closed for the whole day, does not work; a closed hour leaves the day open.
+const hasVisitIn = (data: DayData, day: DayKey, roomId: string): boolean =>
+  appointmentsOfDay(data.appointments, day).some((item) => item.status === 'active' && item.roomId === roomId);
+
+// A room on a day off, or closed for the whole day, does not work; a closed hour leaves the day open. A
+// hidden room works only on the days it still has visits.
 const isWorkingDay = (data: DayData, day: DayKey): boolean =>
-  data.rooms.some((room) => !room.hidden && hoursOf(data, room.id, day) !== undefined);
+  data.rooms.some(
+    (room) => hoursOf(data, room.id, day) !== undefined && (!room.hidden || hasVisitIn(data, day, room.id)),
+  );
 
 /** A day no room works: struck out on the week strip and in the month calendar. */
 export const isClosedDay = (data: DayData, day: DayKey): boolean => !isWorkingDay(data, day);
 
-/** The first day after this one on which some room works (the day of the reminder calls). A holiday
- * closure can span weeks, so the search goes as far as the search for free time does. Null when no
- * room works at all: a first run before any room has hours (K7), or a phone not yet restored. */
+/** The first day after this one on which some room works or someone is booked (the day of the reminder
+ * calls): a visit booked by hand on a day off needs its call too. A holiday closure can span weeks, so
+ * the search goes as far as the search for free time does. Null when there is no such day: a first run
+ * before any room has hours (K7), or a phone not yet restored. */
 export const nextWorkingDay = (data: DayData, day: DayKey): DayKey | null => {
   for (let offset = 1; offset <= NEAREST_FREE_SEARCH_DAYS; offset += 1) {
     const candidate = addDaysToKey(day, offset);
-    if (isWorkingDay(data, candidate)) return candidate;
+    if (isWorkingDay(data, candidate) || data.rooms.some((room) => hasVisitIn(data, candidate, room.id)))
+      return candidate;
   }
   return null;
 };

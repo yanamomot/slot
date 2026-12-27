@@ -6,7 +6,7 @@ import { AppState } from 'react-native';
 import { reportError } from '@/features/crashes/reportProblem';
 import { dayKeyOf } from '@/format/date';
 
-import { changesFrom, type ClinicChange } from './clinicChange';
+import { changesFrom, revertOf, type ClinicChange, type ClinicRevert } from './clinicChange';
 import { commitChange, type Change } from './commit';
 import { countInCloud, readFromCloud, sendToCloud } from './cloud/client';
 import type { PullResult } from './cloud/pull';
@@ -107,8 +107,10 @@ type DataContextValue = {
   /** The settings and the visits together: what a change of the settings starts from. */
   clinic: ClinicState;
   /** Saves a change of the settings with the visits it moved or cancelled, all at once (rows 9–11).
-   * Gives "Відмінити", which puts back only the rows this save wrote, or null when it was not saved. */
-  changeClinic: (change: ClinicChange) => Promise<(() => void) | null>;
+   * Gives what `revertClinic` needs to take it back, or null when it was not saved. */
+  changeClinic: (change: ClinicChange) => Promise<ClinicRevert | null>;
+  /** "Відмінити" of a settings change: puts back only the rows that save wrote. */
+  revertClinic: (revert: ClinicRevert) => void;
   /** A new id (a UUID made on the phone) for a room, a procedure, hours or a closure. */
   newId: () => string;
   /** The database refused a change: «Не вдалося зберегти на телефоні» is on screen until she picks.
@@ -317,17 +319,14 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     return saved ? previous : null;
   };
 
-  const changeClinic = async (change: ClinicChange): Promise<(() => void) | null> => {
+  const changeClinic = async (change: ClinicChange): Promise<ClinicRevert | null> => {
     let before: StoredData | null = null;
     const saved = await commit((state) => {
       before = state;
       return { ...change(state), patients: state.patients };
     });
     if (!saved || !before) return null;
-    const undo = changesFrom(saved, before);
-    return () => {
-      void changeClinic(undo);
-    };
+    return revertOf(before, saved);
   };
 
   const value: DataContextValue = {
@@ -373,6 +372,9 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     cancel: (appointmentId) => changeVisit(appointmentId, (_state, previous) => ({ ...previous, status: 'cancelled' })),
     restore: async (previous) => (await commit(changeAppointment(previous.id, () => previous))) !== null,
     changeClinic,
+    revertClinic: ({ base, next }) => {
+      void changeClinic(changesFrom(base, next));
+    },
     newId,
     updatePatient: async (patient) =>
       (await commit((state) => {

@@ -19,6 +19,7 @@ import { checkPhone } from '@/format/phone';
 import PhoneCalls from '@/modules/phone-calls/src/PhoneCallsModule';
 import type { NativeCurrentCall, NativePickedPhone } from '@/modules/phone-calls/src/PhoneCalls.types';
 
+import { askForCallerId } from './callerId';
 import { callLogEntries } from './callLog';
 import { latestOnly } from './latestOnly';
 
@@ -176,7 +177,7 @@ export const CallsProvider = ({ children }: { children: ReactNode }) => {
       return answer === PermissionsAndroid.RESULTS.GRANTED;
     },
     allowCallerId: async () => {
-      const granted = await PhoneCalls.requestScreeningRole();
+      const granted = await askForCallerId();
       refresh(setSnapshot);
       return granted;
     },

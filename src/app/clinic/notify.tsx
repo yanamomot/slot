@@ -24,27 +24,30 @@ import { Text } from '@/ui/Text';
 
 // Whom to call after "Перенести записи" is saved: every moved or cancelled visit with its number. Leaving
 // goes back to the list the change was started from and only then offers "Відмінити", so its time does
-// not run out while she is calling.
+// not run out while she is calling. The list stays until then, also when Android closes the app.
 const Notify = () => {
   const router = useGuardedRouter();
   const data = useData();
-  const { saved } = useChange();
+  const { saved, dismiss } = useChange();
   const { space } = useTheme();
   const done = () => {
     if (!saved) return;
-    data.offerUndo(saved.offer);
+    data.offerUndo({ ...saved.offer, undo: () => data.revertClinic(saved.revert) });
+    dismiss();
     router.dismissTo(saved.returnTo);
   };
   useBackPress(done);
   if (!saved) {
     return <Redirect href="/settings" />;
   }
+  // A list kept across a restart may name a visit the records no longer hold.
+  const visits = saved.visits.filter((before) => data.appointments.some(({ id }) => id === before.id));
 
   return (
     <View style={{ flex: 1 }}>
-      <ScreenHeader title="Попередьте пацієнтів" subtitle={countAppointments(saved.visits.length)} onBack={done} />
+      <ScreenHeader title="Попередьте пацієнтів" subtitle={countAppointments(visits.length)} onBack={done} />
       <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.md }}>
-        {saved.visits.map((before) => {
+        {visits.map((before) => {
           const { appointment, patient, service, room } = visitRow(data, before.id);
           return (
             <Card key={before.id} style={{ padding: space.lg, gap: space.sm }}>

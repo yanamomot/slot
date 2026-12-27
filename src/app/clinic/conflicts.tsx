@@ -11,6 +11,7 @@ import { dayKeyOf } from '@/format/date';
 import { countAppointments } from '@/format/plural';
 import { capitalize } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
@@ -31,6 +32,7 @@ const Conflicts = () => {
   const data = useData();
   const { change, resolutions, resolve, browse, finish } = useChange();
   const { space } = useTheme();
+  const toastSpace = useToastSpace();
   if (!change) {
     return <Redirect href="/settings" />;
   }
@@ -38,11 +40,12 @@ const Conflicts = () => {
   const after = change.apply(data.clinic);
   const undecided = undecidedIds(resolutions).length;
   const save = async () => {
-    const undo = await data.changeClinic((current) => withResolutions(change.apply(current), resolutions));
-    if (!undo) return;
+    const revert = await data.changeClinic((current) => withResolutions(change.apply(current), resolutions));
+    if (!revert) return;
     finish({
       visits: change.conflicts,
-      offer: { text: capitalize([...resolvedText(resolutions), change.done].join(', ')), detail: null, undo },
+      offer: { text: capitalize([...resolvedText(resolutions), change.done].join(', ')), detail: null },
+      revert,
       returnTo: change.returnTo,
     });
     router.replace('/clinic/notify');
@@ -51,7 +54,14 @@ const Conflicts = () => {
   return (
     <View style={{ flex: 1 }}>
       <ScreenHeader title="Перенести записи" subtitle={change.subtitle} onBack={() => router.back()} />
-      <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.md }}>
+      <ScrollView
+        contentContainerStyle={{
+          padding: space.lg,
+          paddingTop: space.md,
+          paddingBottom: space.lg + toastSpace,
+          gap: space.md,
+        }}
+      >
         <Text color="textMuted">
           Застосунок підібрав найближчий вільний час. Для кожного можна вибрати інший час або скасувати запис.
         </Text>

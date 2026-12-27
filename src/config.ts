@@ -118,6 +118,9 @@ export const RELEASE_CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
  * stalled connection fails like no internet and the sync tries again: React Native sets no limit. */
 export const NETWORK_TIMEOUT_MS = 30_000;
 
+/** The on-phone error log keeps this many of the last events for the report to Yana (docs: code). */
+export const ERROR_LOG_LIMIT = 200;
+
 /** The phone's clock is "obviously wrong" once it differs from the server's time by more than this: far
  * beyond what a request takes or an unset clock drifts, and enough to put "now" at another visit. */
 export const CLOCK_WRONG_AFTER_MS = 10 * 60 * 1000;

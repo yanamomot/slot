@@ -13,6 +13,7 @@ import { dayKeyOf } from '@/format/date';
 import { shortNameOf } from '@/format/text';
 import { useBottomSpace } from '@/hooks/useBottomSpace';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 
@@ -24,6 +25,7 @@ const ConflictTime = () => {
   const data = useData();
   const { change, resolutions, resolve, choiceDay: day, browse } = useChange();
   const { space } = useTheme();
+  const toastSpace = useToastSpace();
   const bottomSpace = useBottomSpace();
   const action = resolutions.find(({ appointmentId }) => appointmentId === id)?.action;
   const appointment = change?.conflicts.find((item) => item.id === id);
@@ -41,7 +43,12 @@ const ConflictTime = () => {
     <View style={{ flex: 1 }}>
       <ScreenHeader title="Інший час" subtitle={shortNameOf(patient.name)} onBack={() => router.back()} />
       <ScrollView
-        contentContainerStyle={{ padding: space.lg, paddingTop: space.md, paddingBottom: bottomSpace, gap: space.md }}
+        contentContainerStyle={{
+          padding: space.lg,
+          paddingTop: space.md,
+          paddingBottom: bottomSpace + toastSpace,
+          gap: space.md,
+        }}
       >
         <WeekStrip
           day={day}

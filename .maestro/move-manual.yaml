@@ -1,0 +1,27 @@
+# Moves a visit from "Інший час вручну" (5.3 with the rules of 4.2): the wheels start on the time picked on
+# step 2, and the move is saved from there.
+appId: com.yanamomot.slot
+tags: [visit]
+---
+- runFlow: common/launch.yaml
+- scrollUntilVisible:
+    element: 'Лисенко Ганна'
+- tapOn: 'Лисенко Ганна'
+- tapOn: 'Перенести'
+- runFlow:
+    when:
+      visible: 'Далі — вибрати дату'
+    commands:
+      - tapOn: 'Далі — вибрати дату'
+- tapOn: '12:45'
+- scrollUntilVisible:
+    element: 'Інший час вручну…'
+- tapOn: 'Інший час вручну…'
+- assertVisible: 'Інший час'
+- assertVisible: 'Перенести на 12:45'
+- tapOn: 'Перенести на 12:45'
+- assertVisible: 'Сьогодні.*9 записів'
+- scrollUntilVisible:
+    element: 'Лисенко Ганна'
+- tapOn: 'Лисенко Ганна'
+- assertVisible: '.*12:45.*'

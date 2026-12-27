@@ -123,9 +123,9 @@ const ServiceEdit = () => {
     setSheet(null);
     const apply = forBooked();
     if (overlapping.length === 0) {
-      const undo = await data.changeClinic(apply);
-      if (!undo) return;
-      data.offerUndo({ text: 'Тривалість змінено', detail: null, undo });
+      const revert = await data.changeClinic(apply);
+      if (!revert) return;
+      data.offerUndo({ text: 'Тривалість змінено', detail: null, undo: () => data.revertClinic(revert) });
       router.back();
       return;
     }

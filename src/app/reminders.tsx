@@ -10,6 +10,7 @@ import { formatShortDate } from '@/format/date';
 import { countAppointments } from '@/format/plural';
 import { joinWithDots } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { ScreenHeader } from '@/ui/ScreenHeader';
@@ -20,6 +21,7 @@ const RemindersScreen = () => {
   const router = useGuardedRouter();
   const data = useData();
   const { space } = useTheme();
+  const toastSpace = useToastSpace();
   const insets = useSafeAreaInsets();
   const view = buildRemindersView(data);
   // No room works any more (all hidden or without hours since the button was tapped): back to the day.
@@ -49,7 +51,7 @@ const RemindersScreen = () => {
         contentContainerStyle={{
           paddingTop: space.md,
           paddingHorizontal: space.lg,
-          paddingBottom: insets.bottom + space.xl,
+          paddingBottom: insets.bottom + space.xl + toastSpace,
           gap: space.sm,
         }}
       >

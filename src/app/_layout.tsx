@@ -14,6 +14,7 @@ import { useLocalDatabase } from '@/data/db/useLocalDatabase';
 import { ClockProvider } from '@/data/clock';
 import { CallsProvider } from '@/features/calls/CallsProvider';
 import { dismissFailedDial, useFailedDial } from '@/features/calls/dial';
+import { reportError } from '@/features/crashes/reportProblem';
 import { startCrashReporting } from '@/features/crashes/crashReporting';
 import { DataProvider, useData } from '@/data/store';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
@@ -27,6 +28,7 @@ import { Button } from '@/ui/Button';
 import { IconCircle } from '@/ui/IconCircle';
 import { ScreenStack } from '@/ui/ScreenStack';
 import { Text } from '@/ui/Text';
+import { ToastAreaProvider, useToastArea } from '@/ui/toastArea';
 import { toastBottom } from '@/ui/toastPlacement';
 import { UndoToast } from '@/ui/UndoToast';
 
@@ -149,14 +151,23 @@ const UndoToastHost = () => {
   const { fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const segments = useSegments();
+  const { barHeight, setToastHeight } = useToastArea();
   if (!app || !undoOffer) return null;
   return (
     <View
+      onLayout={(event) => setToastHeight(event.nativeEvent.layout.height)}
       style={{
         position: 'absolute',
         left: space.lg,
         right: space.lg,
-        bottom: toastBottom(segments, size, space, insets.bottom, font.size.caption * font.lineHeight.body * fontScale),
+        bottom: toastBottom(
+          segments,
+          size,
+          space,
+          insets.bottom,
+          font.size.caption * font.lineHeight.body * fontScale,
+          barHeight,
+        ),
       }}
     >
       {/* A new offer restarts its time. */}
@@ -184,7 +195,13 @@ const ReloadCover = () => {
       // Back does nothing: the cover goes away by itself once the records are in.
       onRequestClose={() => undefined}
     >
-      {reload !== null && <RestoreScreen restore={{ kind: 'running', progress: reload }} onRetry={() => undefined} />}
+      {reload !== null && (
+        <RestoreScreen
+          restore={{ kind: 'running', progress: reload }}
+          onRetry={() => undefined}
+          onReport={() => undefined}
+        />
+      )}
     </Modal>
   );
 };
@@ -202,8 +219,10 @@ const ThemedStack = () => {
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <GuardedStack />
-      <UndoToastHost />
+      <ToastAreaProvider>
+        <GuardedStack />
+        <UndoToastHost />
+      </ToastAreaProvider>
       <ReloadCover />
       <SaveFailedSheet />
       <DialFailedSheet />
@@ -264,9 +283,8 @@ const CrashScreen = ({ retry }: Pick<ErrorBoundaryProps, 'retry'>) => {
  */
 export const ErrorBoundary = ({ error, retry }: ErrorBoundaryProps) => {
   useEffect(() => {
-    console.error('A screen failed to draw', error);
     // The boundary has caught it, so Sentry would not see it by itself.
-    Sentry.captureException(error);
+    reportError('A screen failed to draw', error);
     // The database may fail before the first screen, while the splash still covers everything.
     hideSplash();
   }, [error]);

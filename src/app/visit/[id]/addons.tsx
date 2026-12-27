@@ -16,6 +16,7 @@ import { formatPrice } from '@/format/money';
 import { joinWithDots, lowerFirst, shortNameOf } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useSingleFlight } from '@/hooks/useSingleFlight';
+import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { BottomSheet } from '@/ui/BottomSheet';
@@ -33,6 +34,7 @@ const VisitAddons = () => {
   const data = useData();
   const { startMove } = useMoveDraft();
   const { space } = useTheme();
+  const toastSpace = useToastSpace();
   const { appointment, patient, service } = visitRow(data, id);
   const [picks, setPicks] = useState<readonly AddonPick[]>(appointment.addons);
   const [clash, setClash] = useState<AddonsClash | null>(null);
@@ -82,7 +84,14 @@ const VisitAddons = () => {
         subtitle={joinWithDots(shortNameOf(patient.name), service.name)}
         onBack={() => router.back()}
       />
-      <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.sm }}>
+      <ScrollView
+        contentContainerStyle={{
+          padding: space.lg,
+          paddingTop: space.md,
+          paddingBottom: space.lg + toastSpace,
+          gap: space.sm,
+        }}
+      >
         {rows.map((row) => (
           <CheckOption
             key={row.id}

@@ -2,6 +2,7 @@ import type { Appointment, ClinicState } from '@/data/types';
 import { appointmentsOfDay, hasStarted, isOver, startOf } from '@/data/visit';
 import {
   busyOf,
+  closuresOf,
   hoursOf,
   minutesOf,
   minuteSpanOfVisit,
@@ -77,10 +78,31 @@ const misfits = (state: ClinicState, now: string): Appointment[] => {
   return found.sort(byStart);
 };
 
-/** The visits a change leaves outside the schedule; a clash that was there before it is not its doing. */
+/** Visits still to come inside closed time the change adds, those that did not fit the schedule before it
+ * too (booked by hand outside hours or over another): their patients must hear of the closure as well. */
+const inNewClosures = (before: ClinicState, after: ClinicState, now: string): Appointment[] => {
+  const known = new Set(before.closures.map(({ id }) => id));
+  const added = { closures: after.closures.filter(({ id }) => !known.has(id)) };
+  const nowMs = new Date(now).getTime();
+  return activeSinceToday(after.appointments, now).filter(
+    (appointment) =>
+      startOf(appointment) > nowMs &&
+      closuresOf(added, appointment.roomId, dayKeyOf(appointment.startsAt)).some(
+        (closure) => closure.kind === 'days' || overlaps(toSpan(closure), minuteSpanOfVisit(appointment)),
+      ),
+  );
+};
+
+/** The visits a change leaves outside the schedule or inside new closed time; a clash that was there
+ * before it is otherwise not its doing. */
 export const conflictsOf = (before: ClinicState, after: ClinicState, now: string): Appointment[] => {
   const already = new Set(misfits(before, now).map(({ id }) => id));
-  return misfits(after, now).filter(({ id }) => !already.has(id));
+  const found = new Map(
+    [...misfits(after, now).filter(({ id }) => !already.has(id)), ...inNewClosures(before, after, now)].map(
+      (appointment) => [appointment.id, appointment],
+    ),
+  );
+  return [...found.values()].sort(byStart);
 };
 
 const movedTo = (appointment: Appointment, slot: Slot): Appointment => ({

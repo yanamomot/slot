@@ -1,0 +1,35 @@
+# The list of whom to call survives the app being closed, until "Готово" (10.6): a changed day of
+# "Ендоскопія" moves today's visits, the app is restarted on the list and opens it again.
+appId: com.yanamomot.slot
+tags: [settings]
+---
+- runFlow: common/launch.yaml
+- tapOn: 'Налаштування'
+- tapOn: 'Послуги й кабінети.*'
+- tapOn: 'Змінити кабінет: Ендоскопія,.*'
+- tapOn: 'Змінити'
+- tapOn: 'Вт з.*'
+- tapOn: 'Зробити вихідним'
+- tapOn: 'Зберегти години'
+- runFlow:
+    when:
+      notVisible: 'Змінити години кабінету.*'
+    commands:
+      - tapOn: 'Зберегти'
+- tapOn: 'Перенести ці записи'
+- tapOn: 'Перенести й змінити години'
+- assertVisible: 'Попередьте пацієнтів'
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: 'Попередьте пацієнтів'
+    timeout: 300000
+- tapOn: 'Готово'
+- assertVisible: 'Послуги й кабінети'
+# Closed with "Готово", it does not come back.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: 'Налаштування'
+    timeout: 300000
+- assertNotVisible: 'Попередьте пацієнтів'

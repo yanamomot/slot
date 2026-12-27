@@ -1,24 +1,26 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { ArrowLeftRight } from 'lucide-react-native';
 import { ScrollView, View } from 'react-native';
 
 import { MOVE_STEPS } from '@/config';
 import { useData } from '@/data/store';
+import { canChange } from '@/data/visit';
 import { FreeTimes } from '@/features/booking/FreeTimes';
 import { NoFreeTimeCard } from '@/features/booking/NoFreeTimeCard';
 import { hoursOf } from '@/features/booking/slots';
 import { SuggestionCard } from '@/features/booking/SuggestionCard';
-import { sameAddons, withPicks } from '@/features/booking/addons';
+import { withPicks } from '@/features/booking/addons';
 import { repeatsOf, repeatWarning, stillFree, timeStepView } from '@/features/booking/timeStep';
 import { visitRow } from '@/features/day/dayView';
 import { WeekStrip } from '@/features/day/WeekStrip';
 import { useMoveDraft } from '@/features/move/draft';
-import { dayKeyOf, formatAt, formatShortDate, formatTime, isoAt } from '@/format/date';
+import { useMoveVisit } from '@/features/move/useMoveVisit';
+import { dayKeyOf, formatAt, formatShortDate, formatTime } from '@/format/date';
 import { formatPrice } from '@/format/money';
-import { joinWithDots, NBSP, shortNameOf, surnameOf } from '@/format/text';
+import { joinWithDots, NBSP, shortNameOf } from '@/format/text';
 import { useBottomSpace } from '@/hooks/useBottomSpace';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
-import { useSingleFlight } from '@/hooks/useSingleFlight';
+import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
@@ -33,13 +35,15 @@ const MoveTime = () => {
   const router = useGuardedRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
-  const { draft, browse, pick, fromReminders } = useMoveDraft();
+  const { draft, browse, pick } = useMoveDraft();
   const { space } = useTheme();
+  const toastSpace = useToastSpace();
   const bottomSpace = useBottomSpace();
-  // A second tap on "Перенести" before the day opens must not move the visit twice (specification).
-  const once = useSingleFlight();
+  const { move, keeps } = useMoveVisit(id);
 
   const { appointment, patient } = visitRow(data, id);
+  // Left open past midnight, the visit became a day gone by: there is nothing to move any more.
+  if (!canChange(appointment, data.now)) return <Redirect href={{ pathname: '/visit/[id]', params: { id } }} />;
   const service = data.services.find((item) => item.id === draft.serviceId);
   const room = service && data.rooms.find((item) => item.id === service.roomId);
   if (!service || !room) {
@@ -61,34 +65,11 @@ const MoveTime = () => {
   );
   // A time picked a while ago may have passed or been taken meanwhile.
   const chosen = stillFree(view, draft.slot, day);
-  const unchanged =
-    chosen !== null &&
-    service.id === appointment.serviceId &&
-    isoAt(chosen.day, chosen.time) === appointment.startsAt &&
-    sameAddons(draft.addons, appointment.addons);
+  const unchanged = chosen !== null && keeps(chosen);
   const full = view.kind === 'no_hours' || view.free.length === 0;
   const hasBar = !full;
   const repeats = repeatsOf(others.appointments, patient.id, service.id, day);
   const warning = repeats.length > 0 ? repeatWarning(patient.name, service, day, today, repeats) : null;
-
-  const move = () =>
-    once(async () => {
-      if (!chosen) return false;
-      const previous = await data.move(appointment.id, {
-        serviceId: service.id,
-        startsAt: isoAt(chosen.day, chosen.time),
-        addons: draft.addons,
-      });
-      // Not saved: the screen stays, and "Перенести" can be tapped again.
-      if (!previous) return false;
-      data.offerUndo({
-        text: `${surnameOf(patient.name)} перенесено на`,
-        detail: `${formatShortDate(chosen.day)}, ${chosen.time}`,
-        undo: () => data.restore(previous),
-      });
-      router.dismissTo(fromReminders ? '/reminders' : { pathname: '/', params: { date: oldDay } });
-      return true;
-    });
 
   return (
     <View style={{ flex: 1 }}>
@@ -102,7 +83,7 @@ const MoveTime = () => {
           padding: space.lg,
           paddingTop: space.md,
           // With no bar under it, the scroll itself keeps clear of the system navigation.
-          paddingBottom: hasBar ? space.lg : bottomSpace,
+          paddingBottom: (hasBar ? space.lg : bottomSpace) + toastSpace,
           gap: space.md,
         }}
       >
@@ -159,6 +140,16 @@ const MoveTime = () => {
             />
           )
         )}
+        {view.kind === 'times' && (
+          <Button
+            label="Інший час вручну…"
+            variant="soft"
+            style={{ alignSelf: 'flex-start' }}
+            onPress={() =>
+              router.push({ pathname: '/visit/[id]/manual', params: { id, ...(chosen ? { at: chosen.time } : {}) } })
+            }
+          />
+        )}
       </ScrollView>
       {hasBar && (
         <BottomBar>
@@ -174,7 +165,13 @@ const MoveTime = () => {
               </Text>
             )
           )}
-          <Button label="Перенести" icon={ArrowLeftRight} size="large" disabled={!chosen || unchanged} onPress={move} />
+          <Button
+            label="Перенести"
+            icon={ArrowLeftRight}
+            size="large"
+            disabled={!chosen || unchanged}
+            onPress={() => chosen && move(chosen)}
+          />
         </BottomBar>
       )}
     </View>

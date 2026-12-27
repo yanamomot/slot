@@ -3,6 +3,7 @@ import { Calendar, Search, Settings, type LucideIcon } from 'lucide-react-native
 import { Pressable, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useReopenNotify } from '@/features/settings/useReopenNotify';
 import { useTheme } from '@/theme/theme';
 import { Text } from '@/ui/Text';
 import { tabBarHeight, tabItemHeight } from '@/ui/toastPlacement';
@@ -20,6 +21,7 @@ const TabsLayout = () => {
   const { fontScale } = useWindowDimensions();
   const labelHeight = font.size.caption * font.lineHeight.body * fontScale;
   const insets = useSafeAreaInsets();
+  useReopenNotify();
 
   return (
     <Tabs

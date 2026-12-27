@@ -16,6 +16,6 @@ tags: [settings]
 - tapOn: 'Готово'
 - tapOn: 'Закрити день або час'
 - assertVisible: 'УЖЕ ЗАКРИТО'
-- tapOn: 'Відкрити'
+- tapOn: 'Відкрити:.*'
 - tapOn: 'Так, відкрити'
 - assertNotVisible: 'УЖЕ ЗАКРИТО'

@@ -30,6 +30,7 @@ import { dayKeyOf, formatDayAccusative, formatShortDate } from '@/format/date';
 import { countAppointments, pluralUk } from '@/format/plural';
 import { capitalize } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { BottomSheet } from '@/ui/BottomSheet';
@@ -55,6 +56,7 @@ const CloseTime = () => {
   const { start } = useChange();
   const { draft, update } = useCloseDraft();
   const { colors, radius, space } = useTheme();
+  const toastSpace = useToastSpace();
   const [confirm, setConfirm] = useState(false);
   // The closure "Відкрити" asks about; it stays while the sheet fades out.
   const [reopening, setReopening] = useState<Closure | null>(null);
@@ -101,9 +103,9 @@ const CloseTime = () => {
       router.push('/clinic/conflicts');
       return;
     }
-    const undo = await data.changeClinic(apply);
-    if (!undo) return;
-    data.offerUndo({ text: `${capitalize(who)} закрито`, detail: when, undo });
+    const revert = await data.changeClinic(apply);
+    if (!revert) return;
+    data.offerUndo({ text: `${capitalize(who)} закрито`, detail: when, undo: () => data.revertClinic(revert) });
     router.dismissTo('/settings');
   };
   const closedRooms = (closure: Closure) =>
@@ -112,12 +114,12 @@ const CloseTime = () => {
     setReopenAsked(false);
     const before = data.clinic;
     const without = { ...before, closures: before.closures.filter(({ id }) => id !== closure.id) };
-    const undo = await data.changeClinic(changesFrom(before, without));
-    if (!undo) return;
+    const revert = await data.changeClinic(changesFrom(before, without));
+    if (!revert) return;
     data.offerUndo({
       text: `${capitalize(closedRooms(closure))} відкрито`,
       detail: closureWhen(closure),
-      undo,
+      undo: () => data.revertClinic(revert),
     });
   };
   const closures = comingClosures(data.closures, today);
@@ -125,7 +127,14 @@ const CloseTime = () => {
   return (
     <View style={{ flex: 1 }}>
       <ScreenHeader title="Закрити день або час" onBack={() => router.back()} />
-      <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.md }}>
+      <ScrollView
+        contentContainerStyle={{
+          padding: space.lg,
+          paddingTop: space.md,
+          paddingBottom: space.lg + toastSpace,
+          gap: space.md,
+        }}
+      >
         <View style={{ gap: space.sm }}>
           <Text variant="caption" weight="semibold" color="textMuted">
             Кабінет
@@ -251,6 +260,7 @@ const CloseTime = () => {
                 <Text style={{ flex: 1 }}>{closureLine(closure, data.rooms)}</Text>
                 <Button
                   label="Відкрити"
+                  accessibilityLabel={`Відкрити: ${closureLine(closure, data.rooms)}`}
                   variant="soft"
                   onPress={() => {
                     setReopening(closure);

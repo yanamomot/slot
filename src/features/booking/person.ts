@@ -13,7 +13,7 @@ export type PersonRecord = {
   service: Service;
   room: Room;
   day: DayKey;
-  /** Over: shown grey and opens the view of its day; a visit to come opens its card. */
+  /** Over: shown grey. */
   past: boolean;
   label: PersonRecordLabel | null;
 };
@@ -26,7 +26,10 @@ type PersonData = {
 
 /** How many visits the person did not come to (the warning on step 1, 7.2). */
 export const noShowCount = (appointments: readonly Appointment[], patientId: string): number =>
-  appointments.filter((appointment) => appointment.patientId === patientId && appointment.attended === false).length;
+  appointments.filter(
+    // A cancelled visit is not in the list under the warning, so it does not count either.
+    ({ patientId: id, status, attended }) => id === patientId && status === 'active' && attended === false,
+  ).length;
 
 export const patientsOnPhone = (patients: readonly Patient[], phoneE164: string): Patient[] =>
   patients.filter((patient) => patient.phoneE164 === phoneE164);
