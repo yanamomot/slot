@@ -8,13 +8,20 @@ import { startFrom, type Access } from './start';
 
 /** Why the sign-in screen shows a banner: no internet for the first sign-in (13.2), the cloud answering
  * with an error (down, paused, overloaded), or an account the cloud does not know (13.3). */
-export type SignInProblem = Unreachable | 'noAccess';
+export type SignInProblem = Unreachable | 'noAccess' | 'failed';
 
 export type AuthState =
   | { kind: 'signedOut'; problem: SignInProblem | null }
   /** `welcome`: signed in just now, so the permissions (1.2) come before the app. `relogin`: the cloud
    * ended the session; the records stay on the phone and sync waits for a new sign-in (13.6). */
-  | { kind: 'signedIn'; email: string; welcome: boolean; relogin: boolean };
+  | {
+      kind: 'signedIn';
+      email: string;
+      welcome: boolean;
+      relogin: boolean;
+      /** Why the last new sign-in (13.6) did not go through; the banner says so. */
+      signInProblem?: SignInProblem;
+    };
 
 export const NO_PROBLEM: AuthState = { kind: 'signedOut', problem: null };
 
