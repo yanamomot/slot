@@ -1,3 +1,5 @@
+import { isErrorWithCode } from '@react-native-google-signin/google-signin';
+import { isAuthApiError, isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { deleteItemAsync, getItemAsync, setItemAsync } from 'expo-secure-store';
 
 import { isCloudDownStatus } from '@/data/cloud/failure';
@@ -43,6 +45,20 @@ export class CloudUnreachableError extends Error {
     super(message, options);
   }
 }
+
+// Google's status code for "no network" (CommonStatusCodes.NETWORK_ERROR), as the library passes it on.
+const GOOGLE_NETWORK_ERROR = '7';
+
+/** No internet, or the cloud cannot answer now (down, paused, overloaded): the records on the phone stay
+ * usable and the cloud is asked again later. Null for any other error. */
+export const unreachable = (error: unknown): Unreachable | null => {
+  if (error instanceof CloudUnreachableError) return error.reason;
+  // The auth client reports a request that got no response with status 0.
+  if (isAuthRetryableFetchError(error)) return error.status === 0 ? 'offline' : 'cloudDown';
+  if (isAuthApiError(error) && isCloudDownStatus(error.status)) return 'cloudDown';
+  if (isErrorWithCode(error) && error.code === GOOGLE_NETWORK_ERROR) return 'offline';
+  return null;
+};
 
 /** Whether the signed-in account is in `app_users`. RLS shows a user only their own row, so no row
  * means no access. */

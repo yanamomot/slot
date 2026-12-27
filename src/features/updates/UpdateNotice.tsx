@@ -6,6 +6,7 @@ import { View } from 'react-native';
 
 import { apkLink, latestRelease } from '@/data/cloud/releases';
 import { waitingOf } from '@/data/queue';
+import { reportError } from '@/features/crashes/reportProblem';
 import { useSync } from '@/features/sync/SyncProvider';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
@@ -45,7 +46,7 @@ const install = async (release: Release, show: (step: Step) => void) => {
     show({ kind: 'offered' });
   } catch (error) {
     // No retry by itself: she tries again with "Оновити" once the internet is back.
-    console.error('Could not install the new version', error);
+    reportError('Could not install the new version', error);
     show({ kind: 'failed' });
   }
 };

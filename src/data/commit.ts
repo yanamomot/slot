@@ -1,3 +1,5 @@
+import { reportError } from '@/features/crashes/reportProblem';
+
 import type { StoredData } from './db/repository';
 
 /** One change of the data: the new data built from the current one. */
@@ -17,7 +19,7 @@ export const commitChange = async (current: StoredData, change: Change, save: Sa
   try {
     await save(current, next);
   } catch (error: unknown) {
-    console.error('The local database refused a change; the screens keep the data as it was', error);
+    reportError('The local database refused a change; the screens keep the data as it was', error);
     return null;
   }
   return next;

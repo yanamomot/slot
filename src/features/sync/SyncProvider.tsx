@@ -1,7 +1,8 @@
 import NetInfo from '@react-native-community/netinfo';
-import Constants from 'expo-constants';
+import * as Application from 'expo-application';
 import * as Device from 'expo-device';
 import Storage from 'expo-sqlite/kv-store';
+import * as Updates from 'expo-updates';
 import { createContext, useContext, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import Share from 'react-native-share';
@@ -10,6 +11,7 @@ import { FULL_RELOAD_SCREEN_AFTER_MS, SYNC_AFTER_CHANGE_MS, SYNC_RETRY_DELAYS_MS
 import type { RestoreProgress } from '@/data/cloud/restore';
 import { useData, type QueuedCount } from '@/data/store';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { reportError } from '@/features/crashes/reportProblem';
 
 import { delayedProgress } from './delayedProgress';
 import { buildReport, REPORT_SUBJECT } from './report';
@@ -78,6 +80,7 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
   const [status, setStatus] = useState<SyncStatus>(() => ({
     running: false,
     problem: null,
+    detail: null,
     problemSince: null,
     lastSyncedAt: readLastSynced(),
   }));
@@ -209,20 +212,23 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
       refusedChanges()
         .then(async (refused) => {
           const report = buildReport(status, queued, refused, {
-            appVersion: Constants.expoConfig?.version ?? 'unknown',
-            androidVersion: Device.osVersion ?? 'unknown',
+            appVersion: Application.nativeApplicationVersion,
+            build: Application.nativeBuildVersion,
+            updateId: Updates.isEmbeddedLaunch ? null : Updates.updateId,
+            channel: Updates.channel,
+            androidVersion: Device.osVersion,
             at: Date.now(),
           });
           // Closing the sheet without picking an app is no failure.
           await Share.open({ message: report, subject: REPORT_SUBJECT, email: address, failOnCancel: false });
         })
         .catch((error: unknown) => {
-          console.error('Could not send the sync report', error);
+          reportError('Could not send the sync report', error);
         });
     },
     forget: () => {
       Storage.removeItemSync(LAST_SYNCED_KEY);
-      setStatus({ running: false, problem: null, problemSince: null, lastSyncedAt: null });
+      setStatus({ running: false, problem: null, detail: null, problemSince: null, lastSyncedAt: null });
       setQueued({ pending: 0, refused: 0 });
     },
     restore: restored ? null : restore,

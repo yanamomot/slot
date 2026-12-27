@@ -169,6 +169,9 @@ const CrashScreen = ({ retry }: Pick<ErrorBoundaryProps, 'retry'>) => {
         <Text variant="title" weight="bold" accessibilityRole="header" style={{ textAlign: 'center' }}>
           Щось пішло не так
         </Text>
+        <Text color="textMuted" style={{ textAlign: 'center' }}>
+          Якщо не допомагає, напишіть Яні.
+        </Text>
       </View>
       <BottomBar>
         <Button

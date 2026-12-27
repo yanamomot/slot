@@ -190,9 +190,18 @@ describe('pullChanges', () => {
 
     const result = await pullChanges(db, cloud.read);
 
-    expect(result.kind).toBe('invalid');
+    // Where it is and what is wrong, never the value itself.
+    expect(result).toEqual({ kind: 'invalid', message: 'patients row not understood, phone_e164 invalid_format' });
     expect((await loadAll(db)).rooms).toEqual([]);
     expect(await lastVersion()).toBeUndefined();
+  });
+
+  it('names the table and the code of a read the cloud refuses', async () => {
+    const refusing: CloudReader = async () => ({
+      ok: false,
+      failure: { kind: 'rejected', message: '42703: column rooms.color does not exist' },
+    });
+    expect(await pullChanges(db, refusing)).toEqual({ kind: 'invalid', message: 'rooms read refused, 42703' });
   });
 
   it('stops without a change when the cloud cannot be reached', async () => {
