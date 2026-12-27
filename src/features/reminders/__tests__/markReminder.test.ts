@@ -1,14 +1,14 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
 import * as demo from '@/data/demo';
-import type { useData } from '@/data/store';
+import type { useUndo } from '@/data/undo';
 import type { DayRow } from '@/features/day/dayView';
 
 import { markReminder } from '../markReminder';
 import { buildRemindersView } from '../remindersView';
 
 type Data = Parameters<typeof markReminder>[0];
-type Offer = Parameters<ReturnType<typeof useData>['offerUndo']>[0];
+type Offer = Parameters<ReturnType<typeof useUndo>['offerUndo']>[0];
 
 const rowToCall = (): DayRow => {
   const view = buildRemindersView({ ...demo, now: demo.DEMO_NOW });

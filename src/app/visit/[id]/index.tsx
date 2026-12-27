@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { ScrollView, View, type ViewInstance } from 'react-native';
 
 import { useData } from '@/data/store';
+import { useUndo } from '@/data/undo';
 import { canChange } from '@/data/visit';
 import { addonsOf } from '@/features/booking/addons';
 import { dial } from '@/features/calls/dial';
@@ -39,6 +40,7 @@ const VisitCard = () => {
   const router = useGuardedRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
+  const { offerUndo } = useUndo();
   const { space } = useTheme();
   const toastSpace = useToastSpace();
   const bottomSpace = useBottomSpace();
@@ -66,7 +68,7 @@ const VisitCard = () => {
       setConfirmCancel(false);
       const previous = await data.cancel(appointment.id);
       if (!previous) return false;
-      data.offerUndo({
+      offerUndo({
         text: `Запис ${surnameOf(patient.name)} скасовано`,
         detail: null,
         undo: () => data.restore(previous),

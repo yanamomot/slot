@@ -3,6 +3,7 @@ import { Check, Phone } from 'lucide-react-native';
 import { ScrollView, View } from 'react-native';
 
 import { useData } from '@/data/store';
+import { useUndo } from '@/data/undo';
 import { dial } from '@/features/calls/dial';
 import { visitRow } from '@/features/day/dayView';
 import { useChange } from '@/features/settings/change';
@@ -28,11 +29,12 @@ import { Text } from '@/ui/Text';
 const Notify = () => {
   const router = useGuardedRouter();
   const data = useData();
+  const { offerUndo } = useUndo();
   const { saved, dismiss } = useChange();
   const { space } = useTheme();
   const done = () => {
     if (!saved) return;
-    data.offerUndo({ ...saved.offer, undo: () => data.revertClinic(saved.revert) });
+    offerUndo({ ...saved.offer, undo: () => data.revertClinic(saved.revert) });
     dismiss();
     router.dismissTo(saved.returnTo);
   };
