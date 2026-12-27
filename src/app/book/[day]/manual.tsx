@@ -51,7 +51,7 @@ const ManualTime = () => {
       onSave={(start) => {
         const slot = { day, time: start };
         const wanted = { roomId: service.roomId, durationMin: service.durationMin, patientId };
-        takeTime(index, { ...slot, over: acceptedOver(appointments, slot, wanted) }, 'replace');
+        void takeTime(index, { ...slot, over: acceptedOver(appointments, slot, wanted) }, 'replace');
       }}
     />
   );
