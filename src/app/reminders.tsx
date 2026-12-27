@@ -3,6 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useData } from '@/data/store';
+import { markReminder } from '@/features/reminders/markReminder';
 import { ReminderCard } from '@/features/reminders/ReminderCard';
 import { buildRemindersView } from '@/features/reminders/remindersView';
 import { formatShortDate } from '@/format/date';
@@ -56,7 +57,7 @@ const RemindersScreen = () => {
           <ReminderCard
             key={row.appointment.id}
             row={row}
-            onSetReminder={(item, reminder) => data.setReminder(item.appointment.id, reminder)}
+            onSetReminder={(item, reminder) => markReminder(data, item, reminder)}
           />
         ))}
       </ScrollView>

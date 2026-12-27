@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { Check, Copy, Plus } from 'lucide-react-native';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { useData } from '@/data/store';
 import type { Weekday } from '@/data/types';
@@ -45,6 +45,7 @@ const RoomHours = () => {
   const data = useData();
   const { editFor, update } = useRoomDraft();
   const { space } = useTheme();
+  const { fontScale } = useWindowDimensions();
   // As the screen opened: what is saved here is compared with that.
   const [opened] = useState(() => editFor(id, data.clinic));
   const [draft, setDraft] = useState<RoomDraft>(opened.draft);
@@ -84,7 +85,8 @@ const RoomHours = () => {
           return (
             <Card key={day} style={{ padding: space.md, gap: space.md }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-                <Text weight="bold" style={{ width: space.xxl }}>
+                {/* One width for every day, so the times line up; it grows with the system font. */}
+                <Text weight="bold" style={{ width: space.xxl * fontScale }}>
                   {WEEKDAY_SHORT[day]}
                 </Text>
                 {hours ? (

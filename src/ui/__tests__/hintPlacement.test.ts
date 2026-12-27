@@ -2,7 +2,15 @@ import { describe, expect, it } from '@jest/globals';
 
 import { hintPlacement } from '../hintPlacement';
 
-const base = { windowWidth: 390, windowHeight: 844, margin: 16, gap: 12, radius: 16, arrow: 18 };
+const base = {
+  windowWidth: 390,
+  windowHeight: 844,
+  insets: { top: 32, bottom: 48 },
+  margin: 16,
+  gap: 12,
+  radius: 16,
+  arrow: 18,
+};
 
 describe('hintPlacement', () => {
   it('puts the card under a target in the top half, the arrow at its centre', () => {
@@ -11,6 +19,7 @@ describe('hintPlacement', () => {
       side: 'below',
       offset: 224,
       arrowLeft: 293,
+      maxHeight: 556,
     });
   });
 
@@ -19,6 +28,7 @@ describe('hintPlacement', () => {
       side: 'above',
       offset: 256,
       arrowLeft: 170,
+      maxHeight: 540,
     });
   });
 

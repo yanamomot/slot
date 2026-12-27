@@ -24,7 +24,7 @@ import { Text } from '@/ui/Text';
 const Done = () => {
   const router = useGuardedRouter();
   const data = useData();
-  const { draft, saved, bookAnother } = useBookingDraft();
+  const { draft, correct, bookAnother } = useBookingDraft();
   const { colors, size, radius, space } = useTheme();
   const insets = useSafeAreaInsets();
   const booking = draft.booking;
@@ -138,10 +138,9 @@ const Done = () => {
         <Button
           label="Щось не так? Виправити"
           variant="muted"
-          onPress={async () => {
-            if (!(await data.unbook(booking))) return;
+          onPress={() => {
             router.dismissTo({ pathname: '/book/[day]/services', params: { day: draft.day } });
-            saved(null);
+            correct();
           }}
         />
       </BottomBar>
