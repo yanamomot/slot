@@ -3,6 +3,8 @@ import { describe, expect, it } from '@jest/globals';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { roomPalettes } from '@/theme/tokens';
+
 import { MIGRATIONS } from '../schema';
 
 // One data model on both sides: the phone's tables (schema.ts) and the cloud's (supabase/migrations) have
@@ -46,5 +48,15 @@ describe('the cloud schema', () => {
     const phone = new Map([...tablesIn(MIGRATIONS.join('\n'))].filter(([name]) => !PHONE_ONLY.has(name)));
     expect(phone.size).toBe(10);
     expect(Object.fromEntries(tablesIn(cloudSql))).toEqual(Object.fromEntries(phone));
+  });
+
+  it('allows exactly the room colours the app can draw', () => {
+    const allowed = [...cloudSql.matchAll(/check \(color in \(([^)]*)\)/g)].at(-1)?.[1];
+    expect(
+      allowed
+        ?.split(',')
+        .map((color) => color.trim().replaceAll("'", ''))
+        .sort(),
+    ).toEqual(Object.keys(roomPalettes.light).sort());
   });
 });
