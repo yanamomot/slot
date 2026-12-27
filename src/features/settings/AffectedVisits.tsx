@@ -1,3 +1,4 @@
+import { serviceLabel } from '@/format/addons';
 import { View } from 'react-native';
 
 import { AFFECTED_VISITS_SHOWN } from '@/config';
@@ -38,7 +39,7 @@ export const AffectedVisits = ({ visits, withWeekday }: AffectedVisitsProps) => 
             </Text>
             <View style={{ flex: 1, gap: space.xs }}>
               <Text>{withWeekday ? joinWithDots(patient.name, weekday) : patient.name}</Text>
-              <RoomChip label={service.name} color={room.color} />
+              <RoomChip label={serviceLabel(service.name, visit.addons)} color={room.color} />
             </View>
           </View>
         );

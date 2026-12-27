@@ -1,3 +1,4 @@
+import { serviceLabel } from '@/format/addons';
 import { Phone, Plus } from 'lucide-react-native';
 import { View } from 'react-native';
 
@@ -69,7 +70,12 @@ const SearchVisitRow = ({ visit }: { visit: SearchVisit }) => {
   return (
     <Tappable
       accessibilityRole="link"
-      accessibilityLabel={joinWithDots(date, time, service.name, ...(cancelled ? ['скасовано'] : []))}
+      accessibilityLabel={joinWithDots(
+        date,
+        time,
+        serviceLabel(service.name, appointment.addons),
+        ...(cancelled ? ['скасовано'] : []),
+      )}
       accessibilityHint="Відкриває запис"
       onPress={() => router.push({ pathname: '/visit/[id]', params: { id: appointment.id } })}
       style={{
@@ -104,7 +110,7 @@ const SearchVisitRow = ({ visit }: { visit: SearchVisit }) => {
           </Text>
         </View>
       ) : (
-        <RoomChip label={service.name} color={room.color} />
+        <RoomChip label={serviceLabel(service.name, appointment.addons)} color={room.color} />
       )}
     </Tappable>
   );

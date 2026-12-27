@@ -1,3 +1,4 @@
+import { serviceLabel } from '@/format/addons';
 import { View } from 'react-native';
 
 import { formatShortDate, formatTime } from '@/format/date';
@@ -38,7 +39,7 @@ export const PersonRecordRow = ({ record, onOpen }: PersonRecordRowProps) => {
         <Text weight="bold" color={tone}>
           {joinWithDots(formatShortDate(day), formatTime(appointment.startsAt))}
         </Text>
-        <RoomChip label={service.name} color={room.color} />
+        <RoomChip label={serviceLabel(service.name, appointment.addons)} color={room.color} />
         {label !== null && (
           <Text variant="caption" weight="semibold" color="textMuted">
             {label}
