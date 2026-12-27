@@ -256,6 +256,23 @@ export const countQueued = async (db: LocalDb): Promise<QueuedCount> => {
   return row;
 };
 
+/** A change the cloud refused, as the report to Yana names it: no names or numbers of patients, only
+ * where it is and the database's error code (docs: code, the error log). */
+export type RefusedChange = { table: string; rowId: string; code: string };
+
+export const refusedChanges = async (db: LocalDb): Promise<RefusedChange[]> => {
+  const rows = await db.getAllAsync<{ table_name: string; row_id: string; rejected: string }>(
+    'SELECT table_name, row_id, rejected FROM outbox WHERE rejected IS NOT NULL ORDER BY rowid',
+    [],
+  );
+  // The message may quote the row; only the code before it goes into the report.
+  return rows.map(({ table_name: table, row_id: rowId, rejected }) => ({
+    table,
+    rowId,
+    code: rejected.split(':')[0] ?? '',
+  }));
+};
+
 /** Takes the records off the phone after a sign-out (docs: behavior, reliability): the cloud keeps
  * them, and the next sign-in restores them. Refuses while changes wait for the cloud. A row the cloud
  * refused stays, still queued, because only the phone has it. VACUUM drops the freed pages, so the file
