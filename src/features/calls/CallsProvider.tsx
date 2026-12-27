@@ -16,10 +16,11 @@ import type { ActiveCall, CallLogEntry } from '@/data/types';
 import { MS_PER_MINUTE, MINUTES_PER_HOUR, HOURS_PER_DAY, clinicIso, dayKeyOf } from '@/format/date';
 import { checkPhone } from '@/format/phone';
 
-import PhoneCalls from '../../../modules/phone-calls/src/PhoneCallsModule';
-import type { NativeCurrentCall, NativePickedPhone } from '../../../modules/phone-calls/src/PhoneCalls.types';
+import PhoneCalls from '@/modules/phone-calls/src/PhoneCallsModule';
+import type { NativeCurrentCall, NativePickedPhone } from '@/modules/phone-calls/src/PhoneCalls.types';
 
 import { callLogEntries } from './callLog';
+import { latestOnly } from './latestOnly';
 
 // The phone's calls for step 1 (2.2, 3.1): the call on the line from caller ID, and the call log of the
 // last days. Both are read from the phone each time and never stored (specification: row 3). A dev build
@@ -34,8 +35,9 @@ type CallsValue = {
   /** The call ringing or in progress, null when there is none or caller ID is off. */
   activeCall: ActiveCall | null;
   recentCalls: readonly CallLogEntry[];
-  callLogAccess: Access;
-  callerIdOn: boolean;
+  /** Null, like callerIdOn, until the phone has answered the first reading. */
+  callLogAccess: Access | null;
+  callerIdOn: boolean | null;
   /** Each opens Android's own question and resolves with the answer. Once she has said "don't ask
    * again", Android shows no question, so the call log opens the app's settings page instead. */
   allowCallLog: () => Promise<boolean>;
@@ -63,8 +65,8 @@ const toPicked = (picked: NativePickedPhone | null): PickedPhone | null =>
 type Snapshot = {
   activeCall: ActiveCall | null;
   recentCalls: readonly CallLogEntry[];
-  callLogAccess: Access;
-  callerIdOn: boolean;
+  callLogAccess: Access | null;
+  callerIdOn: boolean | null;
   /** The call the phone reported, as it reported it: kept even when its number cannot be shown, so the
    * check below goes on while any call is on the line. */
   lineKey: string | null;
@@ -73,8 +75,8 @@ type Snapshot = {
 const NOTHING: Snapshot = {
   activeCall: null,
   recentCalls: [],
-  callLogAccess: 'denied',
-  callerIdOn: false,
+  callLogAccess: null,
+  callerIdOn: null,
   lineKey: null,
 };
 
@@ -108,10 +110,15 @@ const readCalls = async (): Promise<Reading> => {
   };
 };
 
+// Readings overlap (a return to the app, then a new call): only the one started last is shown.
+const newestOnly = latestOnly();
+
 /** Reads the calls again and shows them; a failure only leaves the last ones on screen. */
 const refresh = (setSnapshot: Dispatch<SetStateAction<Snapshot>>) => {
-  readCalls().then(
-    (reading) => setSnapshot((last) => ({ ...reading, recentCalls: reading.recentCalls ?? last.recentCalls })),
+  newestOnly(readCalls()).then(
+    (reading) => {
+      if (reading) setSnapshot((last) => ({ ...reading, recentCalls: reading.recentCalls ?? last.recentCalls }));
+    },
     (error: unknown) => console.error('Could not read the phone calls', error),
   );
 };

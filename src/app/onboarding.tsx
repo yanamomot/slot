@@ -28,7 +28,7 @@ const Onboarding = () => {
   const insets = useSafeAreaInsets();
   const granted: Record<Permission, boolean> = {
     callLog: calls.callLogAccess === 'granted',
-    callerId: calls.callerIdOn,
+    callerId: calls.callerIdOn === true,
   };
   const ask = (key: Permission) => {
     (key === 'callLog' ? calls.allowCallLog() : calls.allowCallerId()).catch((error: unknown) =>

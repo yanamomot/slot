@@ -29,6 +29,11 @@ const RecentCallsScreen = () => {
   const { space } = useTheme();
   const insets = useSafeAreaInsets();
 
+  // The first reading of the phone takes a moment: neither "no access" nor an empty list before it.
+  if (callLogAccess === null) {
+    return <ScreenHeader title="Останні дзвінки" onBack={() => router.back()} />;
+  }
+
   // Without the call log (13.14): the number can still be typed or taken from the contacts in step 1.
   if (callLogAccess === 'denied') {
     return (

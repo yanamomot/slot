@@ -43,7 +43,7 @@ const SettingsScreen = () => {
         </Text>
       </View>
       <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.sm }}>
-        {!callerIdOn && (
+        {callerIdOn === false && (
           // 13.10: without caller ID the number of the call on the line is not filled in by itself.
           <Banner
             tone="warning"
