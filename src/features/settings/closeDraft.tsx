@@ -22,6 +22,10 @@ export type CloseDraft = {
 /** Which day the calendar sets. */
 export type CloseEdge = 'day' | 'from' | 'to';
 
+/** The edge a calendar link names; anything else sets the day of a part-of-day closure. */
+export const closeEdgeOf = (value: string | undefined): CloseEdge =>
+  value === 'from' || value === 'to' ? value : 'day';
+
 type CloseDraftValue = {
   draft: CloseDraft;
   update: (change: Partial<CloseDraft>) => void;

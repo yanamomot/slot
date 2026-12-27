@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { Check, Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
@@ -43,9 +43,11 @@ const ServiceEdit = () => {
   const { space } = useTheme();
   // The settings as the screen opened: the form starts from them, and a save writes what differs.
   const [base] = useState(() => data.clinic);
-  const existing = id === 'new' ? undefined : lookup(base.services, id, 'service');
+  const existing = base.services.find((item) => item.id === id);
 
-  const [roomId, setRoomId] = useState<string | null>(existing?.roomId ?? room ?? null);
+  const [roomId, setRoomId] = useState<string | null>(
+    existing?.roomId ?? base.rooms.find((item) => item.id === room)?.id ?? null,
+  );
   const [name, setName] = useState(existing?.name ?? '');
   const [minutes, setMinutes] = useState(existing?.durationMin ?? NEW_SERVICE_DURATION_MIN);
   const [price, setPrice] = useState(existing ? String(existing.priceKop / KOPECKS_PER_HRYVNIA) : '');
@@ -132,6 +134,9 @@ const ServiceEdit = () => {
     }));
   };
   const people = new Set(coming.map(({ patientId }) => patientId)).size;
+
+  // A link to a procedure that is not there (a stale or mistyped one).
+  if (!existing && id !== 'new') return <Redirect href="/clinic/services" />;
 
   return (
     <KeyboardAvoidingView behavior="height" style={{ flex: 1 }}>

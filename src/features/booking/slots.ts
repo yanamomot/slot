@@ -29,6 +29,11 @@ type Span = { start: number; end: number };
 
 export type Slot = { day: DayKey; time: ClockTime };
 
+const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Whether text from outside (a link's parameter) is a time of day, "HH:MM". */
+export const isClockTime = (value: string): value is ClockTime => CLOCK_TIME.test(value);
+
 export const minutesOf = (time: ClockTime): number => {
   const [hours = 0, minutes = 0] = time.split(':').map(Number);
   return hours * MINUTES_PER_HOUR + minutes;

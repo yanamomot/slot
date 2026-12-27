@@ -11,7 +11,7 @@ import { withoutBooking } from '@/features/booking/correction';
 import { knownPatient, useBookingDraft } from '@/features/booking/draft';
 import { proceduresOf, useTakeTime } from '@/features/booking/flow';
 import { manualClashes } from '@/features/booking/manualTime';
-import { addMinutesToClock, ceilToStep, hoursOf, spanOfVisit } from '@/features/booking/slots';
+import { addMinutesToClock, ceilToStep, hoursOf, isClockTime, spanOfVisit } from '@/features/booking/slots';
 import { formatMinutes, formatShortDate, momentOf } from '@/format/date';
 import { joinWithDots, lowerFirst, surnameOf } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
@@ -41,12 +41,17 @@ const ManualTime = () => {
   // start on the next mark, which is still free of the visit before.
   const [start, setStart] = useState(() =>
     ceilToStep(
-      at ?? (service && hoursOf(data, service.roomId, day)?.start) ?? `${CLOCK_HOURS[0]}:${CLOCK_MINUTES[0]}`,
+      (at !== undefined && isClockTime(at) ? at : undefined) ??
+        (service && hoursOf(data, service.roomId, day)?.start) ??
+        `${CLOCK_HOURS[0]}:${CLOCK_MINUTES[0]}`,
       WHEEL_STEP_MIN,
     ),
   );
   if (!service) {
     return <Redirect href={{ pathname: '/book/[day]/services', params: { day: draft.day } }} />;
+  }
+  if (at !== undefined && !isClockTime(at)) {
+    return <Redirect href={{ pathname: '/book/[day]/time', params: { day: draft.day, index: String(index) } }} />;
   }
 
   const end = addMinutesToClock(start, service.durationMin);

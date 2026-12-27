@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { Check, ChevronRight } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
@@ -52,6 +52,8 @@ const RoomEdit = () => {
   useEffect(() => clear, [clear]);
 
   const isNew = id === 'new';
+  // A link to a room that is not there (a stale or mistyped one).
+  if (!isNew && !data.rooms.some((item) => item.id === id)) return <Redirect href="/clinic/services" />;
   const { base, draft } = editFor(id, data.clinic);
   const setDraft = (next: typeof draft) => update(id, { base, draft: next });
   const room = data.rooms.find((item) => item.id === id);
