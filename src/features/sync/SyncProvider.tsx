@@ -16,7 +16,7 @@ import { reportError } from '@/features/crashes/reportProblem';
 import { delayedProgress } from './delayedProgress';
 import { buildReport, REPORT_SUBJECT } from './report';
 import { createSyncRunner, needsFullReload, type SyncStatus } from './runner';
-import { syncStateOf, type SyncState } from './syncView';
+import { reportLongOutage, syncStateOf, type SyncState } from './syncView';
 
 /** A restore of the records on an empty phone (13.4), or its failure (13.11); `progress` is null until
  * the cloud has counted its rows. */
@@ -148,6 +148,7 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
   }, [on]);
 
   useEffect(() => refreshQueued(), []);
+  useEffect(() => reportLongOutage({ status, queued, now: checkedAt }), [status, queued, checkedAt]);
 
   // An empty phone takes the records from the cloud, from the sign-in on, so it may be done before the
   // permissions (1.2) are. Without a session it cannot: with no records on the phone there is nothing to
