@@ -3,18 +3,18 @@ import type { Slot } from '@/features/booking/slots';
 import { visitRow } from '@/features/day/dayView';
 import { dayKeyOf, formatShortDate, isoAt } from '@/format/date';
 import { surnameOf } from '@/format/text';
-import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useSingleFlight } from '@/hooks/useSingleFlight';
 
 import { useMoveDraft } from './draft';
 import { keepsVisit } from './keepsVisit';
+import { useLeaveVisit } from './useLeaveVisit';
 
 /** The save of a move, from step 2 and from "Інший час вручну": the visit goes to the time, the app
- * goes back to where the move began and offers "Відмінити" (5.5). */
+ * goes back to where the card was opened from and offers "Відмінити" (5.5). */
 export const useMoveVisit = (id: string) => {
-  const router = useGuardedRouter();
+  const leaveVisit = useLeaveVisit();
   const data = useData();
-  const { draft, fromReminders } = useMoveDraft();
+  const { draft, from } = useMoveDraft();
   // A second tap on "Перенести" before the day opens must not move the visit twice (specification).
   const once = useSingleFlight();
   const { appointment, patient } = visitRow(data, id);
@@ -35,8 +35,8 @@ export const useMoveVisit = (id: string) => {
           detail: `${formatShortDate(slot.day)}, ${slot.time}`,
           undo: () => data.restore(previous),
         });
-        router.dismissTo(
-          fromReminders ? '/reminders' : { pathname: '/', params: { date: dayKeyOf(appointment.startsAt) } },
+        leaveVisit(
+          from === 'reminders' ? '/reminders' : { pathname: '/', params: { date: dayKeyOf(appointment.startsAt) } },
         );
         return true;
       }),

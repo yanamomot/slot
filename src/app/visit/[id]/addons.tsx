@@ -10,6 +10,7 @@ import { addonRowsOf, sameAddons, toggleRow } from '@/features/booking/addons';
 import { visitRow } from '@/features/day/dayView';
 import { addonsChangeOutcome, type AddonsClash } from '@/features/move/addonsChange';
 import { useMoveDraft } from '@/features/move/draft';
+import { useLeaveVisit } from '@/features/move/useLeaveVisit';
 import { addonExtra } from '@/format/addons';
 import { dayKeyOf, formatMinutes, formatTime } from '@/format/date';
 import { formatPrice } from '@/format/money';
@@ -33,6 +34,7 @@ const VisitAddons = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
   const { startMove } = useMoveDraft();
+  const leaveVisit = useLeaveVisit();
   const { space } = useTheme();
   const toastSpace = useToastSpace();
   const { appointment, patient, service } = visitRow(data, id);
@@ -56,8 +58,8 @@ const VisitAddons = () => {
       // Not saved (the save-failed sheet says so): "Зберегти" can be tapped again.
       if (!previous) return false;
       data.offerUndo({ text: 'Доповнення змінено', detail: null, undo: () => data.restore(previous) });
-      // Back to the visit's day, as a cancel or a move: the undo toast lives there.
-      router.dismissTo({ pathname: '/', params: { date: dayKeyOf(appointment.startsAt) } });
+      // Back to the visit's day, as a cancel or a move, or to the booking the card was opened from.
+      leaveVisit({ pathname: '/', params: { date: dayKeyOf(appointment.startsAt) } });
       return true;
     });
   };

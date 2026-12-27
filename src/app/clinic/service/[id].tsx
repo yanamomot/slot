@@ -60,7 +60,7 @@ const ServiceEdit = () => {
   const [name, setName] = useState(existing?.name ?? '');
   const [minutes, setMinutes] = useState(existing?.durationMin ?? NEW_SERVICE_DURATION_MIN);
   const [price, setPrice] = useState(existing ? String(existing.priceKop / KOPECKS_PER_HRYVNIA) : '');
-  const [sheet, setSheet] = useState<'duration' | 'hide' | 'leave' | null>(null);
+  const [sheet, setSheet] = useState<'duration' | 'hide' | 'leave' | 'leaveToHide' | 'leaveToShow' | null>(null);
   // A new procedure gets its id once: its add-ons point to it.
   const [serviceId] = useState(() => existing?.id ?? data.newId());
   const [addons, setAddons] = useState<AddonDraft[]>(() => addonDraftsOf(base.serviceAddons, serviceId));
@@ -143,7 +143,8 @@ const ServiceEdit = () => {
     );
     router.push('/clinic/conflicts');
   };
-  // Hiding saves only the flag: what is typed in the form stays unsaved, as with Back.
+  // Hiding or showing saves only the flag and closes the form, so with something typed it first asks to
+  // drop that, as Back does.
   const setHidden = async (hidden: boolean) => {
     if (!existing) throw new Error('Only a saved procedure can be hidden');
     setSheet(null);
@@ -157,6 +158,21 @@ const ServiceEdit = () => {
     else router.back();
   };
   useBackPress(leave);
+  const askToHide = () => setSheet(unsaved ? 'leaveToHide' : 'hide');
+  const show = async () => {
+    if (unsaved) setSheet('leaveToShow');
+    else await setHidden(false);
+  };
+  const dropTyped = async () => {
+    if (sheet === 'leaveToHide') {
+      setSheet('hide');
+    } else if (sheet === 'leaveToShow') {
+      await setHidden(false);
+    } else {
+      setSheet(null);
+      router.back();
+    }
+  };
   const people = new Set(coming.map(({ patientId }) => patientId)).size;
 
   // A link to a procedure that is not there (a stale or mistyped one).
@@ -238,9 +254,9 @@ const ServiceEdit = () => {
         {existing && (
           <View style={{ gap: space.xs }}>
             {existing.hidden ? (
-              <Button label="Показати послугу" variant="soft" onPress={() => setHidden(false)} />
+              <Button label="Показати послугу" variant="soft" onPress={show} />
             ) : (
-              <Button label="Приховати послугу" variant="dangerSoft" onPress={() => setSheet('hide')} />
+              <Button label="Приховати послугу" variant="dangerSoft" onPress={askToHide} />
             )}
             {!existing.hidden && (
               <Text variant="caption" color="textMuted" style={{ textAlign: 'center' }}>
@@ -255,12 +271,9 @@ const ServiceEdit = () => {
         <Button label="Зберегти послугу" icon={Check} size="large" disabled={blocker !== null} onPress={save} />
       </BottomBar>
       <LeaveSheet
-        visible={sheet === 'leave'}
+        visible={sheet === 'leave' || sheet === 'leaveToHide' || sheet === 'leaveToShow'}
         subtitle="Зміни послуги не збережені."
-        onLeave={() => {
-          setSheet(null);
-          router.back();
-        }}
+        onLeave={dropTyped}
         onStay={() => setSheet(null)}
       />
 

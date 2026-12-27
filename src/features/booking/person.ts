@@ -2,7 +2,8 @@ import type { Appointment, Patient, Room, Service } from '@/data/types';
 import { lookup } from '@/data/lookup';
 import { isOver, startOf } from '@/data/visit';
 import { dayKeyOf, type DayKey } from '@/format/date';
-import { checkPhone } from '@/format/phone';
+import { checkPhone, formatPhone } from '@/format/phone';
+import { normalizeName } from '@/format/text';
 
 // "Записи цієї людини" under step 1 (2.2, 3.2): first every visit to come, then the past ones.
 
@@ -33,6 +34,31 @@ export const noShowCount = (appointments: readonly Appointment[], patientId: str
 
 export const patientsOnPhone = (patients: readonly Patient[], phoneE164: string): Patient[] =>
   patients.filter((patient) => patient.phoneE164 === phoneE164);
+
+/** Who step 1 has in its fields: the name and the number as shown there. */
+export type TypedPerson = { name: string; phoneText: string };
+
+/** The patient already in the records that these fields are for: the person on the number with the name. */
+export const knownPatient = (person: TypedPerson, patients: readonly Patient[]): Patient | undefined => {
+  const phone = checkPhone(person.phoneText);
+  if (!phone.ok) return undefined;
+  const typed = normalizeName(person.name);
+  return patientsOnPhone(patients, phone.e164).find(({ name }) => normalizeName(name) === typed);
+};
+
+/** The fields after the records changed: a new name or number of the person they are for (given on a
+ * visit card opened from step 1) goes into them, or saving the booking would add the person a second
+ * time. Null when there is nothing to follow. */
+export const followPatient = (
+  person: TypedPerson,
+  before: readonly Patient[],
+  after: readonly Patient[],
+): TypedPerson | null => {
+  const known = knownPatient(person, before);
+  const now = known && after.find(({ id }) => id === known.id);
+  if (!now || (now.name === known.name && now.phoneE164 === known.phoneE164)) return null;
+  return { name: now.name, phoneText: formatPhone(now.phoneE164) };
+};
 
 /** The name field of step 1 while a number is typed. */
 export type TypedName = {

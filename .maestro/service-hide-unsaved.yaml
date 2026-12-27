@@ -1,0 +1,22 @@
+# «Приховати послугу» with something typed and not saved asks to drop it first, as Back does (9.3, 9.7).
+appId: com.yanamomot.slot
+tags: [settings]
+---
+- runFlow: common/launch.yaml
+- tapOn: 'Налаштування'
+- tapOn: 'Послуги й кабінети.*'
+- tapOn: 'Змінити: Гастроскопія,.*'
+- tapOn: 'Гастроскопія'
+- inputText: ' 2'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Приховати послугу'
+- tapOn: 'Приховати послугу'
+- assertVisible: 'Вийти без збереження?'
+- tapOn: 'Ні, залишитися'
+- assertVisible: 'Змінити послугу'
+- tapOn: 'Приховати послугу'
+- tapOn: 'Так, вийти'
+- assertVisible: 'Приховати послугу «Гастроскопія»?'
+- tapOn: 'Так, приховати'
+- assertVisible: 'Послуги й кабінети'
