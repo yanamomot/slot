@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(17);
+select plan(18);
 
 -- Two accounts: one in app_users, one signed in with Google but not listed.
 insert into auth.users (id, email) values
@@ -72,6 +72,13 @@ select throws_ok('select 1 from public.rooms', '42501', null, 'anon reads nothin
 select throws_ok(
   $$ insert into public.rooms (id, name, color) values ('00000000-0000-4000-8000-00000000c004', 'Анонім', 'blue') $$,
   '42501', null, 'anon writes nothing'
+);
+
+-- Access is closed by deleting the row: marking it deleted would leave the policies open.
+reset role;
+select throws_ok(
+  $$ update public.app_users set deleted = true where user_id = '00000000-0000-4000-8000-0000000000a1' $$,
+  '23514', null, 'an app user cannot be marked deleted, only removed'
 );
 
 select * from finish();

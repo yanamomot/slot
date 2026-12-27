@@ -23,4 +23,11 @@ tags: [booking]
 - scrollUntilVisible:
     element: 'Лисенко Ганнуся'
     direction: UP
-- assertVisible: '✓ Уже є в записах'
+# The number has two people, so the renamed one is the chosen one, not a third person.
+- assertVisible:
+    text: 'Лисенко Ганнуся'
+    checked: true
+- assertVisible:
+    text: 'Лисенко Марко'
+    checked: false
+- assertNotVisible: 'Лисенко Ганна'
