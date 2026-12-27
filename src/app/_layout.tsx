@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { TriangleAlert } from 'lucide-react-native';
 import { useEffect, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Modal, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { UNDO_TOAST_SEC } from '@/config';
@@ -154,14 +154,20 @@ const UndoToastHost = () => {
   );
 };
 
-/** A full reload that holds the phone for long: 13.4 over whatever screen is open, which stays under it. */
+/** A full reload that holds the phone for long: 13.4 over whatever screen is open, which stays under it.
+ * A Modal is its own window, so neither TalkBack nor Back reaches that screen meanwhile. */
 const ReloadCover = () => {
   const { reload } = useSync();
-  if (reload === null) return null;
   return (
-    <View style={StyleSheet.absoluteFill}>
-      <RestoreScreen restore={{ kind: 'running', progress: reload }} onRetry={() => undefined} />
-    </View>
+    <Modal
+      visible={reload !== null}
+      statusBarTranslucent
+      navigationBarTranslucent
+      // Back does nothing: the cover goes away by itself once the records are in.
+      onRequestClose={() => undefined}
+    >
+      {reload !== null && <RestoreScreen restore={{ kind: 'running', progress: reload }} onRetry={() => undefined} />}
+    </Modal>
   );
 };
 
