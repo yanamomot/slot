@@ -2,8 +2,7 @@
 // The cloud keeps ids as uuid, so the demo day syncs to the test project like real data; the code and the
 // tests say `demoId('room-endo')` and stay readable. A name not listed here does not compile.
 
-/** The namespace the ids were made in, to make the same id for a new demo name. */
-export const DEMO_ID_NAMESPACE = '6f1c2b1e-4a57-4c2e-9d0b-5a8e3c7d1f20';
+// The namespace, to make the id of a new demo name the same way: 6f1c2b1e-4a57-4c2e-9d0b-5a8e3c7d1f20
 
 const DEMO_ID = {
   'room-endo': '7d158bf1-6f07-57cc-8921-daeebec51616',

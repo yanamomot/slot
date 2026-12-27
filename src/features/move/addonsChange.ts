@@ -1,6 +1,6 @@
 import type { AddonPick, Appointment, ClinicState } from '@/data/types';
 import { appointmentsOfDay, startOf, withAddonPicks } from '@/data/visit';
-import { busyOf, hoursOf, minutesOf, patientVisitsOf } from '@/features/booking/slots';
+import { busyOf, hoursOf, minutesOf, patientVisitsOf, overlaps } from '@/features/booking/slots';
 import { dayKeyOf, formatTime } from '@/format/date';
 
 // Other add-ons on a visit that is already booked (the add-ons design, "Changing add-ons on a visit").
@@ -21,8 +21,6 @@ export type AddonsChange =
   { kind: 'save'; next: Appointment } | { kind: 'doesNotFit'; next: Appointment; clash: AddonsClash };
 
 type Span = { start: number; end: number };
-
-const overlaps = (a: Span, b: Span): boolean => a.start < b.end && b.start < a.end;
 
 const spanOf = (appointment: Appointment): Span => {
   const start = minutesOf(formatTime(appointment.startsAt));

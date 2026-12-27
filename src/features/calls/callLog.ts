@@ -1,4 +1,4 @@
-import type { NativeCallLogRow } from '../../../modules/phone-calls/src/PhoneCalls.types';
+import type { NativeCallLogRow } from '@modules/phone-calls/src/PhoneCalls.types';
 
 import type { CallKind, CallLogEntry } from '@/data/types';
 import { clinicIso } from '@/format/date';

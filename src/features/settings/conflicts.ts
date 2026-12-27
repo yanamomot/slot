@@ -166,7 +166,7 @@ export const withResolutions = (state: ClinicState, resolutions: readonly Resolu
 
 /** The schedule a conflict's "Інший час" chooses in: everything after the change and the other
  * resolutions, without this visit. */
-export const scheduleForChoice = (
+const scheduleForChoice = (
   state: ClinicState,
   resolutions: readonly Resolution[],
   appointmentId: string,

@@ -13,7 +13,7 @@ import { uk } from 'date-fns/locale';
 
 import { CLINIC_TIME_ZONE } from '@/config';
 
-import { NBSP } from './text';
+import { NBSP, capitalize } from './text';
 
 // Dates as the clinic sees them: every calendar day and time is taken in the clinic's time zone,
 // whatever zone the phone is set to.
@@ -34,8 +34,6 @@ export const DAYS_PER_WEEK = 7;
 // Quoted for date-fns, which reads unquoted letters as tokens.
 const DAY_MONTH = `d'${NBSP}'MMMM`;
 const DAY_KEY = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** Midnight of the day in the clinic's zone. */
 const startOfDayKey = (key: DayKey): TZDate => {
@@ -160,10 +158,6 @@ export const monthGrid = (month: MonthKey): (DayKey | null)[][] => {
   }
   return weeks;
 };
-
-/** Whole minutes between two moments. */
-export const minutesBetween = (from: Date | string, to: Date | string): number =>
-  Math.round((new Date(to).getTime() - new Date(from).getTime()) / MS_PER_MINUTE);
 
 // "об" before the hours read with a vowel (одній, одинадцятій), "о" before the rest.
 const HOURS_WITH_OB = new Set(['01', '11']);

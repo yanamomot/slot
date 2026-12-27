@@ -7,6 +7,7 @@ import { useData } from '@/data/store';
 import { resolvedText, useChange } from '@/features/settings/change';
 import { withResolutions } from '@/features/settings/conflicts';
 import { dayKeyOf, formatShortDate, formatTime, formatWeekdayShort } from '@/format/date';
+import { capitalize } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
@@ -18,8 +19,6 @@ import { NameRow } from '@/ui/NameRow';
 import { RoomChip } from '@/ui/RoomChip';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
-
-const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 // "Перенести записи" (9.5, 10.6, 11.4): the visits a change of the settings leaves outside the
 // schedule, each with the nearest free time; she can pick another time or cancel a visit, then saves

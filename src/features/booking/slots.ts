@@ -89,7 +89,11 @@ export const busyOf = (
     .map((appointment) => ({ ...spanOfVisit(appointment), appointment })),
 ];
 
-const overlaps = (a: Span, b: Span): boolean => a.start < b.end && b.start < a.end;
+/** Whether two spans share any time, in minutes or by clock; touching ends do not count. */
+export const overlaps = <Time extends number | ClockTime>(
+  a: { start: Time; end: Time },
+  b: { start: Time; end: Time },
+): boolean => a.start < b.end && b.start < a.end;
 
 /** Every free start time of a procedure in a room on a day, later than now. */
 export const freeTimes = (

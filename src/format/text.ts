@@ -27,3 +27,6 @@ export const shortNameOf = (name: string): string => name.trim().split(' ').slic
 
 /** "3 100": digits grouped by three, never split across lines. */
 export const groupDigits = (value: number): string => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
+
+/** "Субота" from "субота" for the start of a line. */
+export const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
