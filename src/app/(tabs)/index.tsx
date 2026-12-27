@@ -44,7 +44,20 @@ const DayScreen = () => {
   const { space } = useTheme();
   const params = useLocalSearchParams<{ date?: string }>();
   const today = dayKeyOf(data.now);
-  const day: DayKey = params.date !== undefined && isDayKey(params.date) ? params.date : today;
+  const picked: DayKey = params.date !== undefined && isDayKey(params.date) ? params.date : today;
+  // Left open on today, the calendar turns with the clock at midnight, so the morning screen is the new
+  // day and not yesterday's list. The screen keeps that turn itself: params can only be set on the screen
+  // on top, which at midnight may be another one. A new date from a tap or a screen ends it.
+  const [seenToday, setSeenToday] = useState(today);
+  const [rolledParam, setRolledParam] = useState<{ date: string | undefined } | null>(null);
+  const rolled = rolledParam !== null && rolledParam.date === params.date;
+  const day = rolled ? today : picked;
+  if (seenToday !== today) {
+    setSeenToday(today);
+    if (day === seenToday) setRolledParam({ date: params.date });
+  } else if (rolledParam !== null && !rolled) {
+    setRolledParam(null);
+  }
 
   const [roomId, setRoomId] = useState<string | null>(null);
   const [pastOpen, setPastOpen] = useState(false);
@@ -74,7 +87,10 @@ const DayScreen = () => {
         sync={sync.state}
         // With no room yet every day would read as closed; on the first start they are plain days (13.1).
         isClosed={(item) => !firstRun && isClosedDay(data, item)}
-        onSelect={(next) => router.setParams({ date: next })}
+        onSelect={(next) => {
+          setRolledParam(null);
+          router.setParams({ date: next });
+        }}
         canBook={canBook}
         bookRef={bookRef}
       />

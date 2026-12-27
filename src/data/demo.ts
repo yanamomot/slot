@@ -23,6 +23,8 @@ import { demoId } from './demoIds';
 // moves it to the day of its clock (`demoDataOn`, slot://dev/reset). Names and numbers are made up.
 
 export const DEMO_NOW = '2026-12-15T10:15:00+02:00';
+/** The morning after the demo day, for a flow that crosses midnight. */
+export const DEMO_NEXT_MORNING = '2026-12-16T08:00:00+02:00';
 
 export const rooms: readonly Room[] = [
   { id: demoId('room-endo'), name: 'Ендоскопія', color: 'blue', hidden: false },
