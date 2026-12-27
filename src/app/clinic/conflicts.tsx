@@ -64,7 +64,8 @@ const Conflicts = () => {
           const day = dayKeyOf(appointment.startsAt);
           return (
             <Card key={appointment.id} style={{ padding: space.lg, gap: space.sm }}>
-              <NameRow name={patient.name} action={<RoomChip label={service.name} color={room.color} />} />
+              <NameRow name={patient.name} />
+              <RoomChip label={service.name} color={room.color} />
               <TimeChange from={appointment.startsAt} action={action ?? { kind: 'undecided' }} />
               <ButtonRow>
                 <Button
@@ -81,6 +82,7 @@ const Conflicts = () => {
                   accessibilityLabel={`Скасувати запис: ${patient.name}`}
                   variant="dangerSoft"
                   disabled={action?.kind === 'cancel'}
+                  disabledOn="surface"
                   onPress={() => resolve({ appointmentId: appointment.id, action: { kind: 'cancel' } })}
                 />
               </ButtonRow>

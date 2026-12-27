@@ -6,7 +6,7 @@ tags: [settings]
 - runFlow: common/launch.yaml
 - tapOn: 'Налаштування'
 - tapOn: 'Послуги й кабінети.*'
-- tapOn: 'Змінити кабінет: Ендоскопія'
+- tapOn: 'Змінити кабінет: Ендоскопія,.*'
 - tapOn: 'Змінити'
 - tapOn: 'Вт з.*'
 - tapOn: 'Зробити вихідним'

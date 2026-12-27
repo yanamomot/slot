@@ -11,21 +11,26 @@ import type { Resolution } from './conflicts';
 export const TimeChange = ({ from, action }: { from: string; action: Resolution['action'] }) => {
   const { colors, size, space } = useTheme();
   const day = dayKeyOf(from);
+  const oldTime = `${formatWeekdayShort(day)} ${formatTime(from)}`;
+  const newTime =
+    action.kind === 'move'
+      ? `${action.slot.day === day ? formatWeekdayShort(day) : formatShortDate(action.slot.day)} ${action.slot.time}`
+      : action.kind === 'cancel'
+        ? 'скасовано'
+        : 'немає вільного часу';
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
-      <Text color="textMuted" style={{ textDecorationLine: 'line-through' }}>
-        {formatWeekdayShort(day)} {formatTime(from)}
+      <Text color="textMuted" accessibilityLabel={`Було: ${oldTime}`} style={{ textDecorationLine: 'line-through' }}>
+        {oldTime}
       </Text>
       <ArrowRight size={size.iconSmall} color={colors.textMuted} />
-      {action.kind === 'move' ? (
-        <Text weight="bold">
-          {action.slot.day === day ? formatWeekdayShort(day) : formatShortDate(action.slot.day)} {action.slot.time}
-        </Text>
-      ) : (
-        <Text weight="bold" color={action.kind === 'cancel' ? 'dangerText' : 'warningText'}>
-          {action.kind === 'cancel' ? 'скасовано' : 'немає вільного часу'}
-        </Text>
-      )}
+      <Text
+        weight="bold"
+        color={action.kind === 'move' ? 'text' : action.kind === 'cancel' ? 'dangerText' : 'warningText'}
+        accessibilityLabel={`Стане: ${newTime}`}
+      >
+        {newTime}
+      </Text>
     </View>
   );
 };

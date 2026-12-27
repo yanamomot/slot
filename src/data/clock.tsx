@@ -10,6 +10,8 @@ import { MS_PER_MINUTE, clinicIso } from '@/format/date';
 type ClockValue = {
   /** The current moment as the phone stores moments (`clinicIso`); changes once a minute. */
   now: string;
+  /** The phone's own clock, read at the same times as `now`, a pinned moment or not. */
+  phoneNow: string;
   /** The pinned moment of a dev build, null when the clock is real. */
   pinned: string | null;
   /** Dev only: fixes the clock to a moment, or null to let it run again. */
@@ -50,7 +52,11 @@ export const ClockProvider = ({ children }: { children: ReactNode }) => {
     setPinned(moment);
   };
 
-  return <ClockContext.Provider value={{ now: pinned ?? real, pinned, pin }}>{children}</ClockContext.Provider>;
+  return (
+    <ClockContext.Provider value={{ now: pinned ?? real, phoneNow: real, pinned, pin }}>
+      {children}
+    </ClockContext.Provider>
+  );
 };
 
 export const useClock = (): ClockValue => {

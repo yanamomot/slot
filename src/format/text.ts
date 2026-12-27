@@ -16,6 +16,10 @@ export const lowerFirst = (text: string): string => {
     : text;
 };
 
+/** A label without the marks that are drawn only for the eye ("+ Години", "Перенести ›", "✓ щойно
+ * додано"): TalkBack reads them out as symbols. */
+export const spokenText = (label: string): string => label.replace(/^[+✓⚠]\s+|\s*[›▾]$/g, '');
+
 /** The digits of a text, whatever stands between them. */
 export const onlyDigits = (text: string): string => text.replace(/\D/g, '');
 

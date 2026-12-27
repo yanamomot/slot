@@ -74,7 +74,7 @@ export const PastVisitCard = ({ row, today, onChangeMark, onSetAttended }: PastV
               )
             }
           />
-          <RoomChip label={serviceLabel(service.name, appointment.addons)} color={room.color} />
+          <RoomChip label={serviceLabel(service.name, appointment.addons)} color={room.color} roomName={room.name} />
         </View>
       </View>
 

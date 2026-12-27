@@ -48,10 +48,8 @@ const Notify = () => {
           const { appointment, patient, service, room } = visitRow(data, before.id);
           return (
             <Card key={before.id} style={{ padding: space.lg, gap: space.sm }}>
-              <NameRow
-                name={patient.name}
-                action={<RoomChip label={serviceLabel(service.name, appointment.addons)} color={room.color} />}
-              />
+              <NameRow name={patient.name} />
+              <RoomChip label={serviceLabel(service.name, appointment.addons)} color={room.color} />
               <TimeChange from={before.startsAt} action={outcomeOf(appointment)} />
               <Text>{formatPhone(patient.phoneE164)}</Text>
               <Button

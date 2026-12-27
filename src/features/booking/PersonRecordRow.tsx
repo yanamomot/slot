@@ -24,6 +24,13 @@ export const PersonRecordRow = ({ record, onOpen }: PersonRecordRowProps) => {
   return (
     <Tappable
       accessibilityRole="button"
+      accessibilityLabel={[
+        formatShortDate(day),
+        formatTime(appointment.startsAt),
+        serviceLabel(service.name, appointment.addons),
+        ...(label === null ? [] : [label]),
+        'Відкрити',
+      ].join(', ')}
       onPress={() => onOpen(record)}
       style={{
         minHeight: size.control,

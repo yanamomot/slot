@@ -7,7 +7,7 @@ tags: [settings]
 - runFlow: common/launch.yaml
 - tapOn: 'Налаштування'
 - tapOn: 'Послуги й кабінети.*'
-- tapOn: 'Змінити кабінет: УЗІ'
+- tapOn: 'Змінити кабінет: УЗІ,.*'
 - tapOn: 'Змінити'
 - tapOn: 'Вт: додати перерву'
 - assertVisible: 'Вт перерва з: 13:30'

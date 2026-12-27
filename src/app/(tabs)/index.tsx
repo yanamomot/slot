@@ -5,6 +5,7 @@ import { ScrollView, View, type ViewInstance } from 'react-native';
 import { useData } from '@/data/store';
 import { BreakRow, ClosureRow } from '@/features/day/BreakRow';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { ClockNotice } from '@/features/clock/ClockNotice';
 import { DayHeader } from '@/features/day/DayHeader';
 import { EmptyDay } from '@/features/day/EmptyDay';
 import { FirstRun } from '@/features/day/FirstRun';
@@ -97,6 +98,7 @@ const DayScreen = () => {
       />
       {/* Only the header stays put: at a large font the notices and chips would leave the visits no room. */}
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: space.md }}>
+        <ClockNotice />
         {sync.state.kind !== 'saved' && (
           <View style={{ paddingTop: space.lg, paddingHorizontal: space.lg }}>
             <SyncNotice state={sync.state} onSignIn={() => void signIn()} onReport={sync.sendReport} />

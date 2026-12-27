@@ -13,6 +13,7 @@ export const StepProgress = ({ step, total }: StepProgressProps) => {
   const { colors, radius, space } = useTheme();
   return (
     <View
+      accessible
       accessibilityRole="progressbar"
       accessibilityLabel={`Крок ${step} з ${total}`}
       accessibilityValue={{ min: 1, max: total, now: step }}
@@ -25,7 +26,7 @@ export const StepProgress = ({ step, total }: StepProgressProps) => {
             flex: 1,
             height: space.sm,
             borderRadius: radius.full,
-            backgroundColor: index < step ? colors.primary : colors.border,
+            backgroundColor: index < step ? colors.primaryRing : colors.border,
           }}
         />
       ))}
