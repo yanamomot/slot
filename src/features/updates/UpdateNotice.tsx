@@ -17,7 +17,7 @@ import { ProgressBar } from '@/ui/ProgressBar';
 import { SheetBox } from '@/ui/SheetBox';
 import { Text } from '@/ui/Text';
 
-import { downloadApk, openInstaller, type DownloadProgress } from './installApk';
+import { deleteDownloadedApks, downloadApk, openInstaller, type DownloadProgress } from './installApk';
 import { isNewer, type Release } from './release';
 
 // "Є нова версія застосунку" (13.9) at the top of the day. A new APK waits until no change is waiting
@@ -60,6 +60,11 @@ export const UpdateNotice = () => {
 
   // Once per start of the app: the day screen stays mounted under the other tabs.
   useEffect(() => {
+    try {
+      deleteDownloadedApks();
+    } catch (error: unknown) {
+      reportError('Could not delete the downloaded updates', error);
+    }
     latestRelease().then(
       (latest) => {
         if (latest !== null && isNewer(latest, Application.nativeBuildVersion)) setRelease(latest);
