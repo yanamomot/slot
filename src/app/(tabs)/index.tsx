@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { ScrollView, View, type ViewInstance } from 'react-native';
 
 import { useData } from '@/data/store';
-import { BreakRow } from '@/features/day/BreakRow';
+import { BreakRow, ClosureRow } from '@/features/day/BreakRow';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { DayHeader } from '@/features/day/DayHeader';
 import { EmptyDay } from '@/features/day/EmptyDay';
@@ -162,8 +162,10 @@ const DayScreen = () => {
           {view.upcoming.map((item) =>
             item.kind === 'group' ? (
               <TimeGroupCard key={item.group.startsAt} group={item.group} now={false} justAdded={data.justAdded} />
-            ) : (
+            ) : item.kind === 'break' ? (
               <BreakRow key={`break-${item.item.room.id}-${item.item.start}`} item={item.item} />
+            ) : (
+              <ClosureRow key={item.item.id} item={item.item} />
             ),
           )}
         </ScrollView>
@@ -180,6 +182,8 @@ const DayScreen = () => {
         <EmptyDay
           day={day}
           past={view.kind === 'past'}
+          closures={view.upcoming.flatMap((item) => (item.kind === 'closure' ? [item.item] : []))}
+          closedWhole={view.closedWhole}
           filtered={
             filterRoom && view.hidden > 0
               ? { roomName: filterRoom.name, hidden: view.hidden, onShowAll: () => setRoomId(null) }
