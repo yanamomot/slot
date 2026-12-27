@@ -1,7 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { Phone } from 'lucide-react-native';
-import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScrollView, View } from 'react-native';
 
 import { useData } from '@/data/store';
 import { useCalls } from '@/features/calls/CallsProvider';
@@ -12,6 +11,7 @@ import { patientsOnPhone } from '@/features/booking/person';
 import { formatPhone } from '@/format/phone';
 import { countPeople } from '@/format/plural';
 import { joinWithDots } from '@/format/text';
+import { useBottomSpace } from '@/hooks/useBottomSpace';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
@@ -27,14 +27,22 @@ const RecentCallsScreen = () => {
   const { activeCall, recentCalls, callLogAccess, allowCallLog } = useCalls();
   const { takeNumber } = useBookingDraft();
   const { space } = useTheme();
-  const insets = useSafeAreaInsets();
+  const bottomSpace = useBottomSpace();
 
   // Without the call log (13.14): the number can still be typed or taken from the contacts in step 1.
   if (callLogAccess === 'denied') {
     return (
       <>
         <ScreenHeader title="Останні дзвінки" subtitle="Потрібен дозвіл" onBack={() => router.back()} />
-        <View style={{ flex: 1, justifyContent: 'center', gap: space.lg, padding: space.lg }}>
+        <ScrollView
+          contentContainerStyle={{
+            flexGrow: 1,
+            justifyContent: 'center',
+            gap: space.lg,
+            padding: space.lg,
+            paddingBottom: bottomSpace,
+          }}
+        >
           <View style={{ alignItems: 'center', gap: space.md, paddingHorizontal: space.lg }}>
             <IconCircle icon={Phone} size="large" />
             <Text variant="emphasis" weight="bold" style={{ textAlign: 'center' }}>
@@ -53,7 +61,7 @@ const RecentCallsScreen = () => {
             }}
           />
           <Button label="Ввести номер вручну" variant="outline" size="large" onPress={() => router.back()} />
-        </View>
+        </ScrollView>
       </>
     );
   }
@@ -95,7 +103,7 @@ const RecentCallsScreen = () => {
           );
         }}
         ItemSeparatorComponent={SmallListGap}
-        contentContainerStyle={{ padding: space.lg, paddingBottom: insets.bottom + space.xl }}
+        contentContainerStyle={{ padding: space.lg, paddingBottom: bottomSpace }}
       />
     </>
   );

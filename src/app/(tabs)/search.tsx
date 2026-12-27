@@ -1,7 +1,7 @@
 import { FlashList } from '@shopify/flash-list';
 import { Plus } from 'lucide-react-native';
 import { useDeferredValue, useState } from 'react';
-import { KeyboardAvoidingView, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useData } from '@/data/store';
@@ -81,7 +81,18 @@ const SearchScreen = () => {
           contentContainerStyle={{ padding: space.lg, paddingBottom: space.lg + toastSpace }}
         />
       ) : (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md, padding: space.xl }}>
+        // Scrolls when a large font and the keyboard leave no room for all of it.
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            flexGrow: 1,
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: space.md,
+            padding: space.xl,
+            paddingBottom: space.xl + toastSpace,
+          }}
+        >
           <Text variant="emphasis" weight="bold" style={{ textAlign: 'center' }}>
             Нікого не знайдено
           </Text>
@@ -89,7 +100,7 @@ const SearchScreen = () => {
             Перевірте прізвище або номер, або запишіть цю людину як нового пацієнта
           </Text>
           <Button label="Записати нового пацієнта" icon={Plus} size="large" onPress={bookNew} />
-        </View>
+        </ScrollView>
       )}
     </KeyboardAvoidingView>
   );
