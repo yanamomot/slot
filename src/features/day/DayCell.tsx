@@ -98,7 +98,9 @@ export const DayCell = ({
     >
       <View
         style={{
-          height: showWeekday ? size.dayCell : size.control,
+          // At least this high; a large system font makes the cell taller, and the row with it.
+          flexGrow: 1,
+          minHeight: showWeekday ? size.dayCell : size.control,
           borderRadius: radius.md,
           backgroundColor: colors[look.background],
           borderWidth: look.borderWidth,
