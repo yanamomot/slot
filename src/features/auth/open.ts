@@ -1,6 +1,7 @@
 import type { User } from '@supabase/supabase-js';
 
 import { supabase } from '@/data/cloud/supabase';
+import { reportError } from '@/features/crashes/reportProblem';
 
 import { forgetAccess, isListed, readAccess, saveAccess, unreachable, type Unreachable } from './access';
 import { leave } from './leave';
@@ -69,8 +70,10 @@ export const openSession = async (show: (state: AuthState) => void, isCurrent: (
       const next = await answer(start.access, false, isCurrent);
       if (next) show(next);
     } catch (failure) {
-      if (!unreachable(failure)) throw failure;
-      console.warn('Could not ask the cloud about access, the last answer stays', failure);
+      // The records are on the phone and on screen: no answer of the cloud, a refused one either, takes
+      // them away. The next start asks again.
+      if (unreachable(failure)) console.warn('Could not ask the cloud about access, the last answer stays', failure);
+      else reportError('Could not ask the cloud about access, the last answer stays', failure);
     }
     return;
   }

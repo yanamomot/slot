@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { AuthApiError, AuthRetryableFetchError, type AuthError, type Session } from '@supabase/supabase-js';
 
+import { reportError } from '@/features/crashes/reportProblem';
+
 import { forgetAccess, isListed, readAccess, saveAccess } from '../access';
 import { leave } from '../leave';
 import { openSession, type AuthState } from '../open';
@@ -11,6 +13,7 @@ type SessionAnswer = { data: { session: Session | null }; error: AuthError | nul
 const mockGetSession = jest.fn<() => Promise<SessionAnswer>>();
 
 jest.mock('@/data/cloud/supabase', () => ({ supabase: { auth: { getSession: () => mockGetSession() } } }));
+jest.mock('@/features/crashes/reportProblem', () => ({ reportError: jest.fn() }));
 jest.mock('../leave', () => ({ leave: jest.fn() }));
 jest.mock('../access', () => ({
   forgetAccess: jest.fn(),
@@ -81,6 +84,16 @@ describe('openSession', () => {
     jest.mocked(isListed).mockRejectedValue(new TypeError('Network request failed'));
     await open();
     expect(shown.at(-1)).toEqual(IN);
+  });
+
+  it('keeps the last answer and reports it when the cloud refuses the question', async () => {
+    gets(SESSION);
+    const refused = new Error('Could not check access: JWT signature is invalid');
+    jest.mocked(isListed).mockRejectedValue(refused);
+    await open();
+    expect(shown.at(-1)).toEqual(IN);
+    expect(reportError).toHaveBeenCalledWith(expect.any(String), refused);
+    expect(leave).not.toHaveBeenCalled();
   });
 
   it('drops an answer that comes after a sign-out, and saves nothing', async () => {
