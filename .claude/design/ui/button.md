@@ -18,12 +18,13 @@ a screen's scroll: **BottomBar**. UI kit: `/dev/ui-kit`, sections "Button",
 
 ## Blocks
 
-| Block | Path | API that matters | Role |
-| ----- | ---- | ---------------- | ---- |
-| Button | `src/ui/Button.tsx` | `variant`: `primary` · `picked` · `soft` · `secondary` · `outline` · `primaryOutline` · `muted` · `danger` (filled red) · `dangerOutline` · `dangerSoft` · `inverse` · `dashed`; `size`: `regular` 52 · `large` 60; `icon`; `style` for layout only | every text button |
-| ButtonRow | `src/ui/ButtonRow.tsx` | children | two or more buttons in one row; a button whose label does not fit wraps to its own full-width line |
-| BottomBar | `src/ui/BottomBar.tsx` | children; `gap`: `sm` (default) · `md` (two `large` buttons, `done.tsx`, `manual.tsx`) | the bar under a screen's `ScrollView`, outside it, clear of the system bar |
-| IconButton | `src/ui/IconButton.tsx` | `variant`: `soft` (round call, drawn 44) · `plain` (header back) · `muted` (month arrows); `accessibilityLabel` required | a button with no text |
+| Block          | Path                        | API that matters                                                                                                                                                                                                                                    | Role                                                                                               |
+| -------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Button         | `src/ui/Button.tsx`         | `variant`: `primary` · `picked` · `soft` · `secondary` · `outline` · `primaryOutline` · `muted` · `danger` (filled red) · `dangerOutline` · `dangerSoft` · `inverse` · `dashed`; `size`: `regular` 52 · `large` 60; `icon`; `style` for layout only | every text button                                                                                  |
+| ButtonRow      | `src/ui/ButtonRow.tsx`      | children                                                                                                                                                                                                                                            | two or more buttons in one row; a button whose label does not fit wraps to its own full-width line |
+| BottomBar      | `src/ui/BottomBar.tsx`      | children; `gap`: `sm` (default) · `md` (two `large` buttons, `done.tsx`, `manual.tsx`)                                                                                                                                                              | the bar under a screen's `ScrollView`, outside it, clear of the system bar                         |
+| DisabledReason | `src/ui/DisabledReason.tsx` | `reason`                                                                                                                                                                                                                                            | one line above a grey bottom button that says what is missing                                      |
+| IconButton     | `src/ui/IconButton.tsx`     | `variant`: `soft` (round call, drawn 44) · `plain` (header back) · `muted` (month arrows); `accessibilityLabel` required                                                                                                                            | a button with no text                                                                              |
 
 ## Usage rules
 

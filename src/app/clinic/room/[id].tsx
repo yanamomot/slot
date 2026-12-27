@@ -11,9 +11,10 @@ import { useChange } from '@/features/settings/change';
 import { comingVisits, conflictsOf } from '@/features/settings/conflicts';
 import { WEEKDAYS } from '@/data/types';
 import { hoursSummary } from '@/features/settings/hoursText';
-import { hoursChanged, initialRoomDraft, ROOM_COLORS, withRoom } from '@/features/settings/room';
+import { hoursChanged, initialRoomDraft, ROOM_COLORS, roomChanged, withRoom } from '@/features/settings/room';
 import { useRoomDraft } from '@/features/settings/roomDraft';
 import { countAppointments, countProcedures, pluralUk } from '@/format/plural';
+import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import type { RoomColorKey } from '@/theme/tokens';
@@ -45,7 +46,7 @@ const RoomEdit = () => {
   const { start } = useChange();
   const { editFor, update, clear } = useRoomDraft();
   const { colors, roomColors, radius, size, space } = useTheme();
-  const [sheet, setSheet] = useState<'hours' | 'hide' | null>(null);
+  const [sheet, setSheet] = useState<'hours' | 'hide' | 'leave' | null>(null);
   // The change with the new hours, made when "Зберегти" asks about them.
   const [asked, setAsked] = useState<{ apply: ClinicChange } | null>(null);
   // The draft belongs to this screen: leaving it, saved or not, drops it.
@@ -68,6 +69,12 @@ const RoomEdit = () => {
     sheet === 'hours' && asked ? conflictsOf(data.clinic, asked.apply(data.clinic), data.now) : [];
 
   const close = () => router.back();
+  // "Зберегти години" only fills this form, so leaving it with something unsaved asks first.
+  const leave = () => {
+    if (roomChanged(initialRoomDraft(base, id), draft)) setSheet('leave');
+    else close();
+  };
+  useBackPress(leave);
   /** Leaves the screen only once the change is saved; otherwise «Не вдалося зберегти на телефоні» shows over it. */
   const saveAndClose = async (change: ClinicChange) => {
     if (await data.changeClinic(change)) close();
@@ -111,7 +118,7 @@ const RoomEdit = () => {
 
   return (
     <KeyboardAvoidingView behavior="height" style={{ flex: 1 }}>
-      <ScreenHeader title={isNew ? 'Новий кабінет' : 'Змінити кабінет'} onBack={close} />
+      <ScreenHeader title={isNew ? 'Новий кабінет' : 'Змінити кабінет'} onBack={leave} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.md }}
@@ -201,6 +208,23 @@ const RoomEdit = () => {
         />
       </BottomBar>
 
+      <BottomSheet
+        visible={sheet === 'leave'}
+        onClose={() => setSheet(null)}
+        title="Вийти без збереження?"
+        subtitle="Зміни кабінету не збережені."
+      >
+        <Button
+          label="Так, вийти"
+          variant="danger"
+          size="large"
+          onPress={() => {
+            setSheet(null);
+            close();
+          }}
+        />
+        <Button label="Ні, залишитися" variant="outline" size="large" onPress={() => setSheet(null)} />
+      </BottomSheet>
       {room && (
         <BottomSheet
           visible={sheet === 'hours'}
