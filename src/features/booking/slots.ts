@@ -118,7 +118,9 @@ export const freeTimes = (
     .filter((time) => momentOf(day, time).getTime() > nowMs);
 };
 
-/** The first free time from a day on; null when the room has no working hours at all. */
+/** The first free time from a day on; null when the room has no working hours at all. A caller that
+ * searches many times passes `visitsOn` with the visits of one day, so a search does not go through
+ * all of them on every day it walks. */
 export const nearestFree = (
   data: ScheduleData,
   roomId: string,
@@ -126,11 +128,15 @@ export const nearestFree = (
   fromDay: DayKey,
   now: string,
   patientBusyOn: (day: DayKey) => readonly ClockSpan[] = () => [],
+  visitsOn: (day: DayKey) => readonly Appointment[] = () => data.appointments,
 ): Slot | null => {
   if (!data.workingHours.some((hours) => hours.roomId === roomId)) return null;
   for (let offset = 0; offset < NEAREST_FREE_SEARCH_DAYS; offset += 1) {
     const day = addDaysToKey(fromDay, offset);
-    const [time] = freeTimes(data, roomId, day, durationMin, now, patientBusyOn(day));
+    // A day off or closed whole: nothing to gather for it.
+    if (!hoursOf(data, roomId, day)) continue;
+    const schedule = { ...data, appointments: visitsOn(day) };
+    const [time] = freeTimes(schedule, roomId, day, durationMin, now, patientBusyOn(day));
     if (time !== undefined) return { day, time };
   }
   return null;
