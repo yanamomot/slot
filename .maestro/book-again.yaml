@@ -4,7 +4,7 @@ tags: [booking]
 ---
 - runFlow: common/launch.yaml
 - tapOn: 'Уже минули сьогодні.*'
-- tapOn: 'Записати знову'
+- tapOn: 'Записати знову.*'
 - assertVisible: 'Повторний запис'
 - assertVisible: 'Не прийшов сьогодні о.08:30'
 - assertVisible: 'Мельник Петро'
