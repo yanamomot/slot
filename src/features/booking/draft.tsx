@@ -4,11 +4,10 @@ import { useData, type Booking } from '@/data/store';
 import { useCalls } from '@/features/calls/CallsProvider';
 import type { Patient } from '@/data/types';
 import type { DayKey } from '@/format/date';
-import { checkPhone, formatPhone, typePhone } from '@/format/phone';
-import { normalizeName } from '@/format/text';
+import { formatPhone, typePhone } from '@/format/phone';
 
 import { againTicks } from './again';
-import { nameAfterTyping, patientsOnPhone, type TypedName } from './person';
+import { followPatient, nameAfterTyping, patientsOnPhone, type TypedName } from './person';
 import type { Slot } from './slots';
 
 // The booking being filled in across its steps, like the state of a multi-page form held above its
@@ -81,14 +80,6 @@ const BookingDraftContext = createContext<BookingDraftValue | null>(null);
 export const nameForNumber = (patients: readonly Patient[], phoneE164: string, contactName: string | null): string =>
   patientsOnPhone(patients, phoneE164)[0]?.name ?? contactName ?? '';
 
-/** The patient already in the records that the draft is for: the person on its number with its name. */
-export const knownPatient = (draft: BookingDraft, patients: readonly Patient[]): Patient | undefined => {
-  const phone = checkPhone(draft.phoneText);
-  if (!phone.ok) return undefined;
-  const typed = normalizeName(draft.name);
-  return patientsOnPhone(patients, phone.e164).find(({ name }) => normalizeName(name) === typed);
-};
-
 type BookingDraftProviderProps = { day: DayKey; start: BookingStart | null; children: ReactNode };
 
 export const BookingDraftProvider = ({ day, start, children }: BookingDraftProviderProps) => {
@@ -144,6 +135,17 @@ export const BookingDraftProvider = ({ day, start, children }: BookingDraftProvi
     ...person(),
   });
   const [draft, setDraft] = useState<BookingDraft>(fresh);
+  // The person in the fields may be renamed from their visit card, open over step 1.
+  const [seenPatients, setSeenPatients] = useState(patients);
+  if (patients !== seenPatients) {
+    setSeenPatients(patients);
+    const followed = followPatient(draft, seenPatients, patients);
+    if (followed) {
+      // A banner about a call speaks of the old number.
+      const source: NumberSource = followed.phoneText === draft.phoneText ? draft.source : { kind: 'typed' };
+      setDraft({ ...draft, ...followed, source });
+    }
+  }
   // A call that starts while step 1 is still empty fills it, as one already on the line does.
   const callStart = activeCall?.startedAt ?? null;
   const [seenCall, setSeenCall] = useState(callStart);

@@ -3,8 +3,9 @@ import { describe, expect, it } from '@jest/globals';
 import { DEMO_NOW, appointments, demoActiveCall, patients, recentCalls, rooms, services } from '@/data/demo';
 
 import { formatCallDuration, formatCallLine, lineBanner, logBanner, noShowBanner } from '../calls';
-import { nameAfterTyping, noShowCount, patientsOnPhone, personRecords } from '../person';
+import { followPatient, knownPatient, nameAfterTyping, noShowCount, patientsOnPhone, personRecords } from '../person';
 import { demoId } from '@/data/demoIds';
+import { formatPhone } from '@/format/phone';
 
 const data = { appointments, services, rooms };
 const call = (id: string) => {
@@ -125,5 +126,27 @@ describe('a number typed by hand (row 3)', () => {
   it('leaves the name empty when booking another person on the number', () => {
     const another = { ...empty, anotherPerson: true };
     expect(nameAfterTyping(patients, another, '099 911 00 06').name).toBe('');
+  });
+});
+
+describe('a person renamed from their visit card over step 1', () => {
+  const koval = patients.find(({ id }) => id === demoId('pt-koval'));
+  if (!koval) throw new Error('The demo has Коваль');
+  const fields = { name: koval.name, phoneText: formatPhone(koval.phoneE164) };
+  const renamed = patients.map((item) =>
+    item.id === koval.id ? { ...item, name: 'Коваль Орина', phoneE164: '+380991112233' } : item,
+  );
+
+  it('stays the same one person for the booking, not a new one', () => {
+    // Left as typed, the fields would match nobody, and saving would add a second patient.
+    expect(knownPatient(fields, renamed)).toBeUndefined();
+    const followed = followPatient(fields, patients, renamed);
+    expect(followed).toEqual({ name: 'Коваль Орина', phoneText: formatPhone('+380991112233') });
+    expect(followed && knownPatient(followed, renamed)?.id).toBe(koval.id);
+  });
+
+  it('changes nothing for another person or for fields that match nobody', () => {
+    expect(followPatient(fields, patients, patients.slice())).toBeNull();
+    expect(followPatient({ ...fields, name: 'Інша' }, patients, renamed)).toBeNull();
   });
 });

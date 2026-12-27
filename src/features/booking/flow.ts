@@ -8,7 +8,8 @@ import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 
 import { picksOf, withPicks } from './addons';
 import { replaceBooking } from './correction';
-import { knownPatient, useBookingDraft, type BookingDraft } from './draft';
+import { useBookingDraft, type BookingDraft } from './draft';
+import { knownPatient } from './person';
 import type { Slot } from './slots';
 
 /** The procedures picked on step 2, in their order, each with the length and price of its ticked add-ons. */

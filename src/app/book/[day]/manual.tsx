@@ -3,7 +3,8 @@ import { Check } from 'lucide-react-native';
 
 import { useData } from '@/data/store';
 import { withoutBooking } from '@/features/booking/correction';
-import { knownPatient, useBookingDraft } from '@/features/booking/draft';
+import { useBookingDraft } from '@/features/booking/draft';
+import { knownPatient } from '@/features/booking/person';
 import { proceduresOf, useTakeTime } from '@/features/booking/flow';
 import { ManualTimeScreen } from '@/features/booking/ManualTimeScreen';
 import { addMinutesToClock } from '@/features/booking/slots';
