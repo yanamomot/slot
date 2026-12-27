@@ -27,6 +27,7 @@ import { TimeBox } from '@/features/settings/TimeBox';
 import { TimeSheet } from '@/features/settings/TimeSheet';
 import { dayKeyOf, formatDayAccusative, formatShortDate } from '@/format/date';
 import { countAppointments, pluralUk } from '@/format/plural';
+import { capitalize } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
@@ -38,8 +39,6 @@ import { RadioOption } from '@/ui/RadioOption';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
 import { Tappable } from '@/ui/Tappable';
-
-const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** "Перенести обидва й закрити" (11.4). */
 const moveLabel = (count: number): string =>
