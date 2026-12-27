@@ -1,0 +1,20 @@
+# "Назад" on the hours of a room with something unsaved asks before dropping it (10.4).
+appId: com.yanamomot.slot
+tags: [settings]
+---
+- runFlow: common/launch.yaml
+- tapOn: 'Налаштування'
+- tapOn: 'Послуги й кабінети.*'
+- tapOn: 'Змінити кабінет: Ендоскопія,.*'
+- tapOn: 'Змінити'
+- tapOn: 'Вт з.*'
+- tapOn: 'Зробити вихідним'
+- back
+- assertVisible: 'Вийти без збереження?'
+- tapOn: 'Ні, залишитися'
+- assertVisible: 'Вихідний'
+- back
+- tapOn: 'Так, вийти'
+- assertVisible: 'Змінити кабінет'
+- tapOn: 'Змінити'
+- assertVisible: 'Вт з.*'

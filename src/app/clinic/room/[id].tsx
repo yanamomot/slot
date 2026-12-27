@@ -22,6 +22,7 @@ import { BottomBar } from '@/ui/BottomBar';
 import { BottomSheet } from '@/ui/BottomSheet';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { LeaveSheet } from '@/ui/LeaveSheet';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { SheetBox } from '@/ui/SheetBox';
 import { Text } from '@/ui/Text';
@@ -208,23 +209,15 @@ const RoomEdit = () => {
         />
       </BottomBar>
 
-      <BottomSheet
+      <LeaveSheet
         visible={sheet === 'leave'}
-        onClose={() => setSheet(null)}
-        title="Вийти без збереження?"
         subtitle="Зміни кабінету не збережені."
-      >
-        <Button
-          label="Так, вийти"
-          variant="danger"
-          size="large"
-          onPress={() => {
-            setSheet(null);
-            close();
-          }}
-        />
-        <Button label="Ні, залишитися" variant="outline" size="large" onPress={() => setSheet(null)} />
-      </BottomSheet>
+        onLeave={() => {
+          setSheet(null);
+          close();
+        }}
+        onStay={() => setSheet(null)}
+      />
       {room && (
         <BottomSheet
           visible={sheet === 'hours'}
