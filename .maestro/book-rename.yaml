@@ -1,0 +1,26 @@
+# A patient renamed from a visit card opened over step 1 is renamed in the booking too, so the booking
+# stays the same person's (2.2, 6.3).
+appId: com.yanamomot.slot
+tags: [booking]
+---
+- runFlow: common/launch.yaml
+- tapOn: 'Пошук'
+- tapOn: 'Прізвище або номер'
+- inputText: '0999110007'
+- hideKeyboard
+- tapOn: 'Записати: Лисенко Ганна'
+- scrollUntilVisible:
+    element: '.*12:00.*Відкрити'
+- tapOn: '.*12:00.*Відкрити'
+- tapOn: 'Змінити'
+- tapOn: 'Лисенко Ганна'
+- eraseText
+- inputText: 'Лисенко Ганнуся'
+- hideKeyboard
+- tapOn: 'Зберегти'
+- back
+- assertVisible: 'Крок 1 з 3.*'
+- scrollUntilVisible:
+    element: 'Лисенко Ганнуся'
+    direction: UP
+- assertVisible: '✓ Уже є в записах'

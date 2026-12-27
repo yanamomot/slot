@@ -6,10 +6,12 @@ import { BOOKING_STEPS } from '@/config';
 import { useData } from '@/data/store';
 import type { Service } from '@/data/types';
 import { withoutBooking } from '@/features/booking/correction';
-import { knownPatient, useBookingDraft } from '@/features/booking/draft';
+import { useBookingDraft } from '@/features/booking/draft';
+import { knownPatient } from '@/features/booking/person';
 import { proceduresOf, useTakeTime } from '@/features/booking/flow';
 import { NoFreeTimeCard } from '@/features/booking/NoFreeTimeCard';
-import { hoursOf, type Slot } from '@/features/booking/slots';
+import { pickStateOf, staleText, type TimePick } from '@/features/booking/pick';
+import { hoursOf } from '@/features/booking/slots';
 import { FreeTimes } from '@/features/booking/FreeTimes';
 import { SuggestionCard } from '@/features/booking/SuggestionCard';
 import {
@@ -42,7 +44,7 @@ const TimeStep = () => {
   const router = useGuardedRouter();
   const data = useData();
   const { draft, pick, browse } = useBookingDraft();
-  const takeTime = useTakeTime();
+  const { takeTime, saving } = useTakeTime();
   const { space } = useTheme();
   const toastSpace = useToastSpace();
   const bottomSpace = useBottomSpace();
@@ -72,8 +74,25 @@ const TimeStep = () => {
   const suggestion = view.kind === 'times' ? view.suggestion : null;
   // Only a time on the day shown counts: her own pick, else the suggested one. A time on a day she is
   // not looking at is never booked from this screen.
-  const picked = draft.picks[service.id];
-  const chosen = picked?.day === day ? picked : suggestion?.slot.day === day ? suggestion.slot : null;
+  const picked = draft.picks[service.id]?.day === day ? draft.picks[service.id] : undefined;
+  // Her pick may have passed or been taken since; nothing else is chosen for her then. Not judged while
+  // saving, when the visits being written stand on their own times.
+  const pickState =
+    picked && !saving
+      ? pickStateOf(
+          withoutBooking(appointments, draft.booking),
+          picked,
+          { roomId: service.roomId, durationMin: service.durationMin, patientId: patient?.id ?? null },
+          data.now,
+        )
+      : 'free';
+  const chosen: TimePick | null = picked
+    ? pickState === 'free'
+      ? picked
+      : null
+    : suggestion?.slot.day === day
+      ? suggestion.slot
+      : null;
   const times = shownTimes(view, chosen);
 
   const room = data.rooms.find(({ id }) => id === service.roomId);
@@ -87,8 +106,9 @@ const TimeStep = () => {
   // A full or closed day has nothing to save (4.3): the way on is the suggestion or "Інший час".
   const hasBar = view.kind === 'times' && (view.free.length > 0 || chosen !== null);
 
-  const choose = (slot: Slot) => {
-    pick(service.id, slot);
+  const choose = (slot: TimePick) => {
+    // A tap on the chosen time keeps what was accepted with it.
+    pick(service.id, chosen && sameSlot(chosen, slot) ? chosen : slot);
     if (slot.day !== day) browse(slot.day);
   };
 
@@ -122,6 +142,15 @@ const TimeStep = () => {
               {warning.rest}
             </Text>
           </Banner>
+        )}
+        {picked && pickState !== 'free' && (
+          <View accessibilityLiveRegion="polite">
+            <Banner tone="warning">
+              <Text weight="bold" color="warningText">
+                {staleText(pickState, picked.time)}
+              </Text>
+            </Banner>
+          </View>
         )}
         <WeekStrip
           day={day}

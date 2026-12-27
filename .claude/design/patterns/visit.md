@@ -33,6 +33,7 @@ lives in `MoveDraftProvider` (`src/features/move/draft.tsx`); data changes in
   `BottomSheet`: «Перенести на інший час» (step 2 of
   the move with these add-ons), «Зберегти все одно», «Повернутись».
 - After a move, a cancel or an add-on change the app goes back to the visit's old day and
-  shows `UndoToast` (`ui/toast.md`).
+  shows `UndoToast` (`ui/toast.md`). A card opened from booking step 1 goes back
+  to that step, with the booking as it was (`useLeaveVisit`).
 - A patient edit says where it lands with an `info` `Banner` and saves with
   the `Check` icon (only the save button carries it).

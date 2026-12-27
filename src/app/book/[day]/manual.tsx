@@ -3,7 +3,9 @@ import { Check } from 'lucide-react-native';
 
 import { useData } from '@/data/store';
 import { withoutBooking } from '@/features/booking/correction';
-import { knownPatient, useBookingDraft } from '@/features/booking/draft';
+import { useBookingDraft } from '@/features/booking/draft';
+import { knownPatient } from '@/features/booking/person';
+import { acceptedOver } from '@/features/booking/pick';
 import { proceduresOf, useTakeTime } from '@/features/booking/flow';
 import { ManualTimeScreen } from '@/features/booking/ManualTimeScreen';
 import { addMinutesToClock } from '@/features/booking/slots';
@@ -12,7 +14,7 @@ import { addMinutesToClock } from '@/features/booking/slots';
 const ManualTime = () => {
   const data = useData();
   const { draft } = useBookingDraft();
-  const takeTime = useTakeTime();
+  const { takeTime } = useTakeTime();
   // at: the time chosen on the step-3 screen for this day, if any.
   const { index: indexParam, at } = useLocalSearchParams<{ index?: string; at?: string }>();
   const index = Number(indexParam ?? '0');
@@ -29,21 +31,28 @@ const ManualTime = () => {
     return [{ serviceId: other.id, start: slot.time, end: addMinutesToClock(slot.time, other.durationMin) }];
   });
 
+  // The booking being corrected does not stand in its own way.
+  const appointments = withoutBooking(data.appointments, draft.correcting);
+  const patientId = knownPatient(draft, data.patients)?.id ?? null;
+
   return (
     <ManualTimeScreen
-      // The booking being corrected does not stand in its own way.
-      schedule={{ ...data, appointments: withoutBooking(data.appointments, draft.correcting) }}
+      schedule={{ ...data, appointments }}
       now={data.now}
       service={service}
       day={day}
       at={at}
-      patientId={knownPatient(draft, data.patients)?.id ?? null}
+      patientId={patientId}
       patientName={draft.name}
       picked={picked}
       question="Записати все одно?"
       saveLabel={(start) => `Записати на ${start}`}
       saveIcon={Check}
-      onSave={(start) => takeTime(index, { day, time: start }, 'replace')}
+      onSave={(start) => {
+        const slot = { day, time: start };
+        const wanted = { roomId: service.roomId, durationMin: service.durationMin, patientId };
+        takeTime(index, { ...slot, over: acceptedOver(appointments, slot, wanted) }, 'replace');
+      }}
     />
   );
 };

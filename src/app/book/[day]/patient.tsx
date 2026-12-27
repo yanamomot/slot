@@ -5,8 +5,14 @@ import { BOOKING_STEPS, NO_SHOW_WARNING_FROM } from '@/config';
 import { useData } from '@/data/store';
 import { useCalls } from '@/features/calls/CallsProvider';
 import { cancelledBanner, lineBanner, logBanner, noShowBanner, type NumberBanner } from '@/features/booking/calls';
-import { knownPatient, useBookingDraft, type NumberSource } from '@/features/booking/draft';
-import { noShowCount, patientsOnPhone, personRecords, type PersonRecord } from '@/features/booking/person';
+import { useBookingDraft, type NumberSource } from '@/features/booking/draft';
+import {
+  knownPatient,
+  noShowCount,
+  patientsOnPhone,
+  personRecords,
+  type PersonRecord,
+} from '@/features/booking/person';
 import { PersonRecordRow } from '@/features/booking/PersonRecordRow';
 import { reportError } from '@/features/crashes/reportProblem';
 import { checkPhone, phoneProblemText, typePhone } from '@/format/phone';
@@ -62,7 +68,7 @@ const PatientStep = () => {
 
   // Over the flow, past visits too: "Назад" returns to this step with what was entered.
   const openRecord = (record: PersonRecord) => {
-    router.push({ pathname: '/visit/[id]', params: { id: record.appointment.id } });
+    router.push({ pathname: '/visit/[id]', params: { id: record.appointment.id, from: 'booking' } });
   };
 
   return (

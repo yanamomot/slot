@@ -7,6 +7,7 @@ import { useData } from '@/data/store';
 import { canChange } from '@/data/visit';
 import { FreeTimes } from '@/features/booking/FreeTimes';
 import { NoFreeTimeCard } from '@/features/booking/NoFreeTimeCard';
+import { pickStateOf, staleText } from '@/features/booking/pick';
 import { hoursOf } from '@/features/booking/slots';
 import { SuggestionCard } from '@/features/booking/SuggestionCard';
 import { withPicks } from '@/features/booking/addons';
@@ -63,7 +64,20 @@ const MoveTime = () => {
     [],
     undefined,
   );
-  const chosen = draft.slot?.day === day ? draft.slot : null;
+  const picked = draft.slot?.day === day ? draft.slot : null;
+  const pickState = picked
+    ? pickStateOf(
+        others.appointments,
+        picked,
+        {
+          roomId: service.roomId,
+          durationMin: withPicks(service, draft.addons).durationMin,
+          patientId: appointment.patientId,
+        },
+        data.now,
+      )
+    : 'free';
+  const chosen = pickState === 'free' ? picked : null;
   const unchanged = chosen !== null && keeps(chosen);
   const full = view.kind === 'no_hours' || view.free.length === 0;
   const hasBar = !full;
@@ -105,6 +119,15 @@ const MoveTime = () => {
             </Text>
           </Text>
         </Card>
+        {picked && pickState !== 'free' && (
+          <View accessibilityLiveRegion="polite">
+            <Banner tone="warning">
+              <Text weight="bold" color="warningText">
+                {staleText(pickState, picked.time)}
+              </Text>
+            </Banner>
+          </View>
+        )}
         <WeekStrip
           day={day}
           today={today}
