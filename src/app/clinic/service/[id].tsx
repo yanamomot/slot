@@ -7,6 +7,7 @@ import { NEW_SERVICE_DURATION_MIN, PRICE_MAX_DIGITS, SERVICE_MAX_HOURS, WHEEL_ST
 import { changesFrom, type ClinicChange } from '@/data/clinicChange';
 import { lookup } from '@/data/lookup';
 import { useData } from '@/data/store';
+import { useUndo } from '@/data/undo';
 import type { Service } from '@/data/types';
 import { useChange } from '@/features/settings/change';
 import { comingVisits, conflictsOf } from '@/features/settings/conflicts';
@@ -48,6 +49,7 @@ const ServiceEdit = () => {
   const router = useGuardedRouter();
   const { id, room } = useLocalSearchParams<{ id: string; room?: string }>();
   const data = useData();
+  const { offerUndo } = useUndo();
   const { start } = useChange();
   const { space } = useTheme();
   // The settings as the screen opened: the form starts from them, and a save writes what differs.
@@ -125,7 +127,7 @@ const ServiceEdit = () => {
     if (overlapping.length === 0) {
       const revert = await data.changeClinic(apply);
       if (!revert) return;
-      data.offerUndo({ text: 'Тривалість змінено', detail: null, undo: () => data.revertClinic(revert) });
+      offerUndo({ text: 'Тривалість змінено', detail: null, undo: () => data.revertClinic(revert) });
       router.back();
       return;
     }

@@ -5,6 +5,7 @@ import { ScrollView, View } from 'react-native';
 import { changesFrom } from '@/data/clinicChange';
 import { lookup } from '@/data/lookup';
 import { useData } from '@/data/store';
+import { useUndo } from '@/data/undo';
 import type { Appointment, Closure } from '@/data/types';
 import { hoursOf } from '@/features/booking/slots';
 import { WeekStrip } from '@/features/day/WeekStrip';
@@ -53,6 +54,7 @@ const moveLabel = (count: number): string =>
 const CloseTime = () => {
   const router = useGuardedRouter();
   const data = useData();
+  const { offerUndo } = useUndo();
   const { start } = useChange();
   const { draft, update } = useCloseDraft();
   const { colors, radius, space } = useTheme();
@@ -105,7 +107,7 @@ const CloseTime = () => {
     }
     const revert = await data.changeClinic(apply);
     if (!revert) return;
-    data.offerUndo({ text: `${capitalize(who)} закрито`, detail: when, undo: () => data.revertClinic(revert) });
+    offerUndo({ text: `${capitalize(who)} закрито`, detail: when, undo: () => data.revertClinic(revert) });
     router.dismissTo('/settings');
   };
   const closedRooms = (closure: Closure) =>
@@ -116,7 +118,7 @@ const CloseTime = () => {
     const without = { ...before, closures: before.closures.filter(({ id }) => id !== closure.id) };
     const revert = await data.changeClinic(changesFrom(before, without));
     if (!revert) return;
-    data.offerUndo({
+    offerUndo({
       text: `${capitalize(closedRooms(closure))} відкрито`,
       detail: closureWhen(closure),
       undo: () => data.revertClinic(revert),

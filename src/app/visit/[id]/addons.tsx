@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { useData } from '@/data/store';
+import { useUndo } from '@/data/undo';
 import type { AddonPick } from '@/data/types';
 import { withAddonPicks } from '@/data/visit';
 import { addonRowsOf, sameAddons, toggleRow } from '@/features/booking/addons';
@@ -33,6 +34,7 @@ const VisitAddons = () => {
   const router = useGuardedRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
+  const { offerUndo } = useUndo();
   const { startMove } = useMoveDraft();
   const leaveVisit = useLeaveVisit();
   const { space } = useTheme();
@@ -57,7 +59,7 @@ const VisitAddons = () => {
       const previous = await data.changeAddons(appointment.id, picks);
       // Not saved (the save-failed sheet says so): "Зберегти" can be tapped again.
       if (!previous) return false;
-      data.offerUndo({ text: 'Доповнення змінено', detail: null, undo: () => data.restore(previous) });
+      offerUndo({ text: 'Доповнення змінено', detail: null, undo: () => data.restore(previous) });
       // Back to the visit's day, as a cancel or a move, or to the booking the card was opened from.
       leaveVisit({ pathname: '/', params: { date: dayKeyOf(appointment.startsAt) } });
       return true;

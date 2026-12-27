@@ -1,4 +1,5 @@
 import type { useData } from '@/data/store';
+import type { useUndo } from '@/data/undo';
 import type { ReminderMark } from '@/data/types';
 import type { DayRow } from '@/features/day/dayView';
 import { surnameOf } from '@/format/text';
@@ -8,7 +9,8 @@ const MARK_NAMES: Readonly<Record<ReminderMark, string>> = {
   no_answer: 'Не взяв слухавку',
 };
 
-type ReminderData = Pick<ReturnType<typeof useData>, 'setReminder' | 'offerUndo' | 'restore'>;
+type ReminderData = Pick<ReturnType<typeof useData>, 'setReminder' | 'restore'> &
+  Pick<ReturnType<typeof useUndo>, 'offerUndo'>;
 
 /** Marks the answer to a reminder call and offers "Відмінити", which puts the visit back as it was. */
 export const markReminder = async (data: ReminderData, row: DayRow, reminder: ReminderMark): Promise<void> => {

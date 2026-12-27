@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 
-import { commitChange, type Change } from '../commit';
+import { commitChange, saveUntilTaken, type Change } from '../commit';
 import { queueWrite, type StoredData } from '../db/repository';
 import { demoData } from '../demo';
 
@@ -66,5 +66,33 @@ describe('queueWrite', () => {
     await expect(failed).rejects.toThrow('refused');
     await expect(last).resolves.toBe('done');
     expect(order).toEqual(['first', 'failed', 'last']);
+  });
+});
+
+describe('saveUntilTaken: «Не вдалося зберегти на телефоні»', () => {
+  const saved = { before: demoData, after: demoData };
+
+  it('tries again while she answers "Спробувати ще раз", and gives what was saved', async () => {
+    const attempt = jest
+      .fn<() => Promise<typeof saved | null>>()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(saved);
+    const askAgain = jest.fn(async () => true);
+    await expect(saveUntilTaken(attempt, askAgain)).resolves.toBe(saved);
+    expect(attempt).toHaveBeenCalledTimes(2);
+    expect(askAgain).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives null once she closes the sheet, without trying again', async () => {
+    const attempt = jest.fn(async () => null);
+    await expect(saveUntilTaken(attempt, async () => false)).resolves.toBeNull();
+    expect(attempt).toHaveBeenCalledTimes(1);
+  });
+
+  it('passes a bug on', async () => {
+    const attempt = async () => {
+      throw new Error('No appointment x');
+    };
+    await expect(saveUntilTaken(attempt, async () => true)).rejects.toThrow('No appointment x');
   });
 });
