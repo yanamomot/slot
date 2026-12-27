@@ -6,6 +6,9 @@ const expoConfig = require('eslint-config-expo/flat');
 const COLOR_LITERAL = '/#[0-9a-fA-F]{3,8}\\b|\\b(rgb|rgba|hsl|hsla)\\(/';
 const colorMessage = 'No colour literals outside src/theme: take the colour from useTheme().';
 
+// The start of an import that reaches another top folder of src/: the alias, or a relative path that climbs.
+const LEAVES_FOLDER = '^(@/|(\\.\\./)+)';
+
 module.exports = defineConfig([
   expoConfig,
   {
@@ -32,19 +35,25 @@ module.exports = defineConfig([
       ],
     },
   },
-  // The layers of the app: ui draws, data keeps; neither reaches up.
+  // The layers of the app: ui draws, data keeps; neither reaches up, by the `@/` alias or by a relative path.
   {
     files: ['src/ui/**/*.{ts,tsx}'],
     rules: {
       // Reporting a failure to Sentry is the one thing ui and data take from the features.
-      'no-restricted-imports': ['error', { patterns: [{ regex: '^@/(data/|features/(?!crashes/reportProblem$))' }] }],
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ regex: `${LEAVES_FOLDER}(data/|features/(?!crashes/reportProblem$))` }] },
+      ],
     },
   },
   {
     files: ['src/data/**/*.{ts,tsx}'],
     rules: {
       // Reporting a failure to Sentry is the one thing data takes from the features.
-      'no-restricted-imports': ['error', { patterns: [{ regex: '^@/(ui/|features/(?!crashes/reportProblem$))' }] }],
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ regex: `${LEAVES_FOLDER}(ui/|features/(?!crashes/reportProblem$))` }] },
+      ],
     },
   },
 ]);
