@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { AppState, View } from 'react-native';
 
 import { apkLink, latestRelease } from '@/data/cloud/releases';
+import type { Release } from '@/data/release';
 import { waitingOf } from '@/data/queue';
 import { reportError } from '@/features/crashes/reportProblem';
 import { useSync } from '@/features/sync/SyncProvider';
@@ -18,7 +19,7 @@ import { SheetBox } from '@/ui/SheetBox';
 import { Text } from '@/ui/Text';
 
 import { downloadApk, openInstaller, type DownloadProgress } from './installApk';
-import { isCheckDue, isNewer, type Release } from './release';
+import { isCheckDue, isNewer } from './release';
 
 // "Є нова версія застосунку" (13.9) at the top of the day. A new APK waits until no change is waiting
 // for the cloud, so nothing typed on this phone is lost if the install goes wrong; a change the cloud

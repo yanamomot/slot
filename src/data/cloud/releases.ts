@@ -1,7 +1,7 @@
 import { RELEASE_LINK_SECONDS, RELEASE_MANIFEST, RELEASES_BUCKET } from '@/config';
 import { reportError } from '@/features/crashes/reportProblem';
-import { parseRelease, type Release } from '@/features/updates/release';
 
+import { parseRelease, type Release } from '../release';
 import { networkFetch, supabase } from './supabase';
 
 // The releases bucket (specification: updates). Only a user listed in app_users may read it, so every

@@ -1,6 +1,6 @@
 import { addDaysToKey, dayKeyOf, MS_PER_MINUTE, momentOf, type DayKey } from '@/format/date';
 
-import { addonMinutes, addonPriceKop } from './addons';
+import { addonMinutes, addonPriceKop, totalsOf } from './addons';
 import type { AddonPick, Appointment, Service } from './types';
 
 /** When a visit starts, in ms. */
@@ -9,6 +9,12 @@ export const startOf = ({ startsAt }: Appointment): number => new Date(startsAt)
 /** When a visit is over, in ms. */
 export const endOf = (appointment: Appointment): number =>
   startOf(appointment) + appointment.durationMin * MS_PER_MINUTE;
+
+/** Whether a visit's time is over. */
+export const isOver = (appointment: Appointment, nowMs: number): boolean => endOf(appointment) <= nowMs;
+
+/** Whether a visit's time has begun: it is under way or over. */
+export const hasStarted = (appointment: Appointment, nowMs: number): boolean => startOf(appointment) <= nowMs;
 
 /** The visits that start on a day in the clinic's time zone. Compares instants, so the time zone
  * is worked out once per day, not once per visit. */
@@ -38,8 +44,7 @@ export const movedVisit = (
   serviceId: service.id,
   roomId: service.roomId,
   startsAt,
-  durationMin: service.durationMin + addonMinutes(addons),
-  priceKop: service.priceKop + addonPriceKop(addons),
+  ...totalsOf(service, addons),
   addons,
   attended: null,
   reminder: null,

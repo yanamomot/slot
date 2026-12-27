@@ -1,4 +1,4 @@
-import { addonMinutes } from '@/data/addons';
+import { totalsOf } from '@/data/addons';
 import type { ClinicState, Service, ServiceAddon } from '@/data/types';
 
 // Saving a procedure (9.2–9.4). Booked visits keep their own room, length and price: a new price or room
@@ -22,10 +22,14 @@ export const withLengthForBooked = (
     ...next,
     appointments: next.appointments.map((item) =>
       // A visit keeps the minutes of its own add-ons on top of the procedure's.
-      visitIds.has(item.id) ? { ...item, durationMin: service.durationMin + addonMinutes(item.addons) } : item,
+      visitIds.has(item.id) ? { ...item, durationMin: totalsOf(service, item.addons).durationMin } : item,
     ),
   };
 };
+
+/** Whether saving a procedure has to ask about the booked visits: its length changed and some are to come. */
+export const asksAboutBooked = (existing: Service | undefined, durationMin: number, coming: number): boolean =>
+  existing !== undefined && existing.durationMin !== durationMin && coming > 0;
 
 /** The add-ons of one procedure as edited, in their order. One taken away is hidden while a visit has it
  * (a visit keeps a copy, but the catalogue keeps the trace), otherwise it goes, as procedures do. A

@@ -26,7 +26,7 @@ import {
 import { applyRetention, lastCleanup } from './db/retention';
 import { useClock } from './clock';
 import { demoDataOn } from './demo';
-import { addonMinutes, addonPriceKop } from './addons';
+import { totalsOf } from './addons';
 import type { QueuedCount } from './queue';
 import type {
   AddonPick,
@@ -273,8 +273,7 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
           serviceId,
           roomId: service.roomId,
           startsAt,
-          durationMin: service.durationMin + addonMinutes(addons),
-          priceKop: service.priceKop + addonPriceKop(addons),
+          ...totalsOf(service, addons),
           addons,
           status: 'active',
           attended: null,

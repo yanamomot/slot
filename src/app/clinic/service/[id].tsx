@@ -11,7 +11,7 @@ import type { Service } from '@/data/types';
 import { useChange } from '@/features/settings/change';
 import { comingVisits, conflictsOf } from '@/features/settings/conflicts';
 import { addonDraftsOf, addonNameMissing, addonsOfDrafts, type AddonDraft } from '@/features/settings/addonDraft';
-import { withAddons, withLengthForBooked, withService } from '@/features/settings/service';
+import { asksAboutBooked, withAddons, withLengthForBooked, withService } from '@/features/settings/service';
 import { ServiceAddons } from '@/features/settings/ServiceAddons';
 import { formatDuration, MINUTES_PER_HOUR } from '@/format/date';
 import { KOPECKS_PER_HRYVNIA } from '@/format/money';
@@ -94,7 +94,7 @@ const ServiceEdit = () => {
     if (await data.changeClinic(change)) router.back();
   };
   const save = async () => {
-    if (existing && existing.durationMin !== minutes && coming.length > 0) {
+    if (asksAboutBooked(existing, minutes, coming.length)) {
       setSheet('duration');
       return;
     }

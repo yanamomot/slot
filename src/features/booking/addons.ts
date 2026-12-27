@@ -1,4 +1,4 @@
-import { addonMinutes, addonPriceKop, pickOf } from '@/data/addons';
+import { pickOf, totalsOf } from '@/data/addons';
 import type { AddonPick, Service, ServiceAddon } from '@/data/types';
 
 // The add-ons ticked for a procedure on step 2 (2.3): what they make of its length and price.
@@ -14,8 +14,7 @@ export const picksOf = (addons: readonly ServiceAddon[], ids: readonly string[])
 /** The procedure with its add-ons: the length free time is looked for with, and the price to pay. */
 export const withPicks = (service: Service, picks: readonly AddonPick[]): Service => ({
   ...service,
-  durationMin: service.durationMin + addonMinutes(picks),
-  priceKop: service.priceKop + addonPriceKop(picks),
+  ...totalsOf(service, picks),
 });
 
 /** The same add-ons, whatever their order. */

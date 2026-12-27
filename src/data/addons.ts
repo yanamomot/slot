@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { AddonPick, ServiceAddon } from './types';
+import type { AddonPick, Service, ServiceAddon } from './types';
 
 // The add-ons a visit keeps (docs: the add-ons design, the snapshot): stored as JSON text on the phone
 // and as jsonb in the cloud, in one shape, so a visit travels either way as it is.
@@ -41,3 +41,12 @@ export const addonMinutes = (picks: readonly AddonPick[]): number =>
 
 export const addonPriceKop = (picks: readonly AddonPick[]): number =>
   picks.reduce((sum, pick) => sum + (pick.priceKop ?? 0), 0);
+
+/** The length and price of a procedure with its add-ons. */
+export const totalsOf = (
+  service: Pick<Service, 'durationMin' | 'priceKop'>,
+  picks: readonly AddonPick[],
+): { durationMin: number; priceKop: number } => ({
+  durationMin: service.durationMin + addonMinutes(picks),
+  priceKop: service.priceKop + addonPriceKop(picks),
+});
