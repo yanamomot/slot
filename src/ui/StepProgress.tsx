@@ -25,7 +25,7 @@ export const StepProgress = ({ step, total }: StepProgressProps) => {
             flex: 1,
             height: space.sm,
             borderRadius: radius.full,
-            backgroundColor: index < step ? colors.primary : colors.border,
+            backgroundColor: index < step ? colors.primaryRing : colors.border,
           }}
         />
       ))}

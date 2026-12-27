@@ -60,7 +60,8 @@ const Conflicts = () => {
           const day = dayKeyOf(appointment.startsAt);
           return (
             <Card key={appointment.id} style={{ padding: space.lg, gap: space.sm }}>
-              <NameRow name={patient.name} action={<RoomChip label={service.name} color={room.color} />} />
+              <NameRow name={patient.name} />
+              <RoomChip label={service.name} color={room.color} />
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
                 <Text color="textMuted" style={{ textDecorationLine: 'line-through' }}>
                   {formatWeekdayShort(day)} {formatTime(appointment.startsAt)}
@@ -90,6 +91,7 @@ const Conflicts = () => {
                   label="Скасувати запис"
                   variant="dangerSoft"
                   disabled={action?.kind === 'cancel'}
+                  disabledOn="surface"
                   onPress={() => resolve({ appointmentId: appointment.id, action: { kind: 'cancel' } })}
                 />
               </ButtonRow>

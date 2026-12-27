@@ -19,7 +19,7 @@ export const ProgressBar = ({ done, total, accessibilityLabel }: ProgressBarProp
       accessibilityValue={{ min: 0, max: total, now: done }}
       style={{ height: space.sm, borderRadius: radius.full, backgroundColor: colors.border, overflow: 'hidden' }}
     >
-      <View style={{ width: `${share * 100}%`, height: '100%', backgroundColor: colors.primary }} />
+      <View style={{ width: `${share * 100}%`, height: '100%', backgroundColor: colors.primaryRing }} />
     </View>
   );
 };

@@ -77,6 +77,7 @@ export const CopyDaySheet = ({ visible, draft, from, onCopy, onClose }: CopyDayS
         label="Копіювати"
         icon={Copy}
         size="large"
+        disabledOn="surface"
         disabled={picked.length === 0 || (!what.hours && !what.breaks)}
         onPress={() => {
           onCopy(picked, what);

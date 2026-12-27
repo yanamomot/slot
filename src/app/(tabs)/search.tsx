@@ -51,11 +51,11 @@ const SearchScreen = () => {
           paddingHorizontal: space.lg,
           paddingBottom: space.lg,
           gap: space.md,
-          borderBottomWidth: space.xxs,
+          borderBottomWidth: space.hairline,
           borderBottomColor: colors.border,
         }}
       >
-        <Text variant="title" accessibilityRole="header">
+        <Text variant="time" accessibilityRole="header">
           Пошук
         </Text>
         <SearchField

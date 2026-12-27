@@ -83,7 +83,7 @@ export const TextField = ({
           borderWidth: focused ? space.xxs : space.hairline,
           borderColor:
             error !== undefined
-              ? colors.danger
+              ? colors.dangerText
               : focused
                 ? colors.primaryRing
                 : grey

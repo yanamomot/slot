@@ -94,6 +94,7 @@ export const Button = ({
 
   return (
     <Tappable
+      onFill={look.background === 'primary' || look.background === 'danger'}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
