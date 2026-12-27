@@ -15,7 +15,7 @@ export type PersonRecordRowProps = {
   onOpen: (record: PersonRecord) => void;
 };
 
-/** One visit in "Записи цієї людини": a past one is grey and opens its day, one to come opens its card. */
+/** One visit in "Записи цієї людини": a past one is grey. */
 export const PersonRecordRow = ({ record, onOpen }: PersonRecordRowProps) => {
   const { colors, size, space } = useTheme();
   const { appointment, service, room, day, past, label } = record;
