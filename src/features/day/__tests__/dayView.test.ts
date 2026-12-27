@@ -11,7 +11,10 @@ const data = { ...demo, now: demo.DEMO_NOW };
 
 const names = (view: DayView, section: 'past') => view[section].map((row) => row.patient.name);
 const upcomingTimes = (view: DayView) =>
-  view.upcoming.map((item) => (item.kind === 'group' ? formatTime(item.group.startsAt) : `break ${item.item.start}`));
+  view.upcoming.map((item) => {
+    if (item.kind === 'group') return formatTime(item.group.startsAt);
+    return item.kind === 'break' ? `break ${item.item.start}` : `closed ${item.item.span?.start ?? 'whole'}`;
+  });
 
 describe('buildDayView on the demo day at 10:15 (2.1)', () => {
   const view = buildDayView(data, '2026-12-15', null);
@@ -35,6 +38,8 @@ describe('buildDayView on the demo day at 10:15 (2.1)', () => {
   it('keeps the visits of one room only when filtered, the total stays', () => {
     const endoscopy = buildDayView(data, '2026-12-15', demoId('room-endo'));
     expect(endoscopy.total).toBe(9);
+    expect(endoscopy.hidden).toBeGreaterThan(0);
+    expect(view.hidden).toBe(0);
     expect(upcomingTimes(endoscopy)).toEqual(['11:30', '12:00']);
   });
 });
@@ -53,6 +58,14 @@ describe('other days', () => {
     expect(view.current).toEqual([]);
     expect(view.minutesToNext).toBeNull();
     expect(view.upcoming.filter((item) => item.kind === 'group')).toHaveLength(7);
+  });
+
+  it('counts the visits of other rooms when the chosen room has none', () => {
+    const appointments = data.appointments.filter((item) => item.roomId !== demoId('room-us'));
+    const filtered = buildDayView({ ...data, appointments }, '2026-12-16', demoId('room-us'));
+    expect(filtered.upcoming).toEqual([]);
+    expect(filtered.hidden).toBe(filtered.total);
+    expect(filtered.total).toBeGreaterThan(0);
   });
 
   it('has nothing on an empty working day (7.5)', () => {
@@ -114,5 +127,50 @@ describe('other days', () => {
   it('shows no break of a hidden room', () => {
     const rooms = data.rooms.map((room) => (room.id === demoId('room-us') ? { ...room, hidden: true } : room));
     expect(upcomingTimes(buildDayView({ ...data, rooms }, '2026-12-15', null))).not.toContain('break 12:30');
+  });
+});
+
+describe('closed time (row 11)', () => {
+  const hour: Closure = {
+    id: 'hour',
+    roomId: demoId('room-us'),
+    kind: 'time',
+    day: '2026-12-15',
+    start: '13:30',
+    end: '14:00',
+  };
+
+  it('puts a closed hour among the visits in time order', () => {
+    const view = buildDayView({ ...data, closures: [hour] }, '2026-12-15', null);
+    expect(upcomingTimes(view)).toEqual(['11:30', '12:00', 'break 12:30', 'closed 13:30', '14:30']);
+    expect(view.closedWhole).toBe(false);
+  });
+
+  it('shows it on a day without visits, in its room or in all, not in another room', () => {
+    const closures: Closure[] = [{ ...hour, day: '2026-12-18' }];
+    const on = (roomId: string | null) => upcomingTimes(buildDayView({ ...data, closures }, '2026-12-18', roomId));
+    expect(on(null)).toEqual(['closed 13:30']);
+    expect(on(demoId('room-us'))).toEqual(['closed 13:30']);
+    expect(on(demoId('room-endo'))).toEqual([]);
+  });
+
+  it('drops a closed hour of today once it is over, and any on a past day', () => {
+    const over: Closure[] = [{ ...hour, start: '08:00', end: '09:00' }];
+    expect(upcomingTimes(buildDayView({ ...data, closures: over }, '2026-12-15', null))).not.toContain('closed 08:00');
+    const gone: Closure[] = [{ ...hour, day: '2026-12-14' }];
+    expect(buildDayView({ ...data, closures: gone }, '2026-12-14', null).upcoming).toEqual([]);
+  });
+
+  it('knows a day closed whole in every shown room', () => {
+    const closed = (roomId: string | null, shown: string | null) =>
+      buildDayView(
+        { ...data, closures: [{ id: 'c', roomId, kind: 'days', from: '2026-12-18', to: '2026-12-18' }] },
+        '2026-12-18',
+        shown,
+      );
+    expect(closed(null, null).closedWhole).toBe(true);
+    expect(upcomingTimes(closed(null, null))).toEqual(['closed whole']);
+    expect(closed(demoId('room-us'), null).closedWhole).toBe(false);
+    expect(closed(demoId('room-us'), demoId('room-us')).closedWhole).toBe(true);
   });
 });

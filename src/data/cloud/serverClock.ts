@@ -1,34 +1,43 @@
-import { CLOCK_WARNING_SKEW_MS } from '@/config';
+// How far the phone's clock is from the server's, taken from the `Date` header of the cloud's latest
+// answer. Kept in memory only: the clock can be set again at any time, so an old measurement is dropped.
 
-// Whether the phone's clock is clearly wrong (docs: code, reliability): a wrong clock silently changes
-// what counts as today, past and free. Every answer of the cloud carries the server's time, so each one
-// checks the clock again; without internet the last check stays.
+/** Only the database's answers: a stored file may come from the phone's HTTP cache with an old date. */
+const MEASURED_PATH = '/rest/v1/';
 
-let wrong = false;
+/** Phone time minus server time (ms), or null before any answer of the cloud. */
+let skew: number | null = null;
 const listeners = new Set<() => void>();
 
-/** Compares the phone's time with the `date` header of an answer; an answer without one changes nothing. */
-export const noteServerDate = (header: string | null, phoneNow: number): void => {
-  const server = header === null ? Number.NaN : Date.parse(header);
-  if (!Number.isFinite(server)) return;
-  const next = Math.abs(phoneNow - server) > CLOCK_WARNING_SKEW_MS;
-  if (next === wrong) return;
-  wrong = next;
-  listeners.forEach((listener) => listener());
+const setSkew = (next: number | null) => {
+  skew = next;
+  for (const listener of listeners) listener();
 };
 
-export const isPhoneClockWrong = (): boolean => wrong;
+export const serverClockSkew = (): number | null => skew;
 
-export const onPhoneClockChange = (listener: () => void): (() => void) => {
+export const forgetServerClock = () => setSkew(null);
+
+export const subscribeServerClock = (listener: () => void): (() => void) => {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 };
 
-/** `fetch` that checks the phone's clock against every answer. */
-export const watchingServerClock =
+const urlOf = (input: Parameters<typeof fetch>[0]): string => {
+  if (typeof input === 'string') return input;
+  return 'url' in input ? input.url : input.href;
+};
+
+/** `fetch` that notes the server's time of each answer of the database on its way through. */
+export const measureServerClock =
   (fetchImpl: typeof fetch): typeof fetch =>
   async (input, init) => {
     const response = await fetchImpl(input, init);
-    noteServerDate(response.headers.get('date'), Date.now());
+    const date = urlOf(input).includes(MEASURED_PATH) ? response.headers.get('date') : null;
+    if (date === null) return response;
+    const serverNow = Date.parse(date);
+    if (Number.isNaN(serverNow)) console.warn('The cloud answered with an unreadable date', date);
+    else setSkew(Date.now() - serverNow);
     return response;
   };

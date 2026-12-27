@@ -1,0 +1,71 @@
+import type { LocalDb } from '../db/local';
+import { deleteExpired, goneFromCloud } from '../db/retention';
+import { queueRow, type Table } from '../db/repository';
+import type { LocalRow } from './pull';
+
+// A full reload puts the cloud's records in place of the phone's, but never takes a row only the phone
+// has: a cloud put back from a backup lacks what was saved after the copy, or holds it older.
+
+/** The phone's rows of a table that the pulled rows must not replace. */
+export type Kept = {
+  table: Table;
+  /** Every one of them: queued already, or in `unsent`. */
+  ids: ReadonlySet<string>;
+  /** Those the cloud lacks or holds older: they go up again. */
+  unsent: readonly string[];
+};
+
+type LocalVersion = { id: string; version: number | null; queued: number };
+
+/** Takes off the phone the rows the cloud sends at the same or a newer version, and gives the rest. */
+export const dropConfirmed = async (db: LocalDb, table: Table, rows: readonly LocalRow[]) => {
+  const cloud = new Map(rows.map((row) => [String(row.id), Number(row.version)]));
+  const local = await db.getAllAsync<LocalVersion>(
+    `SELECT id, version, EXISTS (SELECT 1 FROM outbox WHERE table_name = '${table}' AND row_id = ${table}.id) AS queued
+     FROM ${table}`,
+    [],
+  );
+  const ids = new Set<string>();
+  const unsent: string[] = [];
+  let dropped = 0;
+  for (const { id, version, queued } of local) {
+    const cloudVersion = cloud.get(id);
+    if (!queued && cloudVersion !== undefined && cloudVersion >= (version ?? 0)) {
+      dropped += (await db.runAsync(`DELETE FROM ${table} WHERE id = ?`, [id])).changes;
+      continue;
+    }
+    ids.add(id);
+    if (!queued) unsent.push(id);
+  }
+  return { kept: { table, ids, unsent }, dropped };
+};
+
+/** A room has one row of hours for a weekday: where the cloud has another one than the phone's unsent
+ * row, the cloud's takes the slot, as the cloud would refuse the phone's anyway. */
+export const freeHourSlots = async (db: LocalDb, rows: readonly LocalRow[]) => {
+  for (const row of rows) {
+    if (row.deleted !== 0) continue;
+    await db.runAsync(
+      `DELETE FROM working_hours WHERE room_id = ? AND weekday = ? AND deleted = 0
+       AND NOT EXISTS (SELECT 1 FROM outbox WHERE table_name = 'working_hours' AND row_id = working_hours.id)`,
+      [row.room_id ?? null, row.weekday ?? null],
+    );
+  }
+};
+
+/**
+ * Queues the rows the cloud did not confirm, after the cloud's rows are written. The cloud deletes for
+ * good what left the sliding window, so such a row is not sent back: it is deleted here when the server's
+ * stamps prove it old, and only stays unqueued when the phone's clock alone says so.
+ */
+export const queueUnsent = async (db: LocalDb, kept: readonly Kept[], now: Date) => {
+  const expired = (await deleteExpired(db, now)) ?? 0;
+  let requeued = 0;
+  for (const { table, unsent } of kept) {
+    for (const id of unsent) {
+      if (await goneFromCloud(db, table, id, now)) continue;
+      requeued += (await queueRow(db, table, id)).changes;
+    }
+  }
+  return { expired, requeued };
+};

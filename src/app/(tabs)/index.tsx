@@ -3,8 +3,9 @@ import { useRef, useState } from 'react';
 import { ScrollView, View, type ViewInstance } from 'react-native';
 
 import { useData } from '@/data/store';
-import { BreakRow } from '@/features/day/BreakRow';
+import { BreakRow, ClosureRow } from '@/features/day/BreakRow';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { ClockNotice } from '@/features/clock/ClockNotice';
 import { DayHeader } from '@/features/day/DayHeader';
 import { EmptyDay } from '@/features/day/EmptyDay';
 import { FirstRun } from '@/features/day/FirstRun';
@@ -15,7 +16,6 @@ import { TimeGroupCard } from '@/features/day/TimeGroupCard';
 import { buildDayView, isClosedDay, type DayRow, type DayView } from '@/features/day/dayView';
 import { buildRemindersView } from '@/features/reminders/remindersView';
 import { useHint } from '@/features/hints/useHint';
-import { ClockNotice } from '@/features/sync/ClockNotice';
 import { SyncNotice } from '@/features/sync/SyncNotice';
 import { useSync } from '@/features/sync/SyncProvider';
 import { UpdateNotice } from '@/features/updates/UpdateNotice';
@@ -66,14 +66,15 @@ const DayScreen = () => {
 
   const view = buildDayView(data, day, roomId);
   const reminders = view.kind === 'today' ? buildRemindersView(data) : null;
-  const setAttended = (row: DayRow, attended: boolean) => data.setAttended(row.appointment.id, attended);
+  const setAttended = (row: DayRow, attended: boolean | null) => data.setAttended(row.appointment.id, attended);
   const filters = [{ id: null, name: 'Усі' }, ...data.rooms.filter((room) => !room.hidden)];
   const hasVisits = view.past.length + view.current.length + view.upcoming.length > 0;
   const shownRooms = new Set(filters.map(({ id }) => id));
   const canBook = data.services.some((service) => !service.hidden && shownRooms.has(service.roomId));
   // Nothing to book and nothing booked: the first start (13.1). Visits left after every procedure was
   // hidden still show, under a grey "+ Записати".
-  const firstRun = !canBook && !hasVisits;
+  const firstRun = !canBook && view.total === 0;
+  const filterRoom = data.rooms.find((room) => room.id === roomId);
   const bookRef = useRef<ViewInstance>(null);
   // On a day gone by "Перегляд" stands where "+ Записати" is, so the hint waits for another day.
   const hint = useHint('day', canBook && view.kind !== 'past');
@@ -97,12 +98,12 @@ const DayScreen = () => {
       />
       {/* Only the header stays put: at a large font the notices and chips would leave the visits no room. */}
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: space.md }}>
+        <ClockNotice />
         {sync.state.kind !== 'saved' && (
           <View style={{ paddingTop: space.lg, paddingHorizontal: space.lg }}>
             <SyncNotice state={sync.state} onSignIn={() => void signIn()} onReport={sync.sendReport} />
           </View>
         )}
-        <ClockNotice />
         <UpdateNotice />
         {!firstRun && (
           <View style={{ paddingTop: space.lg, paddingBottom: space.md }}>
@@ -163,14 +164,17 @@ const DayScreen = () => {
             {view.upcoming.map((item) =>
               item.kind === 'group' ? (
                 <TimeGroupCard key={item.group.startsAt} group={item.group} now={false} justAdded={data.justAdded} />
-              ) : (
+              ) : item.kind === 'break' ? (
                 <BreakRow key={`break-${item.item.room.id}-${item.item.start}`} item={item.item} />
+              ) : (
+                <ClosureRow key={item.item.id} item={item.item} />
               ),
             )}
           </View>
         ) : firstRun ? (
           // A first room comes before any procedure (10.1); with rooms already there, their list (9.1).
           <FirstRun
+            hasRoom={filters.length > 1}
             onOpenSettings={() =>
               filters.length > 1
                 ? router.push('/clinic/services')
@@ -178,7 +182,17 @@ const DayScreen = () => {
             }
           />
         ) : (
-          <EmptyDay day={day} past={view.kind === 'past'} />
+          <EmptyDay
+            day={day}
+            past={view.kind === 'past'}
+            closures={view.upcoming.flatMap((item) => (item.kind === 'closure' ? [item.item] : []))}
+            closedWhole={view.closedWhole}
+            filtered={
+              filterRoom && view.hidden > 0
+                ? { roomName: filterRoom.name, hidden: view.hidden, onShowAll: () => setRoomId(null) }
+                : null
+            }
+          />
         )}
       </ScrollView>
 

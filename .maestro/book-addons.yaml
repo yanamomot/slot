@@ -6,7 +6,7 @@ tags: [booking]
 - tapOn: 'Записати'
 - tapOn: 'Далі — вибрати послугу'
 - tapOn: 'Гастроскопія.*'
-- tapOn: 'Гастроскопія: Біопсія'
+- tapOn: 'Гастроскопія: Біопсія.*'
 - assertVisible: '45.хв.*2.200.₴'
 - takeScreenshot: step2
 - tapOn: 'Далі — час.*'

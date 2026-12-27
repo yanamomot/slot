@@ -15,10 +15,17 @@ import { dayKeyOf, formatTime, isoAt, momentOf, type DayKey } from '@/format/dat
 
 // What a change of the settings does to the visits already booked (specification, "Зміни
 // налаштувань, що зачіпають записи"): new hours, a closure or a longer procedure can leave visits
-// outside the schedule. Those are the conflicts; each gets the nearest free time, or is cancelled.
+// outside the schedule. Those are the conflicts; each gets the nearest free time, or she cancels it.
 
-/** What happens to one conflicting visit: a new time, or it is cancelled. */
-export type Resolution = { appointmentId: string; action: { kind: 'move'; slot: Slot } | { kind: 'cancel' } };
+/** What happens to one conflicting visit: a new time, or it is cancelled. "Undecided": no free time was
+ * found and she has not chosen yet; nothing is saved until she does. */
+export type Resolution = {
+  appointmentId: string;
+  action: { kind: 'move'; slot: Slot } | { kind: 'cancel' } | { kind: 'undecided' };
+};
+
+export const undecidedIds = (resolutions: readonly Resolution[]): string[] =>
+  resolutions.filter(({ action }) => action.kind === 'undecided').map(({ appointmentId }) => appointmentId);
 
 /** Of two visits at the same minute, the one booked first (the smaller id) keeps its place. */
 const startsBefore = (a: Appointment, b: Appointment): boolean =>
@@ -147,7 +154,7 @@ const addToDay = (days: Map<DayKey, Appointment[]>, day: DayKey, appointment: Ap
 };
 
 /** The nearest free time for each conflict in time order, each one leaving room for the next; a
- * visit whose room no longer works at all is cancelled. */
+ * visit with no free time at all is left for her to decide, never cancelled by itself. */
 export const proposeResolutions = (
   state: ClinicState,
   conflicts: readonly Appointment[],
@@ -169,7 +176,7 @@ export const proposeResolutions = (
       (searched) => personBusy(visitsOn(searched), appointment),
       visitsOn,
     );
-    if (!slot) return { appointmentId: appointment.id, action: { kind: 'cancel' } };
+    if (!slot) return { appointmentId: appointment.id, action: { kind: 'undecided' } };
     addToDay(days, slot.day, movedTo(appointment, slot));
     return { appointmentId: appointment.id, action: { kind: 'move', slot } };
   });
@@ -182,19 +189,25 @@ export const withResolutions = (state: ClinicState, resolutions: readonly Resolu
     ...state,
     appointments: state.appointments.map((appointment) => {
       const action = byId.get(appointment.id);
-      if (!action) return appointment;
+      if (!action || action.kind === 'undecided') return appointment;
       return action.kind === 'move' ? movedTo(appointment, action.slot) : { ...appointment, status: 'cancelled' };
     }),
   };
 };
 
+/** What a saved change did to a visit it moved: its time now, or that it is cancelled. */
+export const outcomeOf = (appointment: Appointment): Resolution['action'] =>
+  appointment.status === 'cancelled'
+    ? { kind: 'cancel' }
+    : { kind: 'move', slot: { day: dayKeyOf(appointment.startsAt), time: formatTime(appointment.startsAt) } };
+
 /** The schedule a conflict's "Інший час" chooses in: everything after the change and the other
- * resolutions, without this visit. */
-const scheduleForChoice = (
+ * resolutions, without this visit and the undecided ones, which cannot stay where they are. */
+export const scheduleForChoice = (
   state: ClinicState,
   resolutions: readonly Resolution[],
   appointmentId: string,
-): ClinicState => without(withResolutions(state, resolutions), new Set([appointmentId]));
+): ClinicState => without(withResolutions(state, resolutions), new Set([appointmentId, ...undecidedIds(resolutions)]));
 
 /** Future active visits of a service or a room: what hiding it leaves in place (9.7, 10.8). */
 export const comingVisits = (

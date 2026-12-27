@@ -35,6 +35,7 @@ export const Banner = ({ tone, icon, children, action }: BannerProps) => {
 
   return (
     <View
+      accessibilityLiveRegion="polite"
       style={{
         gap: space.md,
         paddingVertical: space.md,

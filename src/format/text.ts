@@ -16,6 +16,10 @@ export const lowerFirst = (text: string): string => {
     : text;
 };
 
+/** A label without the marks that are drawn only for the eye ("+ Години", "Перенести ›", "✓ щойно
+ * додано"): TalkBack reads them out as symbols. */
+export const spokenText = (label: string): string => label.replace(/^[+✓⚠]\s+|\s*[›▾]$/g, '');
+
 /** The digits of a text, whatever stands between them. */
 export const onlyDigits = (text: string): string => text.replace(/\D/g, '');
 
@@ -27,3 +31,9 @@ export const shortNameOf = (name: string): string => name.trim().split(' ').slic
 
 /** "3 100": digits grouped by three, never split across lines. */
 export const groupDigits = (value: number): string => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
+
+const APOSTROPHES = /[’ʼ'`]/g;
+
+/** A name as it is compared: whatever its case, apostrophe or extra spaces. */
+export const normalizeName = (name: string): string =>
+  name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('uk').replace(APOSTROPHES, '’');

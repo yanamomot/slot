@@ -16,9 +16,7 @@ const HEX_KEY = new RegExp(`^[0-9a-f]{${DATABASE_KEY_BYTES * 2}}$`);
 
 const toHex = (bytes: Uint8Array) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 
-const saveKey = (key: string) => setItemAsync(KEY_NAME, key);
-
-/** The stored key, or a new one, not saved yet. */
+/** The stored key, or a new one saved before the database uses it. */
 const readKey = async (): Promise<{ key: string; isNew: boolean }> => {
   const stored = await getItemAsync(KEY_NAME);
   if (stored !== null) {
@@ -27,7 +25,9 @@ const readKey = async (): Promise<{ key: string; isNew: boolean }> => {
     }
     return { key: stored, isNew: false };
   }
-  return { key: toHex(await getRandomBytesAsync(DATABASE_KEY_BYTES)), isNew: true };
+  const key = toHex(await getRandomBytesAsync(DATABASE_KEY_BYTES));
+  await setItemAsync(KEY_NAME, key);
+  return { key, isNew: true };
 };
 
 /** Runs a step on an open database, closing it when the step fails, so a retry starts clean. */
@@ -88,9 +88,6 @@ export const openDatabase = async (): Promise<SQLiteDatabase> => {
     db = await openWithKey(key);
   }
   await orClose(db, async () => {
-    // Saved only now, over a readable file and before anything is written to it: an app that dies while
-    // the old file is being deleted makes another key next time, instead of failing on that file for ever.
-    if (isNew) await saveKey(key);
     await db.execAsync('PRAGMA journal_mode = WAL');
     await migrate(db);
   });

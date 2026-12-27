@@ -89,7 +89,7 @@ const Account = () => {
   const [sheet, setSheet] = useState<'confirm' | 'blocked' | null>(null);
   // Changes the cloud refused, as counted when the sign-out was asked for.
   const [refused, setRefused] = useState(0);
-  const { signOut } = useAuth();
+  const { signIn, signOut } = useAuth();
   const { countQueued, wipeLocal } = useData();
   const sync = useSync();
   const email = useSignedInEmail();
@@ -137,12 +137,12 @@ const Account = () => {
         <CloudBanner state={sync.state} pending={sync.queued.pending} lastSyncedAt={sync.status.lastSyncedAt} />
         <Card style={{ padding: space.lg, gap: space.md }}>
           <Text weight="bold">Тема</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
             {THEMES.map(({ value, label }) => (
               <Button
                 key={value}
                 label={label}
-                accessibilityLabel={preference === value ? `${label}, вибрано` : label}
+                checked={preference === value}
                 icon={preference === value ? Check : undefined}
                 variant={preference === value ? 'picked' : 'outline'}
                 onPress={() => setPreference(value)}
@@ -188,15 +188,40 @@ const Account = () => {
       </BottomSheet>
 
       <BottomSheet visible={sheet === 'blocked'} onClose={() => setSheet(null)} title="Поки що вийти не можна">
-        <SheetBox>
-          <Text>
-            {[
-              'Спершу дочекайтеся, поки все збережеться в хмарі. Потім можна буде вийти.',
-              ...(sync.state.kind === 'offline' ? [waitingSentence(sync.state.pending)] : []),
-            ].join('\n\n')}
-          </Text>
-        </SheetBox>
-        <Button label="Зрозуміло" variant="primary" size="large" onPress={() => setSheet(null)} />
+        {sync.state.kind === 'relogin' ? (
+          // Waiting cannot help an expired sign-in: only signing in again sends the changes.
+          <>
+            <SheetBox>
+              <Text>
+                Потрібно увійти знову. Записи на телефоні не губляться. Після входу вони відправляться самі, і тоді
+                можна буде вийти.
+              </Text>
+            </SheetBox>
+            <Button
+              label="Увійти через Google"
+              size="large"
+              onPress={() => {
+                setSheet(null);
+                void signIn();
+              }}
+            />
+          </>
+        ) : (
+          <SheetBox>
+            <Text>
+              {[
+                'Спершу дочекайтеся, поки все збережеться в хмарі. Потім можна буде вийти.',
+                ...(sync.state.kind === 'offline' ? [waitingSentence(sync.state.pending)] : []),
+              ].join('\n\n')}
+            </Text>
+          </SheetBox>
+        )}
+        <Button
+          label="Зрозуміло"
+          variant={sync.state.kind === 'relogin' ? 'outline' : 'primary'}
+          size="large"
+          onPress={() => setSheet(null)}
+        />
       </BottomSheet>
     </View>
   );

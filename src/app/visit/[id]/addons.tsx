@@ -95,7 +95,7 @@ const VisitAddons = () => {
         ))}
       </ScrollView>
       <BottomBar>
-        <Text style={{ textAlign: 'center' }}>
+        <Text accessibilityLiveRegion="polite" style={{ textAlign: 'center' }}>
           Стане:{' '}
           <Text weight="bold">{joinWithDots(formatMinutes(total.durationMin), formatPrice(total.priceKop))}</Text>
         </Text>
