@@ -14,6 +14,7 @@ import { serviceLabel } from '@/format/addons';
 import { dayKeyOf, formatMinutes, formatShortDate, formatTime } from '@/format/date';
 import { formatPhone } from '@/format/phone';
 import { joinWithDots, surnameOf } from '@/format/text';
+import { useBottomSpace } from '@/hooks/useBottomSpace';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
@@ -36,6 +37,7 @@ const VisitCard = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
   const { space } = useTheme();
+  const bottomSpace = useBottomSpace();
   const [confirmCancel, setConfirmCancel] = useState(false);
   const actionsRef = useRef<ViewInstance>(null);
 
@@ -67,7 +69,7 @@ const VisitCard = () => {
   return (
     <View style={{ flex: 1 }}>
       <ScreenHeader title="Запис" onBack={() => router.back()} />
-      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md }}>
+      <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: bottomSpace, gap: space.md }}>
         {!active && (
           <Banner tone="warning">
             <Text weight="bold" color="warningText">
@@ -142,8 +144,8 @@ const VisitCard = () => {
             <ButtonRow>
               <Button
                 label="Прийшов"
-                icon={Check}
-                variant={attended === true ? 'primary' : 'soft'}
+                icon={attended === true ? Check : undefined}
+                variant={attended === true ? 'primary' : 'muted'}
                 onPress={() => data.setAttended(appointment.id, true)}
               />
               <Button

@@ -26,15 +26,22 @@ export type SearchVisit = {
   cancelled: boolean;
 };
 
-export type SearchResult = { patient: Patient; visits: readonly SearchVisit[] };
+/** A person found, with all their visits as stored: `visitsOf` turns them into rows, only for the
+ * cards on screen. */
+export type SearchResult = { patient: Patient; appointments: readonly Appointment[] };
 
 type SearchData = {
   patients: readonly Patient[];
   appointments: readonly Appointment[];
+};
+
+type VisitData = {
   services: readonly Service[];
   rooms: readonly Room[];
   now: string;
 };
+
+const NAME_ORDER = new Intl.Collator('uk');
 
 /** Reads what she typed: a name if it has a letter, otherwise a number once it has enough digits. */
 export const parseQuery = (text: string): SearchQuery => {
@@ -60,7 +67,7 @@ const matches = (patient: Patient, query: Extract<SearchQuery, { kind: 'name' | 
 };
 
 /** Every visit to come and the latest past ones, the latest first (8.1). */
-const visitsOf = (data: SearchData, appointments: readonly Appointment[]): SearchVisit[] => {
+export const visitsOf = (data: VisitData, appointments: readonly Appointment[]): SearchVisit[] => {
   const nowMs = new Date(data.now).getTime();
   const own = [...appointments].sort((a, b) => startOf(b) - startOf(a));
   const coming = own.filter((item) => endOf(item) > nowMs);
@@ -78,15 +85,17 @@ const visitsOf = (data: SearchData, appointments: readonly Appointment[]): Searc
 /** People matching the query: those whose surname starts with it first, then by name. */
 export const searchPatients = (data: SearchData, query: SearchQuery): SearchResult[] => {
   if (query.kind === 'none' || query.kind === 'short') return [];
-  const bySurname = (patient: Patient): number =>
+  const surnameRank = (patient: Patient): number =>
     query.kind === 'name' && normalizeName(patient.name).startsWith(query.words[0] ?? '') ? 0 : 1;
-  const found = data.patients.filter((patient) => matches(patient, query));
+  // The rank is worked out once per person, not at every comparison of the sort.
+  const found = data.patients
+    .filter((patient) => matches(patient, query))
+    .map((patient) => ({ patient, rank: surnameRank(patient) }))
+    .sort((a, b) => a.rank - b.rank || NAME_ORDER.compare(a.patient.name, b.patient.name));
   // The visits of the people found, gathered in one pass over the appointments.
-  const visitsByPatient = new Map<string, Appointment[]>(found.map((patient) => [patient.id, []]));
+  const visitsByPatient = new Map<string, Appointment[]>(found.map(({ patient }) => [patient.id, []]));
   for (const appointment of data.appointments) {
     visitsByPatient.get(appointment.patientId)?.push(appointment);
   }
-  return found
-    .sort((a, b) => bySurname(a) - bySurname(b) || a.name.localeCompare(b.name, 'uk'))
-    .map((patient) => ({ patient, visits: visitsOf(data, visitsByPatient.get(patient.id) ?? []) }));
+  return found.map(({ patient }) => ({ patient, appointments: visitsByPatient.get(patient.id) ?? [] }));
 };

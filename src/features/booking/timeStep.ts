@@ -11,7 +11,16 @@ import {
 } from '@/format/date';
 import { lowerFirst } from '@/format/text';
 
-import { addMinutesToClock, freeTimes, nearestFree, type ClockSpan, type ScheduleData, type Slot } from './slots';
+import {
+  addMinutesToClock,
+  freeTimes,
+  nearestFree,
+  patientVisitsOf,
+  spanOfVisit,
+  type ClockSpan,
+  type ScheduleData,
+  type Slot,
+} from './slots';
 
 // What step 3 shows for one procedure on the day being looked at (2.4, 2.5, 4.3).
 
@@ -37,6 +46,8 @@ export const timeStepView = (
   service: Service,
   day: DayKey,
   now: string,
+  /** The patient already in the records, if any: their saved visits keep the time busy. */
+  patientId: string | null,
   /** The other procedures of this patient already given a time: a person is in one room at a time. */
   others: readonly PickedProcedure[],
   /** The procedure just before this one, for "Зручно — одразу після…". */
@@ -44,7 +55,10 @@ export const timeStepView = (
 ): TimeStepView => {
   if (!data.workingHours.some(({ roomId }) => roomId === service.roomId)) return { kind: 'no_hours' };
 
-  const busyOn = (on: DayKey) => others.filter(({ slot }) => slot.day === on).map(spanOf);
+  const busyOn = (on: DayKey) => [
+    ...others.filter(({ slot }) => slot.day === on).map(spanOf),
+    ...(patientId === null ? [] : patientVisitsOf(data.appointments, patientId, on).map(spanOfVisit)),
+  ];
   const free = freeTimes(data, service.roomId, day, service.durationMin, now, busyOn(day));
 
   if (previous && previous.slot.day === day) {

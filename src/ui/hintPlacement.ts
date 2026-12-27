@@ -8,12 +8,16 @@ export type HintPlacement = {
   offset: number;
   /** From the card's left edge to the arrow's left edge. */
   arrowLeft: number;
+  /** The room on the card's side, short of the system bar: a taller card scrolls its text. */
+  maxHeight: number;
 };
 
 type PlacementInput = {
   target: TargetRect;
   windowWidth: number;
   windowHeight: number;
+  /** The status and navigation bars, which the card keeps out of. */
+  insets: { top: number; bottom: number };
   /** The space between the card and the window's sides. */
   margin: number;
   /** The space between the target and the card. */
@@ -24,11 +28,13 @@ type PlacementInput = {
 };
 
 /** The card goes below a target in the top half of the window and above one in the bottom half, so it
- * never runs off the screen with a large system font; its arrow points at the target's centre. */
+ * has the larger room for a large system font and is held within it; its arrow points at the target's
+ * centre. */
 export const hintPlacement = ({
   target,
   windowWidth,
   windowHeight,
+  insets,
   margin,
   gap,
   radius,
@@ -38,7 +44,8 @@ export const hintPlacement = ({
   const cardWidth = windowWidth - 2 * margin;
   const centre = target.x + target.width / 2 - margin - arrow / 2;
   const arrowLeft = Math.min(Math.max(centre, radius), cardWidth - radius - arrow);
-  return below
-    ? { side: 'below', offset: target.y + target.height + gap, arrowLeft }
-    : { side: 'above', offset: windowHeight - target.y + gap, arrowLeft };
+  const side = below ? 'below' : 'above';
+  const offset = below ? target.y + target.height + gap : windowHeight - target.y + gap;
+  const maxHeight = windowHeight - offset - (below ? insets.bottom : insets.top) - margin;
+  return { side, offset, arrowLeft, maxHeight };
 };

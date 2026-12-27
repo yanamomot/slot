@@ -17,6 +17,7 @@ import { useMoveDraft } from '@/features/move/draft';
 import { dayKeyOf, formatAt, formatShortDate, formatTime, isoAt } from '@/format/date';
 import { formatPrice } from '@/format/money';
 import { joinWithDots, NBSP, shortNameOf, surnameOf } from '@/format/text';
+import { useBottomSpace } from '@/hooks/useBottomSpace';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
@@ -33,6 +34,7 @@ const MoveTime = () => {
   const data = useData();
   const { draft, browse, pick } = useMoveDraft();
   const { space } = useTheme();
+  const bottomSpace = useBottomSpace();
   // A second tap on "Перенести" before the day opens must not move the visit twice (specification).
   const moving = useRef(false);
 
@@ -47,7 +49,15 @@ const MoveTime = () => {
   const oldDay = dayKeyOf(appointment.startsAt);
   // The visit does not stand in its own way: its time is free for it.
   const others = { ...data, appointments: data.appointments.filter((item) => item.id !== appointment.id) };
-  const view = timeStepView(others, withPicks(service, draft.addons), day, data.now, [], undefined);
+  const view = timeStepView(
+    others,
+    withPicks(service, draft.addons),
+    day,
+    data.now,
+    appointment.patientId,
+    [],
+    undefined,
+  );
   const chosen = draft.slot?.day === day ? draft.slot : null;
   const unchanged =
     chosen !== null &&
@@ -55,6 +65,7 @@ const MoveTime = () => {
     isoAt(chosen.day, chosen.time) === appointment.startsAt &&
     sameAddons(draft.addons, appointment.addons);
   const full = view.kind === 'no_hours' || view.free.length === 0;
+  const hasBar = !full;
 
   const move = async () => {
     if (!chosen || moving.current) return;
@@ -84,7 +95,15 @@ const MoveTime = () => {
         subtitle={joinWithDots(`Крок 2 з ${MOVE_STEPS}`, shortNameOf(patient.name))}
         onBack={() => router.back()}
       />
-      <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.md }}>
+      <ScrollView
+        contentContainerStyle={{
+          padding: space.lg,
+          paddingTop: space.md,
+          // With no bar under it, the scroll itself keeps clear of the system navigation.
+          paddingBottom: hasBar ? space.lg : bottomSpace,
+          gap: space.md,
+        }}
+      >
         <StepProgress step={2} total={MOVE_STEPS} />
         <Card style={{ paddingVertical: space.md, paddingHorizontal: space.lg }}>
           <Text color="textMuted">
@@ -129,7 +148,7 @@ const MoveTime = () => {
           )
         )}
       </ScrollView>
-      {!full && (
+      {hasBar && (
         <BottomBar>
           {chosen && (
             <Text style={{ textAlign: 'center' }}>

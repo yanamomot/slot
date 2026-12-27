@@ -1,6 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { Plus } from 'lucide-react-native';
-import { useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { KeyboardAvoidingView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,14 +13,9 @@ import { countPatients, pluralUk } from '@/format/plural';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
+import { MediumListGap } from '@/ui/ListGap';
 import { SearchField } from '@/ui/SearchField';
 import { Text } from '@/ui/Text';
-
-// FlashList's container takes padding only, so the space between cards is a separator.
-const Gap = () => {
-  const { space } = useTheme();
-  return <View style={{ height: space.md }} />;
-};
 
 // Search (8.1, 8.3): find a person by surname or number, call them or book them again.
 const SearchScreen = () => {
@@ -30,7 +25,8 @@ const SearchScreen = () => {
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
 
-  const query = parseQuery(text);
+  // Looking through the whole base lags behind the typing instead of holding the keyboard up.
+  const query = parseQuery(useDeferredValue(text));
   const results = searchPatients(data, query);
   const today = dayKeyOf(data.now);
 
@@ -40,7 +36,7 @@ const SearchScreen = () => {
   const bookNew = () =>
     router.push({
       pathname: '/book/[day]/patient',
-      params: { day: today, ...(query.kind === 'phone' ? { phone: text.trim() } : { name: text.trim() }) },
+      params: { day: today, ...(parseQuery(text).kind === 'phone' ? { phone: text.trim() } : { name: text.trim() }) },
     });
 
   return (
@@ -83,7 +79,7 @@ const SearchScreen = () => {
               Знайдено {countPatients(results.length)}
             </Text>
           }
-          ItemSeparatorComponent={Gap}
+          ItemSeparatorComponent={MediumListGap}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ padding: space.lg }}
         />

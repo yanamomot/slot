@@ -61,6 +61,7 @@ export const ReminderCard = ({ row, onSetReminder }: ReminderCardProps) => {
                 // Opens the visit card to move it; the card comes in a later part of stage 3.
                 <Button
                   label="Перенести ›"
+                  accessibilityLabel={`Перенести: ${patient.name}`}
                   variant="soft"
                   onPress={() => router.push({ pathname: '/visit/[id]', params: { id: row.appointment.id } })}
                 />
@@ -78,17 +79,42 @@ export const ReminderCard = ({ row, onSetReminder }: ReminderCardProps) => {
 
       {reminder === 'no_answer' && (
         <ButtonRow>
-          <Button label="Передзвонити" icon={Phone} onPress={() => dial(patient.phoneE164)} />
-          <Button label="Так, підтвердив" variant="outline" onPress={() => onSetReminder(row, 'confirmed')} />
+          <Button
+            label="Передзвонити"
+            accessibilityLabel={`Передзвонити: ${patient.name}`}
+            icon={Phone}
+            onPress={() => dial(patient.phoneE164)}
+          />
+          <Button
+            label="Так, підтвердив"
+            accessibilityLabel={`Так, підтвердив: ${patient.name}`}
+            variant="outline"
+            onPress={() => onSetReminder(row, 'confirmed')}
+          />
         </ButtonRow>
       )}
 
       {reminder === null && (
         <>
-          <Button label="Подзвонити" icon={Phone} onPress={() => dial(patient.phoneE164)} />
+          <Button
+            label="Подзвонити"
+            accessibilityLabel={`Подзвонити: ${patient.name}`}
+            icon={Phone}
+            onPress={() => dial(patient.phoneE164)}
+          />
           <ButtonRow>
-            <Button label="Так, підтвердив" variant="outline" onPress={() => onSetReminder(row, 'confirmed')} />
-            <Button label="Не взяв слухавку" variant="outline" onPress={() => onSetReminder(row, 'no_answer')} />
+            <Button
+              label="Так, підтвердив"
+              accessibilityLabel={`Так, підтвердив: ${patient.name}`}
+              variant="outline"
+              onPress={() => onSetReminder(row, 'confirmed')}
+            />
+            <Button
+              label="Не взяв слухавку"
+              accessibilityLabel={`Не взяв слухавку: ${patient.name}`}
+              variant="outline"
+              onPress={() => onSetReminder(row, 'no_answer')}
+            />
           </ButtonRow>
         </>
       )}

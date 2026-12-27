@@ -1,5 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react';
-import { Modal, View, useWindowDimensions, type ViewInstance } from 'react-native';
+import { Modal, ScrollView, View, useWindowDimensions, type ViewInstance } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { joinWithDots } from '@/format/text';
 import { useTheme } from '@/theme/theme';
@@ -23,6 +24,7 @@ export type HintProps = {
 export const Hint = ({ visible, target, title, body, onDismiss }: HintProps) => {
   const { colors, radius, size, space } = useTheme();
   const window = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const [rect, setRect] = useState<TargetRect | null>(null);
 
   // The target is measured once the screen under the hint has laid out, and again when the window
@@ -42,6 +44,7 @@ export const Hint = ({ visible, target, title, body, onDismiss }: HintProps) => 
           target: rect,
           windowWidth: window.width,
           windowHeight: window.height,
+          insets,
           margin: space.lg,
           gap: space.md,
           radius: radius.lg,
@@ -66,6 +69,7 @@ export const Hint = ({ visible, target, title, body, onDismiss }: HintProps) => 
               left: space.lg,
               right: space.lg,
               ...(placement.side === 'below' ? { top: placement.offset } : { bottom: placement.offset }),
+              maxHeight: placement.maxHeight,
               backgroundColor: colors.inverseSurface,
               borderRadius: radius.lg,
               padding: space.lg,
@@ -89,7 +93,9 @@ export const Hint = ({ visible, target, title, body, onDismiss }: HintProps) => 
             <Text variant="emphasis" weight="bold" color="onInverse" accessibilityRole="header">
               {title}
             </Text>
-            <Text color="onInverse">{body}</Text>
+            <ScrollView style={{ flexGrow: 0 }}>
+              <Text color="onInverse">{body}</Text>
+            </ScrollView>
             <Button label="Зрозуміло" variant="onInverse" onPress={onDismiss} />
           </View>
         )}

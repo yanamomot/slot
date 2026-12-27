@@ -7,7 +7,8 @@ import type { DayKey } from '@/format/date';
 import { checkPhone, formatPhone, typePhone } from '@/format/phone';
 import { normalizeName } from '@/format/text';
 
-import { patientsOnPhone } from './person';
+import { againTicks } from './again';
+import { nameAfterTyping, patientsOnPhone, type TypedName } from './person';
 import type { Slot } from './slots';
 
 // The booking being filled in across its steps, like the state of a multi-page form held above its
@@ -32,10 +33,9 @@ export type BookingStart =
   | { kind: 'new'; name: string; phoneText: string }
   | { kind: 'again'; appointmentId: string };
 
-export type BookingDraft = {
+export type BookingDraft = TypedName & {
   /** The day picked in the calendar: the booking opens on it. */
   day: DayKey;
-  name: string;
   /** The number as shown in its field ("099 911 00 06"), checked with checkPhone. */
   phoneText: string;
   source: NumberSource;
@@ -47,8 +47,10 @@ export type BookingDraft = {
   addonIds: Readonly<Record<string, readonly string[]>>;
   /** The day whose free time step 3 shows; the calendar (4.1) changes it. */
   browseDay: DayKey;
-  /** What was saved, for "Записано!" and for taking it back with "Щось не так? Виправити". */
+  /** What was saved, shown on "Записано!". */
   booking: Booking | null;
+  /** The saved booking being corrected ("Щось не так? Виправити"): it stays until the new one is saved. */
+  correcting: Booking | null;
   /** "Записати ще когось": the same number for another person, so step 1 asks who it is. */
   anotherPerson: boolean;
 };
@@ -66,7 +68,9 @@ type BookingDraftValue = {
   toggleAddon: (serviceId: string, addonId: string) => void;
   pick: (serviceId: string, slot: Slot) => void;
   browse: (day: DayKey) => void;
-  saved: (booking: Booking | null) => void;
+  saved: (booking: Booking) => void;
+  /** "Щось не так? Виправити": back to the steps, to replace the booking just saved. */
+  correct: () => void;
   /** "Записати ще когось": a new booking on the same day and number, with the name left empty. */
   bookAnother: () => void;
 };
@@ -88,7 +92,7 @@ export const knownPatient = (draft: BookingDraft, patients: readonly Patient[]):
 type BookingDraftProviderProps = { day: DayKey; start: BookingStart | null; children: ReactNode };
 
 export const BookingDraftProvider = ({ day, start, children }: BookingDraftProviderProps) => {
-  const { appointments, patients, services, serviceAddons } = useData();
+  const { appointments, patients, rooms, services, serviceAddons } = useData();
   const { activeCall } = useCalls();
   const patientOf = (patientId: string): Patient => {
     const patient = patients.find(({ id }) => id === patientId);
@@ -126,25 +130,17 @@ export const BookingDraftProvider = ({ day, start, children }: BookingDraftProvi
         }
       : { name: '', phoneText: '', source: { kind: 'typed' } };
   };
-  // The procedure missed is picked again, unless it has been hidden since (step 2 lists only shown ones).
-  const missedServiceIds = services.filter(({ id, hidden }) => !hidden && id === missed?.serviceId).map(({ id }) => id);
-  // Its add-ons are ticked again too, but not the ones hidden since (step 2 does not show them).
-  const missedAddonIds: Record<string, string[]> = Object.fromEntries(
-    missedServiceIds.map((serviceId) => [
-      serviceId,
-      (missed?.addons ?? [])
-        .filter((pick) => serviceAddons.some(({ id, hidden }) => id === pick.id && !hidden))
-        .map(({ id }) => id),
-    ]),
-  );
+  const ticks = againTicks(missed, { rooms, services, serviceAddons });
   const fresh = (): BookingDraft => ({
     day,
-    serviceIds: missedServiceIds,
+    serviceIds: ticks.serviceIds,
     picks: {},
-    addonIds: missedAddonIds,
+    addonIds: ticks.addonIds,
     browseDay: day,
     booking: null,
+    correcting: null,
     anotherPerson: false,
+    nameFromNumber: false,
     ...person(),
   });
   const [draft, setDraft] = useState<BookingDraft>(fresh);
@@ -165,13 +161,20 @@ export const BookingDraftProvider = ({ day, start, children }: BookingDraftProvi
 
   const value: BookingDraftValue = {
     draft,
-    setName: (name) => setDraft((current) => ({ ...current, name })),
-    typePhone: (phoneText) => setDraft((current) => ({ ...current, phoneText, source: { kind: 'typed' } })),
+    setName: (name) => setDraft((current) => ({ ...current, name, nameFromNumber: false })),
+    typePhone: (phoneText) =>
+      setDraft((current) => ({
+        ...current,
+        ...nameAfterTyping(patients, current, phoneText),
+        phoneText,
+        source: { kind: 'typed' },
+      })),
     takeNumber: (phoneE164, source, contactName) =>
       setDraft((current) => ({
         ...current,
         phoneText: formatPhone(phoneE164),
         name: nameForNumber(patients, phoneE164, contactName),
+        nameFromNumber: false,
         source,
       })),
     otherPerson: () => setDraft((current) => ({ ...current, name: '', anotherPerson: true })),
@@ -203,7 +206,8 @@ export const BookingDraftProvider = ({ day, start, children }: BookingDraftProvi
         return { ...current, picks: { ...kept, [serviceId]: slot } };
       }),
     browse: (browseDay) => setDraft((current) => ({ ...current, browseDay })),
-    saved: (booking) => setDraft((current) => ({ ...current, booking })),
+    saved: (booking) => setDraft((current) => ({ ...current, booking, correcting: null })),
+    correct: () => setDraft((current) => ({ ...current, booking: null, correcting: current.booking })),
     bookAnother: () =>
       setDraft((current) => ({
         ...fresh(),

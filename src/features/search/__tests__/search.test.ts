@@ -3,7 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import * as demo from '@/data/demo';
 import { formatTime } from '@/format/date';
 
-import { parseQuery, searchPatients } from '../search';
+import { parseQuery, searchPatients, visitsOf } from '../search';
 
 const data = { ...demo, now: demo.DEMO_NOW };
 const names = (text: string) => searchPatients(data, parseQuery(text)).map(({ patient }) => patient.name);
@@ -42,7 +42,7 @@ describe('searchPatients (8.1)', () => {
 
   it('lists the visits the latest first, past ones grey and cancelled ones marked', () => {
     const [bondar] = searchPatients(data, parseQuery('Бондар Оксана'));
-    const visits = bondar?.visits.map((visit) => [
+    const visits = visitsOf(data, bondar?.appointments ?? []).map((visit) => [
       visit.day,
       formatTime(visit.appointment.startsAt),
       visit.past,
