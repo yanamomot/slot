@@ -4,24 +4,14 @@ import {
   isErrorWithCode,
   statusCodes,
 } from '@react-native-google-signin/google-signin';
-import { isAuthApiError, type User } from '@supabase/supabase-js';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { isAuthApiError } from '@supabase/supabase-js';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { GOOGLE_WEB_CLIENT_ID, supabase } from '@/data/cloud/supabase';
 
-import { forgetAccess, isListed, readAccess, saveAccess, unreachable, type Unreachable } from './access';
+import { unreachable } from './access';
 import { isLeaving, leave } from './leave';
-import { startFrom, type Access } from './start';
-
-/** Why the sign-in screen shows a banner: no internet for the first sign-in (13.2), the cloud answering
- * with an error (down, paused, overloaded), or an account the cloud does not know (13.3). */
-export type SignInProblem = Unreachable | 'noAccess';
-
-export type AuthState =
-  | { kind: 'signedOut'; problem: SignInProblem | null }
-  /** `welcome`: signed in just now, so the permissions (1.2) come before the app. `relogin`: the cloud
-   * ended the session; the records stay on the phone and sync waits for a new sign-in (13.6). */
-  | { kind: 'signedIn'; email: string; welcome: boolean; relogin: boolean };
+import { accessOf, answer, NO_PROBLEM, openSession, type AuthState } from './open';
 
 type Auth = {
   state: AuthState;
@@ -40,66 +30,20 @@ GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID });
 
 const AuthContext = createContext<Auth | null>(null);
 
-const signedIn = (access: Access, welcome: boolean, relogin = false): AuthState => ({
-  kind: 'signedIn',
-  email: access.email,
-  welcome,
-  relogin,
-});
-
-const NO_PROBLEM: AuthState = { kind: 'signedOut', problem: null };
-
-const accessOf = (user: User): Access => {
-  if (!user.email) throw new Error('The signed-in account has no e-mail');
-  return { userId: user.id, email: user.email };
-};
-
-/** The cloud's answer for a signed-in account: in, or out with the no-access banner. */
-const answer = async (access: Access, welcome: boolean): Promise<AuthState> => {
-  if (!(await isListed(access.userId))) {
-    await leave();
-    return { kind: 'signedOut', problem: 'noAccess' };
-  }
-  await saveAccess(access);
-  return signedIn(access, welcome);
-};
-
 const toError = (error: unknown) => (error instanceof Error ? error : new Error(String(error)));
 
-/** Who is signed in, for the gate in the root layout. Draws nothing until the stored session is read;
- * the splash covers that. An error it cannot handle goes to the ErrorBoundary. */
+/** Who is signed in, for the gate in the root layout. Draws nothing until the stored account is read, or,
+ * with none, the cloud has answered; the splash covers that. An error it cannot handle goes to the
+ * ErrorBoundary. */
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [state, setState] = useState<AuthState | null>(null);
   const [failure, setFailure] = useState<Error | null>(null);
+  // Counts the sign-ins and sign-outs, so a late answer of the cloud never undoes one.
+  const changes = useRef(0);
 
   useEffect(() => {
-    const open = async () => {
-      const { data, error } = await supabase.auth.getSession();
-      const start = startFrom(data.session, error, await readAccess());
-      if (start.kind === 'signedOut') {
-        await forgetAccess();
-        setState(NO_PROBLEM);
-      } else if (start.kind === 'signedIn') {
-        setState(signedIn(start.access, false, start.relogin));
-        // The account may have been taken off the list since: ask again, but keep working without internet.
-        if (!start.recheck) return;
-        try {
-          setState(await answer(start.access, false));
-        } catch (error) {
-          if (!unreachable(error)) throw error;
-          console.warn('Could not ask the cloud about access, the last answer stays', error);
-        }
-      } else {
-        try {
-          setState(await answer(accessOf(start.session.user), false));
-        } catch (error) {
-          const problem = unreachable(error);
-          if (!problem) throw error;
-          setState({ kind: 'signedOut', problem });
-        }
-      }
-    };
-    open().catch((error: unknown) => setFailure(toError(error)));
+    const atStart = changes.current;
+    openSession(setState, () => changes.current === atStart).catch((error: unknown) => setFailure(toError(error)));
 
     // The cloud ended the session itself (a renewal was refused): the records stay, and the day asks for
     // a new sign-in (13.6). The account stays remembered, so a restart keeps it so.
@@ -107,7 +51,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (event !== 'SIGNED_OUT' || isLeaving()) return;
       setState((current) => (current?.kind === 'signedIn' ? { ...current, relogin: true } : current));
     });
-    return () => data.subscription.unsubscribe();
+    return () => {
+      changes.current += 1;
+      data.subscription.unsubscribe();
+    };
   }, []);
 
   if (failure) throw failure;
@@ -120,6 +67,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (isCancelledResponse(response)) return;
       const { idToken } = response.data;
       if (!idToken) throw new Error('Google gave no ID token: check the web client ID');
+      const change = (changes.current += 1);
       const { data, error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: idToken });
       // New accounts cannot sign up (Supabase Auth settings), so an account the cloud has never seen is
       // turned back here, before `app_users` is asked.
@@ -130,7 +78,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
       if (error) throw error;
       // After the cloud ended a session the permissions are given already: straight back to the records.
-      setState(await answer(accessOf(data.user), state.kind === 'signedOut'));
+      const next = await answer(accessOf(data.user), state.kind === 'signedOut', () => changes.current === change);
+      if (next) setState(next);
     } catch (error) {
       // A second tap while the picker is open.
       if (isErrorWithCode(error) && error.code === statusCodes.IN_PROGRESS) return;
@@ -146,6 +95,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     state,
     signIn,
     signOut: async () => {
+      changes.current += 1;
       try {
         await leave();
         setState(NO_PROBLEM);
