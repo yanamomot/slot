@@ -10,6 +10,7 @@ import { COLUMNS, queueWrite, TABLES, type Table } from '../db/repository';
 import { isRoomColor } from '../db/rows';
 import { codeOf } from './failure';
 import { dropConfirmed, freeHourSlots, queueUnsent, type Kept } from './fullReload';
+import { serverNow } from './serverClock';
 import type { CloudFailure } from './push';
 
 /** The tables the phone reads from the cloud: the records, and the settings shared with the server. */
@@ -283,7 +284,7 @@ const applyPulled = async (
     changed += await applyRows(db, { table, rows: incoming }, onRow);
   }
   if (!fromScratch) return { changed, requeued: 0 };
-  const { expired, requeued } = await queueUnsent(db, kept, new Date());
+  const { expired, requeued } = await queueUnsent(db, kept, new Date(), serverNow());
   return { changed: changed + expired, requeued };
 };
 

@@ -96,6 +96,13 @@ export const newestStamp = async (db: LocalDb): Promise<number | null> => {
   return row?.ms ?? null;
 };
 
+/** The latest moment the phone can be sure has passed: its clock, but never later than the newest stamp of
+ * the server, as the clock may be ahead. */
+export const provenNow = async (db: LocalDb, phoneNow: Date): Promise<Date> => {
+  const stamp = await newestStamp(db);
+  return stamp === null ? phoneNow : new Date(Math.min(phoneNow.getTime(), stamp));
+};
+
 /** When the phone last cleaned up (ms), or null if never. */
 export const lastCleanup = (db: LocalDb): Promise<number | null> =>
   queueWrite(async () => {
@@ -118,8 +125,9 @@ const limitsAt = (now: Date, months: number): Limits => {
 };
 
 /**
- * Whether the server's cleanup has taken such a row by the phone's clock, so the cloud not having it
- * means nothing. A reason to hold a send back, never to delete: the clock may be ahead.
+ * Whether the server's cleanup has taken such a row by `now`, so the cloud not having it means nothing. A
+ * reason to hold a send back, never to delete. `now` must be a time the server has reached for sure (its
+ * own, or `provenNow`): by a clock ahead, recent rows would look purged and never be sent.
  */
 export const goneFromCloud = async (db: LocalDb, table: Table, id: string, now: Date): Promise<boolean> => {
   const months = await readMonths(db);

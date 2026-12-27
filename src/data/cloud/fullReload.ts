@@ -1,5 +1,5 @@
 import type { LocalDb } from '../db/local';
-import { deleteExpired, goneFromCloud } from '../db/retention';
+import { deleteExpired, goneFromCloud, provenNow } from '../db/retention';
 import { queueRow, type Table } from '../db/repository';
 import type { LocalRow } from './pull';
 
@@ -56,14 +56,17 @@ export const freeHourSlots = async (db: LocalDb, rows: readonly LocalRow[]) => {
 /**
  * Queues the rows the cloud did not confirm, after the cloud's rows are written. The cloud deletes for
  * good what left the sliding window, so such a row is not sent back: it is deleted here when the server's
- * stamps prove it old, and only stays unqueued when the phone's clock alone says so.
+ * stamps prove it old, and only stays unqueued when the server's time says the cloud took it. That time
+ * is the one the cloud has just given (`serverAt`), or else the phone's clock no later than the newest
+ * stamp: a clock ahead alone must not leave new rows unsent, which a sign-out would then delete.
  */
-export const queueUnsent = async (db: LocalDb, kept: readonly Kept[], now: Date) => {
+export const queueUnsent = async (db: LocalDb, kept: readonly Kept[], now: Date, serverAt: number | null) => {
   const expired = (await deleteExpired(db, now)) ?? 0;
+  const cloudNow = serverAt === null ? await provenNow(db, now) : new Date(serverAt);
   let requeued = 0;
   for (const { table, unsent } of kept) {
     for (const id of unsent) {
-      if (await goneFromCloud(db, table, id, now)) continue;
+      if (await goneFromCloud(db, table, id, cloudNow)) continue;
       requeued += (await queueRow(db, table, id)).changes;
     }
   }

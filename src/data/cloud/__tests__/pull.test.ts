@@ -9,6 +9,7 @@ import { loadAll } from '../../db/repository';
 import { hasPulled, pullChanges, type CloudCounter, type CloudReader, type PullTable } from '../pull';
 import type { CloudFailure } from '../push';
 import { restoreFromCloud, type RestoreProgress } from '../restore';
+import { forgetServerClock, measureServerClock } from '../serverClock';
 import type { Cloud } from '../sync';
 
 type CloudRecord = Record<string, unknown> & { version: number };
@@ -242,6 +243,12 @@ describe('pullChanges', () => {
   });
 });
 
+/** An answer of the cloud's database dated `at`, as the phone's requests note it. */
+const cloudAnswersAt = async (at: string) => {
+  const date = new Date(at).toUTCString();
+  await measureServerClock(async () => new Response(null, { headers: { date } }))('https://example.test/rest/v1/rooms');
+};
+
 describe('a full reload of a cloud that lacks rows of the phone', () => {
   const NEWER_PATIENT = demoId('pt-shevchuk');
   const NEWER_VISIT = demoId('apt-dec1-2');
@@ -281,6 +288,7 @@ describe('a full reload of a cloud that lacks rows of the phone', () => {
   });
   afterEach(() => {
     db.close();
+    forgetServerClock();
     jest.useRealTimers();
   });
 
@@ -347,10 +355,38 @@ describe('a full reload of a cloud that lacks rows of the phone', () => {
     );
     await restoreCloudWithout(['patients', NEWER_PATIENT], ['appointments', NEWER_VISIT]);
     jest.setSystemTime(new Date('2027-02-01T08:00:00Z'));
+    await cloudAnswersAt('2027-02-01T08:00:00Z');
 
     expect(await pullChanges(db, cloud.read, { fromScratch: true })).toMatchObject({ requeued: 0 });
     // The newest stamp (1 December) does not yet prove the visit old: it stays on the phone.
     expect((await loadAll(db)).appointments).toHaveLength(2);
+  });
+
+  describe('with the clock of the phone a year ahead', () => {
+    const SINCE_BACKUP = '2026-12-14T07:00:00+00:00';
+    const bookedSinceBackup = async () => {
+      cloud.put('patients', patient(NEWER_PATIENT, 100));
+      cloud.put('appointments', future(101, { id: NEWER_VISIT, patient_id: NEWER_PATIENT, starts_at: SINCE_BACKUP }));
+      await restoreCloudWithout(['patients', NEWER_PATIENT], ['appointments', NEWER_VISIT]);
+      jest.setSystemTime(new Date('2027-12-15T08:00:00Z'));
+    };
+
+    it('sends back what was booked after the backup, by the newest stamp when the cloud gave no time', async () => {
+      await bookedSinceBackup();
+
+      expect(await pullChanges(db, cloud.read, { fromScratch: true })).toMatchObject({ requeued: 2 });
+      expect(await outbox()).toEqual([
+        { table_name: 'appointments', row_id: NEWER_VISIT },
+        { table_name: 'patients', row_id: NEWER_PATIENT },
+      ]);
+    });
+
+    it('sends it back by the time the cloud gave', async () => {
+      await bookedSinceBackup();
+      await cloudAnswersAt('2026-12-15T08:00:00Z');
+
+      expect(await pullChanges(db, cloud.read, { fromScratch: true })).toMatchObject({ requeued: 2 });
+    });
   });
 
   it('lets the cloud hours take the slot of hours only the phone has', async () => {
