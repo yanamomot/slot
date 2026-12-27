@@ -1,6 +1,7 @@
 import { isErrorWithCode } from '@react-native-google-signin/google-signin';
 import { isAuthApiError, isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { deleteItemAsync, getItemAsync, setItemAsync } from 'expo-secure-store';
+import { z } from 'zod';
 
 import { isCloudDownStatus } from '@/data/cloud/failure';
 import { supabase } from '@/data/cloud/supabase';
@@ -12,18 +13,14 @@ import type { Access } from './start';
 // it is reachable). Kept in the Android keystore next to the session.
 const ACCESS_KEY = 'cloud-access';
 
-const isAccess = (value: unknown): value is Access =>
-  typeof value === 'object' &&
-  value !== null &&
-  'userId' in value &&
-  typeof value.userId === 'string' &&
-  'email' in value &&
-  typeof value.email === 'string';
+const ACCESS = z.object({ userId: z.string(), email: z.string() }) satisfies z.ZodType<Access>;
 
 const parseAccess = (stored: string): Access => {
-  const value: unknown = JSON.parse(stored);
-  if (!isAccess(value)) throw new Error('The stored cloud access has a wrong format');
-  return value;
+  const parsed = ACCESS.safeParse(JSON.parse(stored));
+  if (!parsed.success) {
+    throw new Error(`The stored cloud access has a wrong format: ${z.prettifyError(parsed.error)}`);
+  }
+  return parsed.data;
 };
 
 /** The remembered account, or null. A broken one is dropped, or every start would fail on it: the cloud

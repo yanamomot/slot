@@ -1,18 +1,12 @@
+import { z } from 'zod';
+
 import type { Table } from '../db/repository';
 import type { CloudCounter, CloudReader } from './pull';
 import { failureOf } from './failure';
 import type { CloudWriter, Stamp } from './push';
 import { supabase } from './supabase';
 
-const isStampRow = (value: unknown): value is { id: string; version: number; updated_at: string } =>
-  typeof value === 'object' &&
-  value !== null &&
-  'id' in value &&
-  typeof value.id === 'string' &&
-  'version' in value &&
-  typeof value.version === 'number' &&
-  'updated_at' in value &&
-  typeof value.updated_at === 'string';
+const STAMP_ROWS = z.array(z.object({ id: z.string(), version: z.number(), updated_at: z.string() }));
 
 /** Upserts through Supabase as the signed-in user; RLS lets only accounts in `app_users` write. */
 export const sendToCloud: CloudWriter = async (table: Table, rows) => {
@@ -21,11 +15,11 @@ export const sendToCloud: CloudWriter = async (table: Table, rows) => {
     .upsert(rows, { onConflict: 'id' })
     .select('id, version, updated_at');
   if (error) return { ok: false, failure: failureOf(status, `${error.code}: ${error.message}`) };
-  const answer: unknown[] = data;
-  const stamps: Stamp[] = answer.map((row) => {
-    if (!isStampRow(row)) throw new Error(`The cloud answered ${table} with an unexpected row`);
-    return { id: row.id, version: row.version, updatedAt: row.updated_at };
-  });
+  const parsed = STAMP_ROWS.safeParse(data);
+  if (!parsed.success) {
+    throw new Error(`The cloud answered ${table} with an unexpected row: ${z.prettifyError(parsed.error)}`);
+  }
+  const stamps: Stamp[] = parsed.data.map((row) => ({ id: row.id, version: row.version, updatedAt: row.updated_at }));
   return { ok: true, stamps };
 };
 
