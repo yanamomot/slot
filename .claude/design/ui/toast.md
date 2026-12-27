@@ -27,7 +27,8 @@ router.dismissTo({ pathname: '/', params: { date: oldDay } });
 | ---- | ---- |
 | showing it | `offerUndo` in the store; `app/_layout.tsx` draws it over every screen, `key` per offer |
 | where | above the tab bar on the tabs, above the system inset elsewhere (`src/ui/toastPlacement.ts`) |
-| how long | `UNDO_TOAST_SEC` (10, specification minimum); the bar runs even with animations off |
+| how long | `UNDO_TOAST_SEC` (10, specification minimum) or Android's longer "Time to take action"; the bar runs even with animations off |
+| TalkBack | the toast announces its two lines as it appears |
 | the next change | any `book`, `update` or `updatePatient` clears the offer |
 | text | the surname only (`surnameOf`); words as in the prototype |
 | a line wraps (large font) | the toast measures it and puts "Відмінити" under the text |
