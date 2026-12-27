@@ -115,3 +115,9 @@ export const RELEASE_LINK_SECONDS = 10 * 60;
 /** A request to the cloud (records, sign-in, files) that has not finished in this long is given up, so a
  * stalled connection fails like no internet and the sync tries again: React Native sets no limit. */
 export const NETWORK_TIMEOUT_MS = 30_000;
+
+/** A phone clock further than this from the server's is "clearly wrong" (docs: code, reliability). */
+export const CLOCK_WARNING_SKEW_MS = 10 * 60 * 1000;
+
+/** The on-phone error log keeps this many of the last events for the report to Yana (docs: code). */
+export const ERROR_LOG_LIMIT = 200;

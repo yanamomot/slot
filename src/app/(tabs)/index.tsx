@@ -15,6 +15,7 @@ import { TimeGroupCard } from '@/features/day/TimeGroupCard';
 import { buildDayView, isClosedDay, type DayRow, type DayView } from '@/features/day/dayView';
 import { buildRemindersView } from '@/features/reminders/remindersView';
 import { useHint } from '@/features/hints/useHint';
+import { ClockNotice } from '@/features/sync/ClockNotice';
 import { SyncNotice } from '@/features/sync/SyncNotice';
 import { useSync } from '@/features/sync/SyncProvider';
 import { UpdateNotice } from '@/features/updates/UpdateNotice';
@@ -101,6 +102,7 @@ const DayScreen = () => {
             <SyncNotice state={sync.state} onSignIn={() => void signIn()} onReport={sync.sendReport} />
           </View>
         )}
+        <ClockNotice />
         <UpdateNotice />
         {!firstRun && (
           <View style={{ paddingTop: space.lg, paddingBottom: space.md }}>

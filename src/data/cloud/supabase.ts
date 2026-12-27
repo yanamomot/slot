@@ -6,6 +6,7 @@ import { AppState } from 'react-native';
 
 import { NETWORK_TIMEOUT_MS } from '@/config';
 
+import { watchingServerClock } from './serverClock';
 import { fetchWithTimeout } from './timeout';
 
 // The one client of the cloud (Supabase). Its URL and publishable key come from .env.local in development
@@ -26,7 +27,9 @@ const publishableKey = required(
 );
 
 /** Every request to the cloud goes through this, so none of them can hang for ever. */
-export const networkFetch = fetchWithTimeout((input, init) => fetch(input, init), NETWORK_TIMEOUT_MS);
+export const networkFetch = watchingServerClock(
+  fetchWithTimeout((input, init) => fetch(input, init), NETWORK_TIMEOUT_MS),
+);
 
 export const supabase = createClient(url, publishableKey, {
   global: { fetch: networkFetch },

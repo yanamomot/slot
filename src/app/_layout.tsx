@@ -13,6 +13,7 @@ import { UNDO_TOAST_SEC } from '@/config';
 import { useLocalDatabase } from '@/data/db/useLocalDatabase';
 import { ClockProvider } from '@/data/clock';
 import { CallsProvider } from '@/features/calls/CallsProvider';
+import { reportError } from '@/features/crashes/reportProblem';
 import { startCrashReporting } from '@/features/crashes/crashReporting';
 import { DataProvider, useData } from '@/data/store';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
@@ -251,9 +252,8 @@ const CrashScreen = ({ retry }: Pick<ErrorBoundaryProps, 'retry'>) => {
  */
 export const ErrorBoundary = ({ error, retry }: ErrorBoundaryProps) => {
   useEffect(() => {
-    console.error('A screen failed to draw', error);
     // The boundary has caught it, so Sentry would not see it by itself.
-    Sentry.captureException(error);
+    reportError('A screen failed to draw', error);
     // The database may fail before the first screen, while the splash still covers everything.
     hideSplash();
   }, [error]);

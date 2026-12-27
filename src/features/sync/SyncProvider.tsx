@@ -11,6 +11,7 @@ import { FULL_RELOAD_SCREEN_AFTER_MS, SYNC_AFTER_CHANGE_MS, SYNC_RETRY_DELAYS_MS
 import type { RestoreProgress } from '@/data/cloud/restore';
 import { useData, type QueuedCount } from '@/data/store';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { readErrorLog } from '@/features/crashes/errorLog';
 import { reportError } from '@/features/crashes/reportProblem';
 import { BottomSheet } from '@/ui/BottomSheet';
 import { Button } from '@/ui/Button';
@@ -249,14 +250,15 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
       const address = REPORT_EMAIL;
       refusedChanges()
         .then(async (refused) => {
-          const report = buildReport(status, queued, refused, {
+          const source = {
             appVersion: Application.nativeApplicationVersion,
             build: Application.nativeBuildVersion,
             updateId: Updates.isEmbeddedLaunch ? null : Updates.updateId,
             channel: Updates.channel,
             androidVersion: Device.osVersion,
             at: Date.now(),
-          });
+          };
+          const report = buildReport(status, queued, refused, source, readErrorLog());
           // Closing the sheet without picking an app is no failure.
           await Share.open({ message: report, subject: REPORT_SUBJECT, email: address, failOnCancel: false });
         })
