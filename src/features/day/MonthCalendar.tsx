@@ -52,41 +52,46 @@ export const MonthCalendar = ({ selected, today, isClosed, pastDisabled, onPick 
         />
       </View>
 
-      <Card style={{ padding: space.md, gap: space.sm }}>
-        <View style={{ flexDirection: 'row', gap: space.sm }}>
+      {/* Days sit 8 apart, but each half of the gap belongs to its day's touch area: the columns are
+          narrower than 52 on a phone, and seven of 52 do not fit 360. The card's padding gives up the same. */}
+      <Card style={{ paddingTop: space.md, paddingBottom: space.sm, paddingHorizontal: space.sm, gap: space.xs }}>
+        <View style={{ flexDirection: 'row' }}>
           {weekOf(today).map((day) => (
             <Text
               key={day}
               variant="caption"
               weight="semibold"
               color="textMuted"
-              style={{ flex: 1, textAlign: 'center' }}
+              style={{ flex: 1, textAlign: 'center', paddingHorizontal: space.xs }}
             >
               {formatWeekdayShort(day)}
             </Text>
           ))}
         </View>
-        {monthGrid(month).map((week) => (
-          <View key={week.find((day) => day !== null) ?? month} style={{ flexDirection: 'row', gap: space.sm }}>
-            {week.map((day, index) =>
-              day === null ? (
-                <View key={`empty-${index}`} style={{ flex: 1 }} />
-              ) : (
-                <DayCell
-                  key={day}
-                  day={day}
-                  showWeekday={false}
-                  selected={day === selected}
-                  today={day === today}
-                  closed={isClosed(day)}
-                  past={day < today}
-                  disabled={pastDisabled && day < today}
-                  onPress={onPick}
-                />
-              ),
-            )}
-          </View>
-        ))}
+        <View>
+          {monthGrid(month).map((week) => (
+            <View key={week.find((day) => day !== null) ?? month} style={{ flexDirection: 'row' }}>
+              {week.map((day, index) =>
+                day === null ? (
+                  <View key={`empty-${index}`} style={{ flex: 1, paddingHorizontal: space.xs }} />
+                ) : (
+                  <DayCell
+                    key={day}
+                    day={day}
+                    showWeekday={false}
+                    inset={space.xs}
+                    selected={day === selected}
+                    today={day === today}
+                    closed={isClosed(day)}
+                    past={day < today}
+                    disabled={pastDisabled && day < today}
+                    onPress={onPick}
+                  />
+                ),
+              )}
+            </View>
+          ))}
+        </View>
       </Card>
     </View>
   );

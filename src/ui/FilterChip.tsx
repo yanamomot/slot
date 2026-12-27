@@ -20,7 +20,7 @@ export const FilterChip = ({ label, selected, onPress, checkWhenSelected = false
   return (
     <Tappable
       accessibilityRole="radio"
-      accessibilityState={{ selected }}
+      accessibilityState={{ checked: selected }}
       onPress={onPress}
       style={{
         minHeight: size.control,

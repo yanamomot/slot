@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react';
-import { View, type TextLayoutEvent } from 'react-native';
+import { AccessibilityInfo, View, type TextLayoutEvent } from 'react-native';
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { MS_PER_SECOND } from '@/format/date';
@@ -7,6 +7,7 @@ import { useTheme } from '@/theme/theme';
 
 import { Button } from './Button';
 import { Text } from './Text';
+import { toastDurationMs } from './toastTiming';
 
 export type UndoToastProps = {
   /** "Бондар перенесено на", "Запис Бондар скасовано". */
@@ -31,22 +32,30 @@ export const UndoToast = ({ text, detail, seconds, onUndo, onEnd }: UndoToastPro
     if (event.nativeEvent.lines.length > 1) setStacked(true);
   };
 
+  // Said aloud as it appears: a live region that mounts with its text is often not announced by TalkBack.
   useEffect(() => {
-    // The bar tells how long "Відмінити" stays, so it runs even with animations turned off.
-    left.value = withTiming(0, {
-      duration: seconds * MS_PER_SECOND,
-      easing: Easing.linear,
-      reduceMotion: ReduceMotion.Never,
+    AccessibilityInfo.announceForAccessibility(detail === null ? text : `${text} ${detail}`);
+  }, [text, detail]);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let gone = false;
+    void toastDurationMs(seconds * MS_PER_SECOND).then((duration) => {
+      if (gone) return;
+      // The bar tells how long "Відмінити" stays, so it runs even with animations turned off.
+      left.value = withTiming(0, { duration, easing: Easing.linear, reduceMotion: ReduceMotion.Never });
+      timer = setTimeout(() => end(), duration);
     });
-    const timer = setTimeout(() => end(), seconds * MS_PER_SECOND);
-    return () => clearTimeout(timer);
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+    };
   }, [left, seconds]);
 
   const bar = useAnimatedStyle(() => ({ transform: [{ scaleX: left.value }] }));
 
   return (
     <View
-      accessibilityLiveRegion="polite"
       style={{
         backgroundColor: colors.inverseSurface,
         borderRadius: radius.lg,
