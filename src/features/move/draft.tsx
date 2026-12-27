@@ -19,10 +19,13 @@ export type MoveDraft = {
   addons: readonly AddonPick[];
 };
 
+/** Where the card was opened from, when a move or a cancel goes back there and not to the visit's day:
+ * the reminder calls, or step 1 of a booking. */
+export type CardOrigin = 'reminders' | 'booking';
+
 type MoveDraftValue = {
   draft: MoveDraft;
-  /** The card was opened from the reminder calls: a move or a cancel goes back to that list. */
-  fromReminders: boolean;
+  from: CardOrigin | undefined;
   /** Another procedure: a time picked for the old one no longer fits, and its add-ons were the old one's. */
   chooseService: (serviceId: string) => void;
   /** Other add-ons: the length changes, so a time already picked goes. */
@@ -40,19 +43,19 @@ export const MoveDraftProvider = ({
   serviceId,
   addons,
   day,
-  fromReminders,
+  from,
   children,
 }: {
   serviceId: string;
   addons: readonly AddonPick[];
   day: DayKey;
-  fromReminders: boolean;
+  from: CardOrigin | undefined;
   children: ReactNode;
 }) => {
   const [draft, setDraft] = useState<MoveDraft>({ serviceId, browseDay: day, slot: null, addons });
   const value: MoveDraftValue = {
     draft,
-    fromReminders,
+    from,
     chooseService: (next) =>
       setDraft((current) =>
         current.serviceId === next

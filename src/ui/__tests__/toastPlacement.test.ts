@@ -19,6 +19,12 @@ describe('toastBottom', () => {
       expect(toastBottom(segments, size, space, INSET, LABEL)).toBe(INSET + space.sm);
     }
   });
+
+  it('sits above the main button of a booking step', () => {
+    expect(toastBottom(['book', '[day]', 'patient'], size, space, INSET, LABEL)).toBe(
+      space.md + size.controlLarge + space.xl + INSET + space.sm,
+    );
+  });
 });
 
 describe('tabItemHeight', () => {

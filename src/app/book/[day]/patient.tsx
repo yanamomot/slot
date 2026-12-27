@@ -60,7 +60,7 @@ const PatientStep = () => {
 
   // Over the flow, past visits too: "Назад" returns to this step with what was entered.
   const openRecord = (record: PersonRecord) => {
-    router.push({ pathname: '/visit/[id]', params: { id: record.appointment.id } });
+    router.push({ pathname: '/visit/[id]', params: { id: record.appointment.id, from: 'booking' } });
   };
 
   return (
