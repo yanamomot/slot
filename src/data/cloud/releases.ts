@@ -1,7 +1,8 @@
 import { RELEASE_LINK_SECONDS, RELEASE_MANIFEST, RELEASES_BUCKET } from '@/config';
+import { reportError } from '@/features/crashes/reportProblem';
 import { parseRelease, type Release } from '@/features/updates/release';
 
-import { supabase } from './supabase';
+import { networkFetch, supabase } from './supabase';
 
 // The releases bucket (specification: updates). Only a user listed in app_users may read it, so every
 // file is fetched through a short signed link made with her session.
@@ -29,9 +30,16 @@ const linkTo = async (path: string): Promise<string | null> => {
 export const latestRelease = async (): Promise<Release | null> => {
   const link = await linkTo(RELEASE_MANIFEST);
   if (link === null) return null;
-  const response = await fetch(link);
+  const response = await networkFetch(link);
   if (!response.ok) throw new Error(`version.json answered ${response.status}`);
-  return parseRelease(await response.json());
+  const manifest = await response.text();
+  try {
+    return parseRelease(JSON.parse(manifest));
+  } catch (error: unknown) {
+    // A release uploaded wrong, unlike no internet: only the developer can put it right.
+    reportError('version.json is broken', error);
+    throw error;
+  }
 };
 
 /** A link to download the release's APK. */

@@ -1,12 +1,14 @@
 import { z } from 'zod';
 
 import { SYNC_BATCH_ROWS, SYNC_PULL_OVERLAP } from '@/config';
+import { reportProblem } from '@/features/crashes/reportProblem';
 import { clinicIso } from '@/format/date';
 
 import { ADDON_PICKS } from '../addons';
 import type { LocalDb } from '../db/local';
 import { COLUMNS, queueWrite, TABLES, type Table } from '../db/repository';
 import { isRoomColor } from '../db/rows';
+import { codeOf } from './failure';
 import type { CloudFailure } from './push';
 
 /** The tables the phone reads from the cloud: the records, and the settings shared with the server. */
@@ -29,15 +31,21 @@ export type CloudCounter = (
   table: PullTable,
 ) => Promise<{ ok: true; count: number } | { ok: false; failure: CloudFailure }>;
 
-/** How a pull ended. `invalid`: the cloud sent a row the phone cannot take, so nothing was applied. */
+/** How a pull ended. `invalid`: the cloud refused a read or sent a row the phone cannot take, so nothing
+ * was applied; `message` says where, with no value of any record. */
 export type PullResult =
   | { kind: 'done'; changed: number }
   | { kind: Exclude<CloudFailure['kind'], 'rejected'> }
   | { kind: 'invalid'; message: string };
 
+const invalid = (message: string): Extract<PullResult, { kind: 'invalid' }> => {
+  reportProblem('The pull cannot go on', message);
+  return { kind: 'invalid', message };
+};
+
 /** A read the cloud refuses is not about one row the phone can set apart: the pull cannot go on. */
-export const pullFailure = (failure: CloudFailure): Exclude<PullResult, { kind: 'done' }> =>
-  failure.kind === 'rejected' ? { kind: 'invalid', message: failure.message } : { kind: failure.kind };
+export const pullFailure = (table: PullTable, failure: CloudFailure): Exclude<PullResult, { kind: 'done' }> =>
+  failure.kind === 'rejected' ? invalid(`${table} read refused, ${codeOf(failure.message)}`) : { kind: failure.kind };
 
 const SYNC_COLUMNS = ['created_at', 'updated_at', 'version', 'deleted'] as const;
 const keyOf = (table: PullTable) => (table === 'settings' ? 'key' : 'id');
@@ -150,13 +158,12 @@ const readNewer = async (
     let after = fromVersion;
     for (;;) {
       const answer = await read(table, columnsOf(table), after, SYNC_BATCH_ROWS);
-      if (!answer.ok) return { ok: false, result: pullFailure(answer.failure) };
+      if (!answer.ok) return { ok: false, result: pullFailure(table, answer.failure) };
       for (const raw of answer.rows) {
         const parsed = SCHEMAS[table].safeParse(raw);
         if (!parsed.success) {
-          const message = `${table}: ${z.prettifyError(parsed.error)}`;
-          console.error('The cloud sent a row the phone cannot take; nothing was applied', message);
-          return { ok: false, result: { kind: 'invalid', message } };
+          const fields = parsed.error.issues.map(({ path, code }) => `${path.join('.')} ${code}`);
+          return { ok: false, result: invalid(`${table} row not understood, ${fields.join(', ')}`) };
         }
         rows.push(parsed.data);
       }

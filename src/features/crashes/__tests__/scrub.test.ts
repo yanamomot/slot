@@ -1,19 +1,25 @@
 import { describe, expect, it } from '@jest/globals';
 import type { ErrorEvent } from '@sentry/react-native';
 
-import { hidePhones, keepBreadcrumb, scrubEvent } from '../scrub';
+import { hidePrivate, keepBreadcrumb, scrubEvent } from '../scrub';
 
-describe('hidePhones', () => {
+describe('hidePrivate', () => {
   it.each([['+380671234567'], ['380671234567'], ['0671234567'], ['067 123 45 67'], ['067-123-45-67']])(
     'hides %s',
     (phone) => {
-      expect(hidePhones(`Key (phone)=(${phone}) already exists`)).toBe('Key (phone)=(***) already exists');
+      expect(hidePrivate(`Key (phone)=(${phone}) already exists`)).toBe('Key (phone)=(***) already exists');
     },
   );
 
+  it('hides the pass of a signed link', () => {
+    expect(hidePrivate('Failed: https://cloud.test/object/sign/releases/a.apk?token=eyJh.b-c_d and more')).toBe(
+      'Failed: https://cloud.test/object/sign/releases/a.apk?token=*** and more',
+    );
+  });
+
   it('keeps ids, dates and short numbers', () => {
     const text = 'No visit 8f14e45f-ceea-4672-9a7b-1f2c3d4e5f60 on 2026-12-25 at 10:00, 3 rows';
-    expect(hidePhones(text)).toBe(text);
+    expect(hidePrivate(text)).toBe(text);
   });
 });
 

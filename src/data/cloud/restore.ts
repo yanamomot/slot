@@ -17,7 +17,7 @@ export const restoreFromCloud = async (
   let total = 0;
   for (const table of PULL_TABLES) {
     const answer = await cloud.count(table);
-    if (!answer.ok) return pullFailure(answer.failure);
+    if (!answer.ok) return pullFailure(table, answer.failure);
     total += answer.count;
   }
   let loaded = 0;
