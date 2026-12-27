@@ -9,8 +9,14 @@ appId: com.yanamomot.slot
 - launchApp
 # The tab bar shows whatever day the real clock is on; on a fresh install the day's one-time hint covers it.
 - extendedWaitUntil:
-    visible: 'Налаштування|Зрозуміло'
+    visible: 'Налаштування|Зрозуміло|Попередьте пацієнтів'
     timeout: 300000
+# A flow that stopped on the list of whom to call leaves it kept, and the app opens it again.
+- runFlow:
+    when:
+      visible: 'Попередьте пацієнтів'
+    commands:
+      - tapOn: 'Готово'
 # The one-time hints (row 14) would cover the screens the flows tap.
 - openLink: slot://dev/hints?seen=1
 - extendedWaitUntil:
