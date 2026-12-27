@@ -7,7 +7,7 @@ import type { DayKey } from '@/format/date';
 import { checkPhone, formatPhone, typePhone } from '@/format/phone';
 
 import { againTicks } from './again';
-import { patientsOnPhone } from './person';
+import { nameAfterTyping, patientsOnPhone, type TypedName } from './person';
 import type { Slot } from './slots';
 
 // The booking being filled in across its steps, like the state of a multi-page form held above its
@@ -32,10 +32,9 @@ export type BookingStart =
   | { kind: 'new'; name: string; phoneText: string }
   | { kind: 'again'; appointmentId: string };
 
-export type BookingDraft = {
+export type BookingDraft = TypedName & {
   /** The day picked in the calendar: the booking opens on it. */
   day: DayKey;
-  name: string;
   /** The number as shown in its field ("099 911 00 06"), checked with checkPhone. */
   phoneText: string;
   source: NumberSource;
@@ -131,19 +130,27 @@ export const BookingDraftProvider = ({ day, start, children }: BookingDraftProvi
     browseDay: day,
     booking: null,
     anotherPerson: false,
+    nameFromNumber: false,
     ...person(),
   });
   const [draft, setDraft] = useState<BookingDraft>(fresh);
 
   const value: BookingDraftValue = {
     draft,
-    setName: (name) => setDraft((current) => ({ ...current, name })),
-    typePhone: (phoneText) => setDraft((current) => ({ ...current, phoneText, source: { kind: 'typed' } })),
+    setName: (name) => setDraft((current) => ({ ...current, name, nameFromNumber: false })),
+    typePhone: (phoneText) =>
+      setDraft((current) => ({
+        ...current,
+        ...nameAfterTyping(patients, current, phoneText),
+        phoneText,
+        source: { kind: 'typed' },
+      })),
     takeNumber: (phoneE164, source, contactName) =>
       setDraft((current) => ({
         ...current,
         phoneText: formatPhone(phoneE164),
         name: nameForNumber(patients, phoneE164, contactName),
+        nameFromNumber: false,
         source,
       })),
     toggleService: (serviceId) =>
