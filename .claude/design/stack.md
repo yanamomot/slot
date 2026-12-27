@@ -17,8 +17,8 @@
 - `src/theme/theme.tsx` — `ThemeProvider` (in `src/app/_layout.tsx`),
   `useTheme()` returns `{ scheme, colors, roomColors, font, space, radius,
   size, minHitArea, shadow }`; `useThemePreference()` reads / sets
-  `light | dark | system` (default `light`, in memory until the Account
-  screen persists it).
+  `light | dark | system` (default `light`, kept in
+  `expo-sqlite/kv-store`).
 - The root layout sets the status bar style and the system background from
   the theme.
 - Every `Stack` (`_layout.tsx` of the root and of a flow) is `ScreenStack`
@@ -47,8 +47,9 @@
   React Native `Text`.
 - Icons: `lucide-react-native` components (`design/ui/icon.md`), drawn by
   `react-native-svg` (native: a new native package needs a rebuild).
-- Screens use the test data in `src/data/demo.ts` (shapes in
-  `src/data/types.ts`) until the local database replaces it at stage 4.
+- Screens read data through `useData()` (`src/data/store.tsx`, shapes in
+  `src/data/types.ts`). `src/data/demo.ts` is the demo day, for the dev
+  routes, demo calls and tests.
 
 ## New shared block, step by step
 

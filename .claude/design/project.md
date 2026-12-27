@@ -11,11 +11,17 @@ Android only; no web, no iOS.
 | `src/app/` | screens and layouts (Expo Router: every file is a route) |
 | `src/theme/` | tokens, theme provider, contrast helper and its tests |
 | `src/ui/` | shared UI blocks |
-| `src/data/` | data shapes, the data provider, the demo day; `db/` the local database |
+| `src/data/` | data shapes, the data provider, the demo day; `db/` the local database, `cloud/` Supabase |
+| `src/features/` | screen logic and blocks by feature (booking, day, sync, settings and others) |
+| `src/format/` | dates, money, phones and texts for the screen |
+| `src/hooks/` | shared hooks |
+| `src/config.ts` | business rules and technical numbers |
+| `modules/` | local native (Kotlin) modules |
+| `scripts/` | release check |
 | `supabase/migrations/` | the cloud schema, append-only; the same tables and columns as `src/data/db/schema.ts` (a test checks it) |
 | `.maestro/` | Maestro flows of business logic on the emulator |
 | `assets/` | icons and splash images (clinic branding is not in git) |
-| `docs/` | specification and prototype, local only (git-ignored) |
+| `docs/` | setup, testing, release, operations; `tz/` (specification) and `prototype/` are local only (git-ignored) |
 
 ## Commands
 

@@ -16,18 +16,17 @@
 - UI kit: `src/app/dev/ui-kit.tsx`, route `/dev/ui-kit`, opened from the
   Settings tab in a dev build (a release build redirects to `/`). It has the
   theme switch, every shared block in all variants and the tokens.
-- The control page is postponed until a check can compare it with screens.
+- There is no control page: screens are compared by eye.
 
 ## Rule
 
 There is no browser: fidelity is checked by emulator screenshots against
-`docs/prototype/png/` in both themes. How to automate it is decided with the
-first components.
+`docs/prototype/png/` in both themes. The comparison is not automated.
 
 ## Keep current
 
-The colour-literal ESLint rule is in `eslint.config.js`. The profile hook is
-set up when the first shared block exists.
+The colour-literal ESLint rule is in `eslint.config.js`. No hook keeps the
+profile current: update it in the same change.
 
 ## Running the checks
 

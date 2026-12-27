@@ -4,9 +4,7 @@ Loaded in every session; details live in design/ — open only the files the
 task needs. Rules are for new code.
 
 Shared blocks live in `src/ui/` (and `src/features/day/` for the day picker,
-`src/features/booking/` for the service and time grids)
-and are added screen by screen at stage 3; duplicates and gaps come when
-there is something to record.
+`src/features/booking/` for the service and time grids).
 
 ## Basics
 
