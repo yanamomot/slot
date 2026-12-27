@@ -55,7 +55,12 @@ const PatientEdit = () => {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: space.lg, paddingBottom: space.lg + toastSpace, gap: space.lg }}
       >
-        <TextField label="Пацієнт" value={name} onChangeText={setName} placeholder="Введіть, як звати пацієнта" />
+        <TextField
+          label="Пацієнт"
+          value={name}
+          onChangeText={setName}
+          placeholder="Прізвище та ім’я, наприклад Коваль Ірина"
+        />
         <TextField
           label="Номер телефону"
           value={phoneText}
