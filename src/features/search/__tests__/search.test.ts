@@ -16,7 +16,7 @@ describe('parseQuery (8.1)', () => {
   });
 
   it('waits for enough digits and ignores an empty field', () => {
-    expect(parseQuery('06')).toEqual({ kind: 'none' });
+    expect(parseQuery('06')).toEqual({ kind: 'short' });
     expect(parseQuery('   ')).toEqual({ kind: 'none' });
   });
 });

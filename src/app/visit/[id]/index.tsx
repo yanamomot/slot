@@ -116,6 +116,15 @@ const VisitCard = () => {
             )}
           </ButtonRow>
         </View>
+        {!active && (
+          <Button
+            label="Записати знову"
+            size="large"
+            onPress={() =>
+              router.push({ pathname: '/book/[day]/patient', params: { day: today, again: appointment.id } })
+            }
+          />
+        )}
         {active && (hasAddons || appointment.addons.length > 0) && (
           // Not only while the visit can be moved: a biopsy is often decided during the procedure.
           <Button

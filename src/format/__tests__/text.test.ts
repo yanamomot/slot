@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { joinWithDots, lowerFirst, shortNameOf, surnameOf } from '../text';
+import { joinWithDots, lowerFirst, normalizeName, shortNameOf, surnameOf } from '../text';
 
 describe('joinWithDots', () => {
   it('keeps the dot on the line of the part before it', () => {
@@ -24,5 +24,11 @@ describe('surnameOf and shortNameOf', () => {
     expect(surnameOf('Коваль')).toBe('Коваль');
     expect(shortNameOf('Бондар Оксана Іванівна')).toBe('Бондар Оксана');
     expect(shortNameOf('Коваль Ірина')).toBe('Коваль Ірина');
+  });
+});
+
+describe('normalizeName', () => {
+  it('reads one name whatever its case, apostrophe or spaces', () => {
+    expect(normalizeName(" Мар'яненко  ОЛЕНА ")).toBe(normalizeName('Мар’яненко Олена'));
   });
 });
