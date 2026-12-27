@@ -23,7 +23,8 @@ import { Text } from '@/ui/Text';
 import { CLOCK_HOURS, CLOCK_MINUTES, ClockWheels } from '@/ui/ClockWheels';
 
 // "Інший час вручну" (4.2): any future time, for when the doctor agreed to take the patient outside
-// the free windows; a time over another visit is shown with whose it is.
+// the free windows; a time over another visit is shown with whose it is, and one outside the room's
+// working time says why.
 const ManualTime = () => {
   const router = useGuardedRouter();
   const data = useData();
@@ -73,6 +74,8 @@ const ManualTime = () => {
   // "У цей час у Коваль гастроскопія (11:00–11:30)": the case-free form, as the surname is not declined.
   const own = clashes.patient.map((item) => `${nameOf(item.serviceId)} (${item.start}–${item.end})`);
   const ownSentence = own.length > 0 ? `У цей час у ${surnameOf(draft.name)} ${own.join(' і ')}.` : null;
+  // The sentences after the overlaps with the room's visits; without those, the first one is the bold lead.
+  const sentences = [...(ownSentence ? [ownSentence] : []), ...clashes.schedule];
 
   return (
     <View style={{ flex: 1 }}>
@@ -96,7 +99,7 @@ const ManualTime = () => {
             </Text>
           </Banner>
         )}
-        {future && (others.length > 0 || ownSentence) && (
+        {future && (others.length > 0 || sentences.length > 0) && (
           <Banner tone="warning">
             <Text variant="caption" color="warningText">
               {others.length > 0 && (
@@ -107,11 +110,16 @@ const ManualTime = () => {
                   {others.length === 1 ? 'на запис' : 'на записи'} {others.join(', ')}.{' '}
                 </>
               )}
-              {ownSentence && (
-                <Text variant="caption" weight={others.length > 0 ? 'regular' : 'bold'} color="warningText">
-                  {ownSentence}
+              {sentences.map((sentence, position) => (
+                <Text
+                  key={sentence}
+                  variant="caption"
+                  weight={others.length === 0 && position === 0 ? 'bold' : 'regular'}
+                  color="warningText"
+                >
+                  {sentence}{' '}
                 </Text>
-              )}{' '}
+              ))}
               Записати все одно?
             </Text>
           </Banner>

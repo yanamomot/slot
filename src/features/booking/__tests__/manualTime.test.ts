@@ -44,3 +44,44 @@ describe('a time set by hand and the patient', () => {
     ]);
   });
 });
+
+describe('a time set by hand and the schedule of the room', () => {
+  const scheduleOf = (start: string, end: string, rest: Partial<ManualTime> = {}) =>
+    manualClashes(data, at(start, end, { patientId: null, ...rest })).schedule;
+  const endo = demoId('room-endo');
+
+  it('says nothing inside the working time', () => {
+    expect(scheduleOf('10:00', '10:20')).toEqual([]);
+  });
+
+  it('says the time is before the opening or past the closing', () => {
+    expect(scheduleOf('03:00', '03:30', { roomId: endo })).toEqual([
+      '03:00–03:30 виходить за робочий час кабінету (08:00–14:00).',
+    ]);
+    expect(scheduleOf('13:45', '14:15', { roomId: endo })).toEqual([
+      '13:45–14:15 виходить за робочий час кабінету (08:00–14:00).',
+    ]);
+  });
+
+  it('names a break', () => {
+    expect(scheduleOf('12:20', '12:40')).toEqual(['12:20–12:40 накладається на перерву (12:30–13:30).']);
+  });
+
+  it('names closed time', () => {
+    const closed = [
+      { id: 'c', roomId: null, kind: 'time' as const, day: TODAY, start: '10:00', end: '11:00', reason: null },
+    ];
+    expect(manualClashes({ ...data, closures: closed }, at('10:30', '10:50')).schedule).toEqual([
+      '10:30–10:50 накладається на закритий час (10:00–11:00).',
+    ]);
+  });
+
+  it('says the room is closed that day, or does not work', () => {
+    const closed = [{ id: 'c', roomId: null, kind: 'days' as const, from: TODAY, to: TODAY, reason: null }];
+    expect(manualClashes({ ...data, closures: closed }, at('10:00', '10:20')).schedule).toEqual([
+      'Цього дня кабінет закритий.',
+    ]);
+    // Sunday.
+    expect(scheduleOf('10:00', '10:20', { day: '2026-12-20' })).toEqual(['Цього дня кабінет не працює.']);
+  });
+});
