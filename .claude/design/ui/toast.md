@@ -19,7 +19,7 @@ router.dismissTo({ pathname: '/', params: { date: oldDay } });
 
 | Block | Path | API that matters | Role |
 | ----- | ---- | ---------------- | ---- |
-| UndoToast | `src/ui/UndoToast.tsx` | `text`, `detail` (bold line or `null`), `seconds`, `onUndo`, `onEnd` | the dark "Відмінити" toast after a move or a cancel (5.5, 6.2) |
+| UndoToast | `src/ui/UndoToast.tsx` | `text`, `detail` (bold line or `null`), `seconds`, `onUndo`, `onEnd` | the dark "Відмінити" toast after a change that can be taken back: a move, a cancel (5.5, 6.2), a settings change, a reminder mark |
 
 ## Usage rules
 
