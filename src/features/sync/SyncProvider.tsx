@@ -19,7 +19,7 @@ import { Button } from '@/ui/Button';
 import { delayedProgress } from './delayedProgress';
 import { buildReport, REPORT_SUBJECT } from './report';
 import { createSyncRunner, needsFullReload, type SyncStatus } from './runner';
-import { syncStateOf, type SyncState } from './syncView';
+import { reportLongOutage, syncStateOf, type SyncState } from './syncView';
 
 /** Why a restore broke off: what the screen can tell her to do. */
 export type RestoreFailure = 'offline' | 'cloudDown' | 'other';
@@ -170,6 +170,7 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
   }, [on]);
 
   useEffect(() => refreshQueued(), []);
+  useEffect(() => reportLongOutage({ status, queued, now: checkedAt }), [status, queued, checkedAt]);
 
   // The sync is off while a new sign-in is needed, so the wait for it is noted here: after a restart a day
   // later the banner offers the report (K2).

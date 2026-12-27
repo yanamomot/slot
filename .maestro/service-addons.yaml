@@ -1,6 +1,7 @@
-appId: com.yanamomot.slot
----
 # A procedure's add-ons are saved with it and counted on its row (9.1–9.3).
+appId: com.yanamomot.slot
+tags: [settings]
+---
 - runFlow: common/launch.yaml
 - tapOn: 'Налаштування'
 - tapOn: 'Послуги й кабінети.*'

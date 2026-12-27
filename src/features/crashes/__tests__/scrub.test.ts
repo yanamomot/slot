@@ -4,12 +4,18 @@ import type { ErrorEvent } from '@sentry/react-native';
 import { hidePrivate, keepBreadcrumb, scrubEvent } from '../scrub';
 
 describe('hidePrivate', () => {
-  it.each([['+380671234567'], ['380671234567'], ['0671234567'], ['067 123 45 67'], ['067-123-45-67']])(
-    'hides %s',
-    (phone) => {
-      expect(hidePrivate(`Key (phone)=(${phone}) already exists`)).toBe('Key (phone)=(***) already exists');
-    },
-  );
+  it.each([
+    ['+380671234567'],
+    ['380671234567'],
+    ['0671234567'],
+    ['067 123 45 67'],
+    ['067-123-45-67'],
+    ['+48512345678'],
+    ['+48 512 345 678'],
+    ['+1-202-555-0143'],
+  ])('hides %s', (phone) => {
+    expect(hidePrivate(`Key (phone)=(${phone}) already exists`)).toBe('Key (phone)=(***) already exists');
+  });
 
   it('hides the pass of a signed link', () => {
     expect(hidePrivate('Failed: https://cloud.test/object/sign/releases/a.apk?token=eyJh.b-c_d and more')).toBe(

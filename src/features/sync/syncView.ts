@@ -1,5 +1,6 @@
 import { SYNC_STUCK_REPORT_MS } from '@/config';
 import type { QueuedCount } from '@/data/store';
+import { reportProblem } from '@/features/crashes/reportProblem';
 import { addDaysToKey, dayKeyOf, formatAt, formatShortDate, formatTime, MS_PER_MINUTE } from '@/format/date';
 import { countChanges } from '@/format/plural';
 import { joinWithDots } from '@/format/text';
@@ -28,6 +29,16 @@ export const syncStateOf = ({ status, queued, relogin, now }: Input): SyncState 
   if (queued.pending === 0 || status.problem === null) return { kind: 'saved' };
   if (status.problem === 'cloudDown') return { kind: 'cloudDown', stuck };
   return { kind: 'offline', pending: queued.pending, stuck };
+};
+
+/** The messages of a cloud out of reach promise that Yana is told, and the app sends her nothing else:
+ * after a day with changes waiting, Sentry hears of it. Counted from the last sync, which the phone
+ * remembers over restarts. */
+export const reportLongOutage = ({ status, queued, now }: Omit<Input, 'relogin'>) => {
+  if (status.problem !== 'cloudDown' || queued.pending === 0 || status.lastSyncedAt === null) return;
+  if (now - status.lastSyncedAt >= SYNC_STUCK_REPORT_MS) {
+    reportProblem('The cloud has been down for a day', 'changes wait on the phone');
+  }
 };
 
 /** The line under the day's title (2.1, 13.5–13.8). */

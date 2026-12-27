@@ -1,8 +1,8 @@
 import { isWeekend } from 'date-fns';
 import { Redirect } from 'expo-router';
 import { Calendar, Clock, Cloud, Lock, Phone, Search, Settings, User } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useRef, useState, type ReactNode } from 'react';
+import { ScrollView, View, type ViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { UNDO_TOAST_SEC } from '@/config';
@@ -28,6 +28,7 @@ import { ButtonRow } from '@/ui/ButtonRow';
 import { Card } from '@/ui/Card';
 import { ClockWheels } from '@/ui/ClockWheels';
 import { FilterChip } from '@/ui/FilterChip';
+import { Hint } from '@/ui/Hint';
 import { IconButton } from '@/ui/IconButton';
 import { IconCircle } from '@/ui/IconCircle';
 import { NameRow } from '@/ui/NameRow';
@@ -179,6 +180,8 @@ const UiKitScreen = () => {
   const [kitDay, setKitDay] = useState<DayKey>(today);
   const closedOnWeekend = (day: DayKey) => isWeekend(new Date(`${day}T12:00:00`));
   const noop = () => undefined;
+  const hintTarget = useRef<ViewInstance>(null);
+  const [hintOpen, setHintOpen] = useState(false);
 
   return (
     <ScrollView
@@ -636,6 +639,19 @@ const UiKitScreen = () => {
       <Section title="NoFreeTimeCard">
         <NoFreeTimeCard day={today} roomName="Ендоскопія" closed={false} />
         <NoFreeTimeCard day={today} roomName="Ендоскопія" closed />
+      </Section>
+
+      <Section title="Hint">
+        <View ref={hintTarget} collapsable={false}>
+          <Button label="Показати підказку" variant="outline" onPress={() => setHintOpen(true)} />
+        </View>
+        <Hint
+          visible={hintOpen}
+          target={hintTarget}
+          title="Новий запис"
+          body="Натисніть, щоб записати пацієнта."
+          onDismiss={() => setHintOpen(false)}
+        />
       </Section>
 
       <Section title="UndoToast">

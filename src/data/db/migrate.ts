@@ -6,7 +6,9 @@ export const migrate = async (db: LocalDb) => {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version', []);
   const current = row?.user_version ?? 0;
   if (current > MIGRATIONS.length) {
-    throw new Error(`The database is version ${current}, newer than this app (${MIGRATIONS.length})`);
+    throw new Error(
+      `The database is version ${current}, newer than this app (${MIGRATIONS.length}): publish a newer update, do not roll back`,
+    );
   }
   for (const [index, sql] of MIGRATIONS.entries()) {
     if (index < current) continue;

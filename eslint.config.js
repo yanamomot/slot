@@ -12,6 +12,16 @@ module.exports = defineConfig([
     ignores: ['dist/*', 'android/*', 'ios/*', '.expo/*', '.runs/*'],
   },
   {
+    // A save or a sync nobody waits for loses its failure. An async `onPress` is fine: the handlers
+    // themselves never reject (`checksVoidReturn`).
+    files: ['**/*.{ts,tsx}'],
+    languageOptions: { parserOptions: { projectService: true } },
+    rules: {
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': ['error', { checksVoidReturn: false }],
+    },
+  },
+  {
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/theme/**'],
     rules: {

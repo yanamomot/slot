@@ -98,10 +98,11 @@ export const busyOf = (
     .map((appointment) => ({ ...spanOfVisit(appointment), appointment })),
 ];
 
-/** Whether two spans of one day share any time; by minutes or by zero-padded wall-clock times, which
- * compare as text. */
-export const overlaps = <T extends number | string>(a: { start: T; end: T }, b: { start: T; end: T }): boolean =>
-  a.start < b.end && b.start < a.end;
+/** Whether two spans share any time, in minutes or by clock; touching ends do not count. */
+export const overlaps = <Time extends number | ClockTime>(
+  a: { start: Time; end: Time },
+  b: { start: Time; end: Time },
+): boolean => a.start < b.end && b.start < a.end;
 
 /** A wall-clock span in minutes. */
 export const toSpan = ({ start, end }: ClockSpan): Span => ({ start: minutesOf(start), end: minutesOf(end) });

@@ -18,7 +18,7 @@ import { ProgressBar } from '@/ui/ProgressBar';
 import { SheetBox } from '@/ui/SheetBox';
 import { Text } from '@/ui/Text';
 
-import { downloadApk, openInstaller, type DownloadProgress } from './installApk';
+import { deleteDownloadedApks, downloadApk, openInstaller, type DownloadProgress } from './installApk';
 import { isCheckDue, isNewer } from './release';
 
 // "Є нова версія застосунку" (13.9) at the top of the day. A new APK waits until no change is waiting
@@ -62,6 +62,12 @@ export const UpdateNotice = () => {
   // The app can stay in memory for days, so a return to it asks again, though not every time. The day
   // screen stays mounted under the other tabs.
   useEffect(() => {
+    // Only at the start: a later return must not delete a download under way.
+    try {
+      deleteDownloadedApks();
+    } catch (error: unknown) {
+      reportError('Could not delete the downloaded updates', error);
+    }
     let checkedAt: number | null = null;
     const check = () => {
       if (!isCheckDue(checkedAt, Date.now())) return;

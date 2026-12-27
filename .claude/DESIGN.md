@@ -19,29 +19,30 @@ Shared blocks live in `src/ui/` (and `src/features/day/` for the day picker,
 
 ## Elements
 
-| Element | Default block | File |
-| ------- | ------------- | ---- |
-| text | `Text` (`src/ui/Text.tsx`) | [design/ui/text.md](design/ui/text.md) |
-| icon | Lucide components | [design/ui/icon.md](design/ui/icon.md) |
-| button | `Button`, `IconButton`, `ButtonRow` | [design/ui/button.md](design/ui/button.md) |
-| card | `Card` | [design/ui/card.md](design/ui/card.md) |
-| chip | `RoomChip`, `FilterChip` | [design/ui/chip.md](design/ui/chip.md) |
-| name with an action | `NameRow` | [design/ui/name-row.md](design/ui/name-row.md) |
-| sheet, header, progress | `BottomSheet`, `SheetBox`, `ScreenHeader`, `ProgressBar`, `StepProgress` | [design/ui/sheet.md](design/ui/sheet.md) |
-| row with an icon | `NavRow`, `IconCircle` | [design/ui/row.md](design/ui/row.md) |
-| field, choice, wheel | `TextField`, `RadioOption`, `CheckOption`, `Wheel`, `WheelCard`, `ClockWheels`, `TimeBox` | [design/ui/field.md](design/ui/field.md) |
-| notice at the top of a step | `Banner` | [design/ui/banner.md](design/ui/banner.md) |
-| day picker | `WeekStrip`, `MonthCalendar`, `DayPickerScreen` | [design/ui/day-picker.md](design/ui/day-picker.md) |
-| grid of choices | `Grid`, `ServicePicker`, `FreeTimes` | [design/ui/grid.md](design/ui/grid.md) |
-| toast with "Відмінити" | `UndoToast` | [design/ui/toast.md](design/ui/toast.md) |
+| Element                     | Default block                                                                             | File                                               |
+| --------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| text                        | `Text` (`src/ui/Text.tsx`)                                                                | [design/ui/text.md](design/ui/text.md)             |
+| icon                        | Lucide components                                                                         | [design/ui/icon.md](design/ui/icon.md)             |
+| button                      | `Button`, `IconButton`, `ButtonRow`                                                       | [design/ui/button.md](design/ui/button.md)         |
+| card                        | `Card`                                                                                    | [design/ui/card.md](design/ui/card.md)             |
+| chip                        | `RoomChip`, `FilterChip`                                                                  | [design/ui/chip.md](design/ui/chip.md)             |
+| name with an action         | `NameRow`                                                                                 | [design/ui/name-row.md](design/ui/name-row.md)     |
+| sheet, header, progress     | `BottomSheet`, `SheetBox`, `ScreenHeader`, `ProgressBar`, `StepProgress`                  | [design/ui/sheet.md](design/ui/sheet.md)           |
+| row with an icon            | `NavRow`, `IconCircle`                                                                    | [design/ui/row.md](design/ui/row.md)               |
+| field, choice, wheel        | `TextField`, `RadioOption`, `CheckOption`, `Wheel`, `WheelCard`, `ClockWheels`, `TimeBox` | [design/ui/field.md](design/ui/field.md)           |
+| notice at the top of a step | `Banner`                                                                                  | [design/ui/banner.md](design/ui/banner.md)         |
+| day picker                  | `WeekStrip`, `MonthCalendar`, `DayPickerScreen`                                           | [design/ui/day-picker.md](design/ui/day-picker.md) |
+| grid of choices             | `Grid`, `ServicePicker`, `FreeTimes`                                                      | [design/ui/grid.md](design/ui/grid.md)             |
+| one-time hint               | `Hint`                                                                                    | [design/ui/hint.md](design/ui/hint.md)             |
+| toast with "Відмінити"      | `UndoToast`                                                                               | [design/ui/toast.md](design/ui/toast.md)           |
 
 ## Patterns
 
-| Pattern | File |
-| ------- | ---- |
-| a booking step | [design/patterns/booking-step.md](design/patterns/booking-step.md) |
-| the visit card and a move | [design/patterns/visit.md](design/patterns/visit.md) |
-| search | [design/patterns/search.md](design/patterns/search.md) |
+| Pattern                                       | File                                                                     |
+| --------------------------------------------- | ------------------------------------------------------------------------ |
+| a booking step                                | [design/patterns/booking-step.md](design/patterns/booking-step.md)       |
+| the visit card and a move                     | [design/patterns/visit.md](design/patterns/visit.md)                     |
+| search                                        | [design/patterns/search.md](design/patterns/search.md)                   |
 | settings, sign-in, a change that moves visits | [design/patterns/settings-change.md](design/patterns/settings-change.md) |
 
 ## Always

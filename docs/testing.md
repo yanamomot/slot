@@ -14,7 +14,7 @@ CI (`.github/workflows/ci.yml`) runs the three on every push and pull request.
 
 `npm run e2e` runs the Maestro flows in `.maestro/`. Before it:
 
-- [Maestro](https://docs.maestro.dev/getting-started/installing-maestro) is installed (tested with 2.14.0);
+- [Maestro](https://docs.maestro.dev/getting-started/installing-maestro) is installed (tested with 2.14.0; 2.7.0 is the oldest that types Cyrillic);
 - an emulator is running with the dev build installed (`npm run android`);
 - Metro is running (`npm start`), and the dev build has opened it once;
 - the app is signed in, has restored its records and is past the welcome screen. Otherwise a flow waits five minutes and fails on «Налаштування».
@@ -22,6 +22,20 @@ CI (`.github/workflows/ci.yml`) runs the three on every push and pull request.
 Each flow resets the demo day, pins the clock and switches the automatic sync off through the dev-only routes `slot://dev/...` (`.maestro/common/launch.yaml`). Do not edit `src/` during a run: a reload breaks it. Debug output is in `~/.maestro/tests/`.
 
 The reset replaces the records on that emulator. Use a test account and project only.
+
+## Dev routes
+
+A dev build only; a release build redirects to the day. Open one with `adb shell am start -a android.intent.action.VIEW -d "slot://dev/<route>"`.
+
+| Route                                     | What it does                                       |
+| ----------------------------------------- | -------------------------------------------------- |
+| `reset` (`?empty=1`)                      | puts the demo day back, or empties the clinic      |
+| `clock?at=demo` · `next-morning` · `real` | pins the clock, or lets it run                     |
+| `auto-sync?on=1` · `0`                    | switches the automatic sync                        |
+| `sync`                                    | runs one sync                                      |
+| `restore` (`?state=failed`)               | shows the restore screens                          |
+| `hints?seen=1` · `0`                      | marks the one-time hints seen, or brings them back |
+| `ui-kit`                                  | every shared block                                 |
 
 ## Database tests
 

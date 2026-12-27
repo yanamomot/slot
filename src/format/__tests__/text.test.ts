@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { joinWithDots, lowerFirst, normalizeName, shortNameOf, spokenText, surnameOf } from '../text';
+import { capitalize, joinWithDots, lowerFirst, normalizeName, shortNameOf, spokenText, surnameOf } from '../text';
 
 describe('spokenText', () => {
   it('drops the marks drawn only for the eye and keeps the words', () => {
@@ -34,6 +34,13 @@ describe('surnameOf and shortNameOf', () => {
     expect(surnameOf('Коваль')).toBe('Коваль');
     expect(shortNameOf('Бондар Оксана Іванівна')).toBe('Бондар Оксана');
     expect(shortNameOf('Коваль Ірина')).toBe('Коваль Ірина');
+  });
+});
+
+describe('capitalize', () => {
+  it('raises the first letter only', () => {
+    expect(capitalize('узд і гастро')).toBe('Узд і гастро');
+    expect(capitalize('')).toBe('');
   });
 });
 

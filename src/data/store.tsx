@@ -26,6 +26,7 @@ import { applyRetention, cleanupDue, lastCleanup, newestStamp } from './db/reten
 import { useClock } from './clock';
 import { demoDataOn } from './demo';
 import { totalsOf } from './addons';
+import { createSerial } from './serial';
 import type { QueuedCount } from './queue';
 import type {
   AddonPick,
@@ -43,6 +44,10 @@ import type {
 import { canChange, movedVisit, withAddonPicks, withReplaced } from './visit';
 
 const CLOUD = { send: sendToCloud, read: readFromCloud, count: countInCloud };
+
+// One sync at a time, also when a stopped runner's sync is still on its way; a wipe waits for it, so
+// nothing the cloud sends lands on the phone after the records left it.
+const afterSyncs = createSerial();
 
 // The data the screens read and change. It is loaded from the local database once and kept in memory;
 // every change goes to the database first and reaches memory only once it is saved (docs: stack).
@@ -406,13 +411,14 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
       setJustAdded(new Set());
       return true;
     },
-    syncWithCloud: async (options) => {
-      const outcome = await syncOnce(db, CLOUD, options);
-      if (outcome.kind === 'done' && outcome.pulled > 0) await reload();
-      // Rows queued again are a change to send: the sync that follows every change takes them.
-      if (outcome.kind === 'done' && outcome.requeued > 0) setSavedCount((count) => count + 1);
-      return outcome;
-    },
+    syncWithCloud: (options) =>
+      afterSyncs(async () => {
+        const outcome = await syncOnce(db, CLOUD, options);
+        if (outcome.kind === 'done' && outcome.pulled > 0) await reload();
+        // Rows queued again are a change to send: the sync that follows every change takes them.
+        if (outcome.kind === 'done' && outcome.requeued > 0) setSavedCount((count) => count + 1);
+        return outcome;
+      }),
     restored,
     restoreFromCloud: async (onProgress) => {
       const result = await restoreFromCloud(db, CLOUD, onProgress);
@@ -438,13 +444,15 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
         }));
       }),
     wipeLocal: () =>
-      queueWrite(async () => {
-        await wipeAll(db);
-        current.current = EMPTY_DATA;
-        setData(EMPTY_DATA);
-        setRestored(false);
-        setJustAdded(new Set());
-      }),
+      afterSyncs(() =>
+        queueWrite(async () => {
+          await wipeAll(db);
+          current.current = EMPTY_DATA;
+          setData(EMPTY_DATA);
+          setRestored(false);
+          setJustAdded(new Set());
+        }),
+      ),
   };
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

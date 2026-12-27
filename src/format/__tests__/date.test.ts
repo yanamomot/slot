@@ -18,7 +18,6 @@ import {
   formatWeekRange,
   formatWeekdayShort,
   isoWeekdayOf,
-  minutesBetween,
   monthGrid,
   weekOf,
 } from '../date';
@@ -82,7 +81,6 @@ describe('clinic dates', () => {
   });
 
   it('writes durations', () => {
-    expect(minutesBetween('2026-12-15T10:15:00+02:00', '2026-12-15T11:30:00+02:00')).toBe(75);
     expect(formatDuration(75)).toBe('1\u00A0год 15\u00A0хв');
     expect(formatDuration(45)).toBe('45\u00A0хв');
     expect(formatDuration(120)).toBe('2\u00A0год');

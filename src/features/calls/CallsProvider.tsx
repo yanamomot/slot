@@ -16,8 +16,8 @@ import type { ActiveCall, CallLogEntry } from '@/data/types';
 import { MS_PER_MINUTE, MINUTES_PER_HOUR, HOURS_PER_DAY, clinicIso, dayKeyOf } from '@/format/date';
 import { checkPhone } from '@/format/phone';
 
-import PhoneCalls from '@/modules/phone-calls/src/PhoneCallsModule';
-import type { NativeCurrentCall, NativePickedPhone } from '@/modules/phone-calls/src/PhoneCalls.types';
+import PhoneCalls from '@modules/phone-calls/src/PhoneCallsModule';
+import type { NativeCurrentCall, NativePickedPhone } from '@modules/phone-calls/src/PhoneCalls.types';
 
 import { askForCallerId } from './callerId';
 import { callLogEntries } from './callLog';

@@ -6,8 +6,8 @@ import { Wheel } from './Wheel';
 import { WheelCard } from './WheelCard';
 
 const twoDigits = (value: number): string => String(value).padStart(2, '0');
-export const CLOCK_HOURS = Array.from({ length: HOURS_PER_DAY }, (_, hour) => twoDigits(hour));
-export const CLOCK_MINUTES = Array.from({ length: MINUTES_PER_HOUR / WHEEL_STEP_MIN }, (_, step) =>
+const CLOCK_HOURS = Array.from({ length: HOURS_PER_DAY }, (_, hour) => twoDigits(hour));
+const CLOCK_MINUTES = Array.from({ length: MINUTES_PER_HOUR / WHEEL_STEP_MIN }, (_, step) =>
   twoDigits(step * WHEEL_STEP_MIN),
 );
 

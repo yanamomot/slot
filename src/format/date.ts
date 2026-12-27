@@ -162,10 +162,6 @@ export const monthGrid = (month: MonthKey): (DayKey | null)[][] => {
   return weeks;
 };
 
-/** Whole minutes between two moments. */
-export const minutesBetween = (from: Date | string, to: Date | string): number =>
-  Math.round((new Date(to).getTime() - new Date(from).getTime()) / MS_PER_MINUTE);
-
 // "об" before the hours read with a vowel (одній, одинадцятій), "о" before the rest.
 const HOURS_WITH_OB = new Set(['01', '11']);
 

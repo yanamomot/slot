@@ -78,7 +78,7 @@ type BookingDraftValue = {
 const BookingDraftContext = createContext<BookingDraftValue | null>(null);
 
 /** The name step 1 starts with for a number: the patient on it, or the first of several, or the contact. */
-export const nameForNumber = (patients: readonly Patient[], phoneE164: string, contactName: string | null): string =>
+const nameForNumber = (patients: readonly Patient[], phoneE164: string, contactName: string | null): string =>
   patientsOnPhone(patients, phoneE164)[0]?.name ?? contactName ?? '';
 
 /** The patient already in the records that the draft is for: the person on its number with its name. */

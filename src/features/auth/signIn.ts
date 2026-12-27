@@ -13,6 +13,9 @@ import { isListed, unreachable } from './access';
 import { dropSession } from './leave';
 import { accessOf, answer, type AuthState, type SignInProblem } from './open';
 
+// Google's status code for a client that is set up wrong (CommonStatusCodes.DEVELOPER_ERROR).
+const GOOGLE_DEVELOPER_ERROR = '10';
+
 /** What a tap on "Увійти через Google" leads to, applied to the state of the moment. */
 export type AuthUpdate = (current: AuthState) => AuthState;
 
@@ -34,7 +37,7 @@ export const signInWithGoogle = async (renewal: boolean, claim: () => () => bool
     const response = await GoogleSignin.signIn();
     if (isCancelledResponse(response)) return null;
     const { idToken } = response.data;
-    if (!idToken) throw new Error('Google gave no ID token: check the web client ID');
+    if (!idToken) throw new Error('Google gave no ID token: check the web client ID and the SHA-1 of the signing key');
     const isCurrent = claim();
     const { data, error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: idToken });
     // New accounts cannot sign up (Supabase Auth settings), so an account the cloud has never seen is
@@ -59,7 +62,13 @@ export const signInWithGoogle = async (renewal: boolean, claim: () => () => bool
     if (isErrorWithCode(error) && error.code === statusCodes.IN_PROGRESS) return null;
     const problem = unreachable(error);
     if (problem) return notSignedIn(problem);
-    reportError('Could not sign in', error);
+    const misconfigured = isErrorWithCode(error) && error.code === GOOGLE_DEVELOPER_ERROR;
+    reportError(
+      misconfigured
+        ? 'Google sign-in is misconfigured: check the SHA-1 of the signing key and the web client ID'
+        : 'Could not sign in',
+      error,
+    );
     return notSignedIn('failed');
   }
 };

@@ -1,9 +1,12 @@
-import { describe, expect, it } from '@jest/globals';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import { SYNC_STUCK_REPORT_MS } from '@/config';
+import { reportProblem } from '@/features/crashes/reportProblem';
 
 import type { SyncStatus } from '../runner';
-import { formatLastSynced, headerLineOf, syncStateOf } from '../syncView';
+import { formatLastSynced, headerLineOf, reportLongOutage, syncStateOf } from '../syncView';
+
+jest.mock('@/features/crashes/reportProblem', () => ({ reportProblem: jest.fn() }));
 
 const NOW = Date.parse('2026-12-15T12:00:00+02:00');
 const status = (problem: SyncStatus['problem'], problemSince: number | null = null): SyncStatus => ({
@@ -71,5 +74,24 @@ describe('formatLastSynced', () => {
     expect(formatLastSynced(Date.parse('2026-12-15T11:05:00+02:00'), NOW)).toBe('сьогодні об\u00A011:05');
     expect(formatLastSynced(Date.parse('2026-12-14T09:30:00+02:00'), NOW)).toBe('вчора о\u00A009:30');
     expect(formatLastSynced(Date.parse('2026-12-12T18:40:00+02:00'), NOW)).toBe('Сб, 12\u00A0грудня о\u00A018:40');
+  });
+});
+
+describe('reportLongOutage', () => {
+  const since = (lastSyncedAt: number | null): SyncStatus => ({ ...status('cloudDown', NOW), lastSyncedAt });
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('tells Sentry once the cloud has taken nothing for a day while changes wait', () => {
+    reportLongOutage({ status: since(NOW - SYNC_STUCK_REPORT_MS), queued: queued(1), now: NOW });
+    expect(reportProblem).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays quiet within the day, with nothing waiting, or with no internet', () => {
+    reportLongOutage({ status: since(NOW - SYNC_STUCK_REPORT_MS + 1), queued: queued(1), now: NOW });
+    reportLongOutage({ status: since(NOW - SYNC_STUCK_REPORT_MS), queued: queued(0), now: NOW });
+    reportLongOutage({ status: { ...since(0), problem: 'offline' }, queued: queued(1), now: NOW });
+    expect(reportProblem).not.toHaveBeenCalled();
   });
 });

@@ -20,7 +20,7 @@ jest.mock('@/features/crashes/reportProblem', () => ({ reportError: jest.fn() })
 jest.mock('@react-native-google-signin/google-signin', () => ({
   GoogleSignin: { hasPlayServices: jest.fn(), signIn: jest.fn(), signOut: jest.fn() },
   isCancelledResponse: () => false,
-  isErrorWithCode: () => false,
+  isErrorWithCode: (error: unknown) => typeof error === 'object' && error !== null && 'code' in error,
   statusCodes: { IN_PROGRESS: 'IN_PROGRESS' },
 }));
 jest.mock('../leave', () => ({ dropSession: jest.fn(), leave: jest.fn() }));
@@ -74,5 +74,12 @@ describe('signInWithGoogle', () => {
     expect(await run(RELOGIN)).toEqual({ ...RELOGIN, signInProblem: 'failed' });
     expect(await run(SIGNED_OUT)).toEqual({ kind: 'signedOut', problem: 'failed' });
     expect(reportError).toHaveBeenCalledWith('Could not sign in', error);
+  });
+
+  it('tells the developer what to check when Google says the client is set up wrong', async () => {
+    const error = Object.assign(new Error('DEVELOPER_ERROR'), { code: '10' });
+    jest.mocked(GoogleSignin.hasPlayServices).mockRejectedValueOnce(error);
+    expect(await run(SIGNED_OUT)).toEqual({ kind: 'signedOut', problem: 'failed' });
+    expect(reportError).toHaveBeenCalledWith(expect.stringContaining('SHA-1'), error);
   });
 });

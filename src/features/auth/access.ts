@@ -47,7 +47,7 @@ export const forgetAccess = () => deleteItemAsync(ACCESS_KEY);
 /** Why the cloud gave no usable answer: no internet on the phone, or the cloud is down, paused or overloaded. */
 export type Unreachable = 'offline' | 'cloudDown';
 
-export class CloudUnreachableError extends Error {
+class CloudUnreachableError extends Error {
   override name = 'CloudUnreachableError';
 
   constructor(

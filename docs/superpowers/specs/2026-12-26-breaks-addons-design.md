@@ -1,6 +1,6 @@
 # Design: breaks by weekday and service add-ons
 
-Date: 2026-12-26. Status: draft, waiting for Yana's approval.
+Date: 2026-12-26. Status: implemented.
 
 ## Why
 
