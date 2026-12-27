@@ -50,7 +50,8 @@ export const formatPhone = (e164: string): string => {
   }
   const parsed = parsePhoneNumberFromString(e164);
   if (!parsed) {
-    throw new Error(`Not a phone number in E.164: "${e164}"`);
+    // The number itself stays out: the message goes to Sentry.
+    throw new Error('Not a phone number in E.164');
   }
   return parsed.formatInternational().replaceAll(' ', NBSP);
 };

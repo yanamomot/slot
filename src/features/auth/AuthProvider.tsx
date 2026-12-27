@@ -28,6 +28,9 @@ type Auth = {
 // The ID token Google gives must be meant for the web client, the one Supabase checks it against.
 GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID });
 
+// Google's status code for a client that is set up wrong (CommonStatusCodes.DEVELOPER_ERROR).
+const GOOGLE_DEVELOPER_ERROR = '10';
+
 const AuthContext = createContext<Auth | null>(null);
 
 const toError = (error: unknown) => (error instanceof Error ? error : new Error(String(error)));
@@ -66,7 +69,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const response = await GoogleSignin.signIn();
       if (isCancelledResponse(response)) return;
       const { idToken } = response.data;
-      if (!idToken) throw new Error('Google gave no ID token: check the web client ID');
+      if (!idToken)
+        throw new Error('Google gave no ID token: check the web client ID and the SHA-1 of the signing key');
       const change = (changes.current += 1);
       const { data, error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: idToken });
       // New accounts cannot sign up (Supabase Auth settings), so an account the cloud has never seen is
@@ -83,6 +87,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     } catch (error) {
       // A second tap while the picker is open.
       if (isErrorWithCode(error) && error.code === statusCodes.IN_PROGRESS) return;
+      if (isErrorWithCode(error) && error.code === GOOGLE_DEVELOPER_ERROR) {
+        setFailure(
+          new Error('Google sign-in is misconfigured: check the SHA-1 of the signing key and the web client ID', {
+            cause: error,
+          }),
+        );
+        return;
+      }
       const problem = unreachable(error);
       // A renewal (13.6) keeps the records on screen with its banner; only a first sign-in shows a banner here.
       if (problem) setState((current) => (current?.kind === 'signedIn' ? current : { kind: 'signedOut', problem }));

@@ -1,8 +1,9 @@
 import type { Breadcrumb, ErrorEvent } from '@sentry/react-native';
 
 // A Ukrainian number as it can show up in an error: +380671234567, 380671234567, 0671234567,
-// "067 123 45 67" or "067-123-45-67". A patient's phone never leaves the phone in a crash report.
-const PHONE = /(?:\+?38)?0\d{2}[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}/g;
+// "067 123 45 67" or "067-123-45-67"; or any other number written with its "+" and country code. A
+// patient's phone never leaves the phone in a crash report.
+const PHONE = /(?:\+?38)?0\d{2}[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}|\+[1-9](?:[\s-]?\d){6,14}/g;
 const HIDDEN_PHONE = '***';
 
 // Breadcrumbs kept in a report: where the app was and when it went to the background. Taps carry the
