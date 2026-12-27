@@ -6,7 +6,7 @@ import { SYNC_FULL_RELOAD_AFTER_MS } from '@/config';
 
 import { createSyncRunner, needsFullReload, type SyncStatus } from '../runner';
 
-const DONE: SyncOutcome = { kind: 'done', sent: 1, rejected: 0, pulled: 0 };
+const DONE: SyncOutcome = { kind: 'done', sent: 1, rejected: 0, pulled: 0, requeued: 0 };
 const AFTER_CHANGE = 1000;
 const DELAYS = [5000, 30000];
 
@@ -114,7 +114,7 @@ describe('createSyncRunner', () => {
     await script.answer({ kind: 'signedOut' });
     expect(last()?.problem).toBe('signedOut');
     runner.syncNow();
-    await script.answer({ kind: 'done', sent: 3, rejected: 1, pulled: 0 });
+    await script.answer({ kind: 'done', sent: 3, rejected: 1, pulled: 0, requeued: 0 });
     expect(last()?.problem).toBe('failed');
     await jest.advanceTimersByTimeAsync(10 * (DELAYS[1] ?? 0));
     expect(script.sync).toHaveBeenCalledTimes(2);

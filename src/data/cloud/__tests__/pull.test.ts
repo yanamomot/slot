@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import { SYNC_BATCH_ROWS, SYNC_PULL_OVERLAP } from '@/config';
 import { demoId } from '@/data/demoIds';
@@ -119,7 +119,7 @@ describe('pullChanges', () => {
     cloud.put('appointments', visit(4));
     cloud.put('settings', { key: 'retention_months', value: '6', ...STAMPS, version: 5 });
 
-    expect(await pullChanges(db, cloud.read)).toEqual({ kind: 'done', changed: 5 });
+    expect(await pullChanges(db, cloud.read)).toEqual({ kind: 'done', changed: 5, requeued: 0 });
 
     const data = await loadAll(db);
     expect(data.rooms).toEqual([{ id: ROOM, name: 'Ендоскопія', color: 'blue', hidden: false }]);
@@ -143,7 +143,7 @@ describe('pullChanges', () => {
     await pullChanges(db, cloud.read);
     cloud.reads.length = 0;
 
-    expect(await pullChanges(db, cloud.read)).toEqual({ kind: 'done', changed: 0 });
+    expect(await pullChanges(db, cloud.read)).toEqual({ kind: 'done', changed: 0, requeued: 0 });
     expect(cloud.reads[0]).toEqual({ table: 'rooms', afterVersion: 10 });
   });
 
@@ -166,7 +166,7 @@ describe('pullChanges', () => {
     await db.runAsync('INSERT INTO outbox (table_name, row_id) VALUES (?, ?)', ['rooms', ROOM]);
 
     cloud.put('rooms', room(2, { name: 'УЗІ' }));
-    expect(await pullChanges(db, cloud.read)).toEqual({ kind: 'done', changed: 0 });
+    expect(await pullChanges(db, cloud.read)).toEqual({ kind: 'done', changed: 0, requeued: 0 });
     expect((await loadAll(db)).rooms[0]?.name).toBe('Нова назва');
   });
 
@@ -177,7 +177,7 @@ describe('pullChanges', () => {
     );
     cloud.put('patients', ...ids.map((id, index) => patient(id, index + 1)));
 
-    expect(await pullChanges(db, cloud.read)).toEqual({ kind: 'done', changed: SYNC_BATCH_ROWS + 1 });
+    expect(await pullChanges(db, cloud.read)).toEqual({ kind: 'done', changed: SYNC_BATCH_ROWS + 1, requeued: 0 });
     expect(cloud.reads.filter(({ table }) => table === 'patients')).toEqual([
       { table: 'patients', afterVersion: 0 },
       { table: 'patients', afterVersion: SYNC_BATCH_ROWS },
@@ -212,10 +212,11 @@ describe('pullChanges', () => {
     expect((await loadAll(db)).rooms).toEqual([]);
   });
 
-  it('reads everything again from scratch: what the cloud no longer holds goes, queued rows stay', async () => {
+  it('reads everything again from scratch: what the window took goes, queued rows stay', async () => {
     const queued = demoId('pt-shevchuk');
     cloud.put('rooms', room(1));
-    cloud.put('patients', patient(PATIENT, 2));
+    cloud.put('patients', { ...patient(PATIENT, 2), updated_at: '2025-01-01T08:00:00+00:00' });
+    cloud.put('settings', { key: 'retention_months', value: '6', ...STAMPS, version: 3 });
     await pullChanges(db, cloud.read);
     await db.runAsync("INSERT INTO patients (id, name, phone_e164) VALUES (?, 'Нова Пацієнтка', '+380501112233')", [
       queued,
@@ -231,13 +232,136 @@ describe('pullChanges', () => {
 
     expect(result.kind).toBe('done');
     expect(applied).toEqual([
-      [0, 1],
-      [1, 1],
+      [0, 2],
+      [2, 2],
     ]);
     expect(cloud.reads.at(-1)?.afterVersion).toBe(0);
     const data = await loadAll(db);
     expect(data.patients.map(({ id }) => id)).toEqual([queued]);
     expect(data.rooms.map(({ id }) => id)).toEqual([ROOM]);
+  });
+});
+
+describe('a full reload of a cloud that lacks rows of the phone', () => {
+  const NEWER_PATIENT = demoId('pt-shevchuk');
+  const NEWER_VISIT = demoId('apt-dec1-2');
+  let db: ReturnType<typeof nodeDb>;
+  let cloud: ReturnType<typeof fakeCloud>;
+
+  const outbox = () => db.getAllAsync('SELECT table_name, row_id FROM outbox ORDER BY table_name, row_id', []);
+  const future = (version: number, extra: Partial<CloudRecord> = {}): CloudRecord => ({
+    ...visit(version),
+    starts_at: '2027-06-15T07:00:00+00:00',
+    ...extra,
+  });
+  const hours = (id: string, version: number): CloudRecord => ({
+    id,
+    room_id: ROOM,
+    weekday: 1,
+    start: '09:00:00',
+    end: '15:00:00',
+    ...STAMPS,
+    version,
+  });
+  /** The phone has read all of it, and afterwards the cloud is put back to a copy without the newer rows. */
+  const restoreCloudWithout = async (...gone: [PullTable, string][]) => {
+    await pullChanges(db, cloud.read);
+    for (const [table, id] of gone) cloud.purge(table, id);
+  };
+
+  beforeEach(async () => {
+    jest.useFakeTimers({ now: new Date('2026-12-15T08:00:00Z') });
+    db = nodeDb();
+    await migrate(db);
+    cloud = fakeCloud();
+    cloud.put('settings', { key: 'retention_months', value: '6', ...STAMPS, version: 1 });
+    cloud.put('rooms', room(2));
+    cloud.put('patients', patient(PATIENT, 3));
+    cloud.put('appointments', future(4));
+  });
+  afterEach(() => {
+    db.close();
+    jest.useRealTimers();
+  });
+
+  it('keeps a row newer than the cloud and queues it', async () => {
+    cloud.put('patients', patient(NEWER_PATIENT, 100));
+    cloud.put('appointments', future(101, { id: NEWER_VISIT, patient_id: NEWER_PATIENT }));
+    await restoreCloudWithout(['patients', NEWER_PATIENT], ['appointments', NEWER_VISIT]);
+
+    const result = await pullChanges(db, cloud.read, { fromScratch: true });
+
+    expect(result).toMatchObject({ kind: 'done', requeued: 2 });
+    expect((await loadAll(db)).appointments.map(({ id }) => id).sort()).toEqual([VISIT, NEWER_VISIT].sort());
+    expect((await loadAll(db)).patients).toHaveLength(2);
+    expect(await outbox()).toEqual([
+      { table_name: 'appointments', row_id: NEWER_VISIT },
+      { table_name: 'patients', row_id: NEWER_PATIENT },
+    ]);
+  });
+
+  it('keeps the newer values of a row the cloud holds older, a removal included', async () => {
+    cloud.put('rooms', room(100, { name: 'УЗІ' }));
+    cloud.put('appointments', future(101, { deleted: true }));
+    await pullChanges(db, cloud.read);
+    cloud.put('rooms', room(2));
+    cloud.put('appointments', future(4));
+
+    expect(await pullChanges(db, cloud.read, { fromScratch: true })).toMatchObject({ requeued: 2 });
+
+    const data = await loadAll(db);
+    expect(data.rooms[0]?.name).toBe('УЗІ');
+    expect(data.appointments).toEqual([]);
+    expect(await outbox()).toEqual([
+      { table_name: 'appointments', row_id: VISIT },
+      { table_name: 'rooms', row_id: ROOM },
+    ]);
+  });
+
+  it('notices by itself that the cloud fell behind, on an ordinary pull', async () => {
+    cloud.put('patients', patient(NEWER_PATIENT, SYNC_PULL_OVERLAP + 100));
+    await restoreCloudWithout(['patients', NEWER_PATIENT]);
+
+    expect(await pullChanges(db, cloud.read)).toMatchObject({ kind: 'done', requeued: 1 });
+    expect(await outbox()).toEqual([{ table_name: 'patients', row_id: NEWER_PATIENT }]);
+    // The last version read is the cloud's again, so the next pull is an ordinary one.
+    cloud.reads.length = 0;
+    expect(await pullChanges(db, cloud.read)).toMatchObject({ requeued: 0 });
+    expect(cloud.reads.filter(({ table }) => table === 'rooms')).toHaveLength(1);
+  });
+
+  it('does not send back a visit older than the window', async () => {
+    cloud.put('appointments', future(100, { id: NEWER_VISIT, starts_at: '2025-01-15T07:00:00+00:00' }));
+    await restoreCloudWithout(['appointments', NEWER_VISIT]);
+
+    expect(await pullChanges(db, cloud.read, { fromScratch: true })).toMatchObject({ requeued: 0 });
+    expect((await loadAll(db)).appointments.map(({ id }) => id)).toEqual([VISIT]);
+  });
+
+  it('does not send back what the server purged while the phone was away, nor delete it on the clock alone', async () => {
+    const old = { ...patient(NEWER_PATIENT, 100), updated_at: '2025-12-01T08:00:00+00:00' };
+    cloud.put('patients', old);
+    cloud.put(
+      'appointments',
+      future(101, { id: NEWER_VISIT, patient_id: NEWER_PATIENT, starts_at: '2026-07-01T07:00:00+00:00' }),
+    );
+    await restoreCloudWithout(['patients', NEWER_PATIENT], ['appointments', NEWER_VISIT]);
+    jest.setSystemTime(new Date('2027-02-01T08:00:00Z'));
+
+    expect(await pullChanges(db, cloud.read, { fromScratch: true })).toMatchObject({ requeued: 0 });
+    // The newest stamp (1 December) does not yet prove the visit old: it stays on the phone.
+    expect((await loadAll(db)).appointments).toHaveLength(2);
+  });
+
+  it('lets the cloud hours take the slot of hours only the phone has', async () => {
+    const mine = demoId('wh-endo-2');
+    const theirs = demoId('wh-endo-1');
+    cloud.put('working_hours', hours(mine, 100));
+    await restoreCloudWithout(['working_hours', mine]);
+    cloud.put('working_hours', hours(theirs, 5));
+
+    expect(await pullChanges(db, cloud.read, { fromScratch: true })).toMatchObject({ requeued: 0 });
+    expect((await loadAll(db)).workingHours.map(({ id }) => id)).toEqual([theirs]);
   });
 });
 

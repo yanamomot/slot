@@ -406,6 +406,8 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     syncWithCloud: async (options) => {
       const outcome = await syncOnce(db, CLOUD, options);
       if (outcome.kind === 'done' && outcome.pulled > 0) await reload();
+      // Rows queued again are a change to send: the sync that follows every change takes them.
+      if (outcome.kind === 'done' && outcome.requeued > 0) setSavedCount((count) => count + 1);
       return outcome;
     },
     restored,
