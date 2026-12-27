@@ -25,7 +25,8 @@ router.dismissTo({ pathname: '/', params: { date: oldDay } });
 
 | Case | Rule |
 | ---- | ---- |
-| showing it | `offerUndo` in the store; `(tabs)/_layout.tsx` draws it above the tab bar, `key` per offer |
+| showing it | `offerUndo` in the store; `app/_layout.tsx` draws it over every screen, `key` per offer |
+| where | above the tab bar on the tabs, above the system inset elsewhere (`src/ui/toastPlacement.ts`) |
 | how long | `UNDO_TOAST_SEC` (10, specification minimum); the bar runs even with animations off |
 | the next change | any `book`, `update` or `updatePatient` clears the offer |
 | text | the surname only (`surnameOf`); words as in the prototype |

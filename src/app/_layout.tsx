@@ -1,11 +1,14 @@
 import * as Sentry from '@sentry/react-native';
-import { Stack, type ErrorBoundaryProps } from 'expo-router';
+import { Stack, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { TriangleAlert } from 'lucide-react-native';
 import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { UNDO_TOAST_SEC } from '@/config';
 
 import { useLocalDatabase } from '@/data/db/useLocalDatabase';
 import { ClockProvider } from '@/data/clock';
@@ -22,6 +25,8 @@ import { Button } from '@/ui/Button';
 import { IconCircle } from '@/ui/IconCircle';
 import { ScreenStack } from '@/ui/ScreenStack';
 import { Text } from '@/ui/Text';
+import { toastBottom } from '@/ui/toastPlacement';
+import { UndoToast } from '@/ui/UndoToast';
 
 startCrashReporting();
 
@@ -69,6 +74,15 @@ const SaveFailedSheet = () => {
   );
 };
 
+/** Signed in and past the permissions (`inApp`), and with the records on the phone too (`app`). */
+const useAppOpen = (): { inApp: boolean; app: boolean } => {
+  const { state } = useAuth();
+  const { restored } = useData();
+  const inApp = state.kind === 'signedIn' && !state.welcome;
+  // An empty phone shows only the restore until the cloud's records are in (13.4, 13.11).
+  return { inApp, app: inApp && restored };
+};
+
 /**
  * Which screens exist for who is signed in: the sign-in screen (1.1, with 13.2 and 13.3) for no one, the
  * permissions (1.2) right after a sign-in, the restore on an empty phone, then the app. A screen whose guard turns false while it shows
@@ -78,9 +92,7 @@ const SaveFailedSheet = () => {
 const GuardedStack = () => {
   const { state } = useAuth();
   const { restored } = useData();
-  const inApp = state.kind === 'signedIn' && !state.welcome;
-  // An empty phone shows only the restore until the cloud's records are in (13.4, 13.11).
-  const app = inApp && restored;
+  const { inApp, app } = useAppOpen();
   return (
     <ScreenStack>
       <Stack.Protected guard={state.kind === 'signedOut'}>
@@ -112,6 +124,36 @@ const GuardedStack = () => {
   );
 };
 
+/** The "Відмінити" toast (5.5) over whatever screen is open, so a change made anywhere can be taken back. */
+const UndoToastHost = () => {
+  const { undoOffer, dismissUndo } = useData();
+  const { app } = useAppOpen();
+  const { size, space } = useTheme();
+  const insets = useSafeAreaInsets();
+  const segments = useSegments();
+  if (!app || !undoOffer) return null;
+  return (
+    <View
+      style={{
+        position: 'absolute',
+        left: space.lg,
+        right: space.lg,
+        bottom: toastBottom(segments, size, space, insets.bottom),
+      }}
+    >
+      {/* A new offer restarts its time. */}
+      <UndoToast
+        key={undoOffer.key}
+        text={undoOffer.text}
+        detail={undoOffer.detail}
+        seconds={UNDO_TOAST_SEC}
+        onUndo={undoOffer.undo}
+        onEnd={dismissUndo}
+      />
+    </View>
+  );
+};
+
 /** A full reload that holds the phone for long: 13.4 over whatever screen is open, which stays under it. */
 const ReloadCover = () => {
   const { reload } = useSync();
@@ -137,6 +179,7 @@ const ThemedStack = () => {
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <GuardedStack />
+      <UndoToastHost />
       <ReloadCover />
       <SaveFailedSheet />
     </>
