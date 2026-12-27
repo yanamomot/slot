@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -32,7 +32,8 @@ export const BottomSheet = ({ visible, onClose, title, subtitle, children }: Bot
       animationType={reducedMotion ? 'none' : 'fade'}
       onRequestClose={onClose}
     >
-      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+      {/* The top padding keeps a tall sheet under the status bar; the sheet shrinks and its body scrolls. */}
+      <View style={{ flex: 1, justifyContent: 'flex-end', paddingTop: insets.top }}>
         <Pressable
           accessible={false}
           onPress={onClose}
@@ -41,6 +42,7 @@ export const BottomSheet = ({ visible, onClose, title, subtitle, children }: Bot
         <View
           accessibilityViewIsModal
           style={{
+            flexShrink: 1,
             backgroundColor: colors.surface,
             borderTopLeftRadius: radius.xl,
             borderTopRightRadius: radius.xl,
@@ -53,8 +55,10 @@ export const BottomSheet = ({ visible, onClose, title, subtitle, children }: Bot
           <Text variant="title" accessibilityRole="header">
             {title}
           </Text>
-          {subtitle !== undefined && <Text color="textMuted">{subtitle}</Text>}
-          {children}
+          <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: space.md }}>
+            {subtitle !== undefined && <Text color="textMuted">{subtitle}</Text>}
+            {children}
+          </ScrollView>
         </View>
       </View>
     </Modal>

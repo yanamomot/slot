@@ -12,7 +12,7 @@ export type FirstRunProps = { onOpenSettings: () => void };
 export const FirstRun = ({ onOpenSettings }: FirstRunProps) => {
   const { space } = useTheme();
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg, padding: space.xl }}>
+    <View style={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg, padding: space.xl }}>
       <IconCircle icon={Calendar} size="large" />
       <Text variant="emphasis" weight="bold" style={{ textAlign: 'center' }}>
         Спершу додайте кабінет і послуги

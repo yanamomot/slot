@@ -1,5 +1,6 @@
+import { FlashList } from '@shopify/flash-list';
 import { Phone } from 'lucide-react-native';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useData } from '@/data/store';
@@ -15,6 +16,7 @@ import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
 import { IconCircle } from '@/ui/IconCircle';
+import { SmallListGap } from '@/ui/ListGap';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
 
@@ -59,8 +61,11 @@ const RecentCallsScreen = () => {
   return (
     <>
       <ScreenHeader title="Останні дзвінки" subtitle="Натисніть — номер підставиться" onBack={() => router.back()} />
-      <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: insets.bottom + space.xl, gap: space.sm }}>
-        {recentCalls.map((entry) => {
+      {/* A week of a clinic's phone is hundreds of calls, so only the rows on screen are drawn. */}
+      <FlashList
+        data={recentCalls}
+        keyExtractor={(entry) => entry.id}
+        renderItem={({ item: entry }) => {
           const number = formatPhone(entry.phoneE164);
           const people = patientsOnPhone(patients, entry.phoneE164).length;
           const name =
@@ -73,7 +78,6 @@ const RecentCallsScreen = () => {
             activeCall !== null && activeCall.phoneE164 === entry.phoneE164 && activeCall.startedAt === entry.at;
           return (
             <CallRow
-              key={entry.id}
               kind={entry.kind}
               title={name ?? number}
               subtitle={name === null ? 'Не в контактах' : number}
@@ -89,8 +93,10 @@ const RecentCallsScreen = () => {
               }}
             />
           );
-        })}
-      </ScrollView>
+        }}
+        ItemSeparatorComponent={SmallListGap}
+        contentContainerStyle={{ padding: space.lg, paddingBottom: insets.bottom + space.xl }}
+      />
     </>
   );
 };
