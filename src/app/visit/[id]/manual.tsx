@@ -3,6 +3,7 @@ import { ArrowLeftRight } from '@/ui/icons';
 
 import { lookup } from '@/data/lookup';
 import { useData } from '@/data/store';
+import { canChange } from '@/data/visit';
 import { withPicks } from '@/features/booking/addons';
 import { ManualTimeScreen } from '@/features/booking/ManualTimeScreen';
 import { isClockTime } from '@/features/booking/slots';
@@ -18,6 +19,8 @@ const MoveManualTime = () => {
   const { draft } = useMoveDraft();
   const { move, keeps } = useMoveVisit(id);
   const { appointment, patient } = visitRow(data, id);
+  // Left open past midnight, the visit became a day gone by: there is nothing to move any more.
+  if (!canChange(appointment, data.now)) return <Redirect href={{ pathname: '/visit/[id]', params: { id } }} />;
   const service = lookup(data.services, draft.serviceId, 'service');
   const day = draft.browseDay;
   // A link with a time that is not one (a stale or mistyped one).
