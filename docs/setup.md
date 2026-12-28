@@ -3,6 +3,7 @@
 ## Tools
 
 - Node 22.13 or later in the 22 line (`.nvmrc`, which CI reads too), then `npm ci`.
+- Once per clone, `git config core.hooksPath .githooks`: every commit then runs the typecheck, ESLint on the staged files and a look for keys (`.githooks/pre-commit`).
 - A JDK, the Android SDK and an emulator with Google Play services and a Google account, as in [Expo's environment guide](https://docs.expo.dev/get-started/set-up-your-environment/).
 - A local build needs 4 GB for Gradle, or `expo-updates` fails to build:
 
@@ -12,7 +13,7 @@
 
 ## Environment variables
 
-Put them in `.env.local` for local work, and in the EAS environments `preview` and `production` for builds and updates. Do not use `.env` or `.env.production`: git does not ignore them yet.
+Put them in `.env.local` for local work, and in the EAS environments `preview` and `production` for builds and updates. Git and EAS ignore every `.env*` file.
 
 | Name                                   | Needed for                                                                                                                        |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
