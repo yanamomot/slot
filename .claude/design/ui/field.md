@@ -35,7 +35,7 @@ one answer of a short list, **CheckOption** for answers picked together, **Wheel
 | DayBreaks | `src/features/settings/DayBreaks.tsx` | `dayName`, `breaks`, `faults` (per break), `onEdit`, `onRemove` | the breaks of one day on "Години роботи"; nothing for none |
 | CopyDaySheet | `src/features/settings/CopyDaySheet.tsx` | `visible`, `draft`, `from`, `onCopy(to, what)`, `onClose` | copy one day's hours and/or breaks to other days (10.2) |
 | ServiceAddons | `src/features/settings/ServiceAddons.tsx` | `addons` (drafts), `onChange(index, draft)`, `onAdd`, `onRemove` | a procedure's add-ons on its settings screen: a card each with name, minutes, price, "Прибрати"; "+ Доповнення" |
-| TimeSheet | `src/features/settings/TimeSheet.tsx` | `visible`, `title`, `value`, `onChange`, `onClose`, `extra` | ClockWheels in a BottomSheet with "Готово" |
+| TimeSheet | `src/features/settings/TimeSheet.tsx` | `visible`, `title`, `value`, `onChange`, `onClose` | ClockWheels in a BottomSheet with "Готово" |
 
 ## Usage rules
 

@@ -15,8 +15,8 @@
   (same names), `roomPalettes`, `font`, `space`, `radius`, `size`,
   `minHitArea`, `shadow`.
 - `src/theme/theme.tsx` — `ThemeProvider` (in `src/app/_layout.tsx`),
-  `useTheme()` returns `{ scheme, colors, roomColors, font, space, radius,
-  size, minHitArea, shadow }`; `useThemePreference()` reads / sets
+  `useTheme()` returns `{ scheme, colors, roomColors, overlays, font, space,
+  radius, size, minHitArea, shadow }`; `useThemePreference()` reads / sets
   `light | dark | system` (default `light`, kept in
   `expo-sqlite/kv-store`).
 - The root layout sets the status bar style and the system background from
@@ -45,8 +45,9 @@
   export, props as a `type`. Values only from `useTheme()`.
 - Every text goes through `Text` (`design/ui/text.md`), never the bare
   React Native `Text`.
-- Icons: `lucide-react-native` components (`design/ui/icon.md`), drawn by
-  `react-native-svg` (native: a new native package needs a rebuild).
+- Icons: Lucide, imported only through `src/ui/icons.tsx`
+  (`design/ui/icon.md`), drawn by `react-native-svg` (native: a new native
+  package needs a rebuild).
 - Screens read data through `useData()` (`src/data/store.tsx`, shapes in
   `src/data/types.ts`, the changes as plain functions in `src/data/changes.ts`). `src/data/demo.ts` is the demo day, for the dev
   routes, demo calls and tests.

@@ -31,7 +31,7 @@ router.dismissTo({ pathname: '/', params: { date: oldDay } });
 | the list under it | a screen's scroll is a `ToastScrollView` (`src/features/undo/ToastScroll.tsx`) in place of a bare `ScrollView`; a FlashList takes `ToastSpacer` as its `ListFooterComponent`. Both leave room only while the toast shows. Older screens still add `useToastSpace()` to their bottom padding |
 | how long | `UNDO_TOAST_SEC` (10, specification minimum) or Android's longer "Time to take action"; the bar runs even with animations off |
 | TalkBack | the toast announces its two lines as it appears |
-| the next change | any `book`, `update` or `updatePatient` clears the offer |
+| the next change | any change of the data clears the offer (`commit` in `src/data/store.tsx`) |
 | text | the surname only (`surnameOf`); words as in the prototype |
 | a line wraps (large font) | the toast measures it and puts "Відмінити" under the text |
 

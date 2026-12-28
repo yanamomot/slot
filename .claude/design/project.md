@@ -9,16 +9,17 @@ Android only; no web, no iOS.
 | Path | What |
 | ---- | ---- |
 | `src/app/` | screens and layouts (Expo Router: every file is a route) |
-| `src/theme/` | tokens, theme provider, contrast helper and its tests |
+| `src/theme/` | tokens, pressed overlays, theme provider, contrast helper and its tests |
 | `src/ui/` | shared UI blocks |
-| `src/data/` | data shapes, the data provider, the demo day; `db/` the local database, `cloud/` Supabase |
+| `src/data/` | data shapes, the data provider, visit and free-time rules (`visit.ts`, `slots.ts`), the demo day; `db/` the local database, `cloud/` Supabase |
 | `src/features/` | screen logic and blocks by feature (booking, day, sync, settings and others) |
 | `src/format/` | dates, money, phones and texts for the screen |
 | `src/hooks/` | shared hooks |
 | `src/config.ts` | business rules and technical numbers |
 | `modules/` | local native (Kotlin) modules |
-| `scripts/` | release check |
+| `scripts/` | release check, publishing an update |
 | `supabase/migrations/` | the cloud schema, append-only; the same tables and columns as `src/data/db/schema.ts` (a test checks it) |
+| `supabase/tests/` | pgTAP tests of the cloud, run by CI on a local database (`supabase/config.jsonc`) |
 | `.maestro/` | Maestro flows of business logic on the emulator |
 | `assets/` | icons and splash images (clinic branding is not in git) |
 | `docs/` | setup, testing, release, operations; `tz/` (specification) and `prototype/` are local only (git-ignored) |
@@ -28,7 +29,7 @@ Android only; no web, no iOS.
 | Command | What |
 | ------- | ---- |
 | `npm run typecheck` | `tsc --noEmit`, strict |
-| `npm run lint` | ESLint (Expo config + colour-literal rule) |
+| `npm run lint` | ESLint (Expo config, floating promises, colour literals, layer and icon imports) |
 | `npm test` | Jest (`jest-expo`) |
 | `npm run e2e` | Maestro flows (emulator, Metro running) |
 | `npm run android` | build the dev build and open it in the emulator |

@@ -11,7 +11,8 @@ One phone width; the prototype frame is 390 × 844.
   label that would not fit with a large system font shrinks to fit
   (`adjustsFontSizeToFit`) instead of being cut. The system gesture inset
   is added under the bar.
-- Screens outside the tabs (UI kit, later the booking steps) are pushed on
+- Screens outside the tabs (booking steps, a visit, settings, the UI kit)
+  are pushed on
   the root stack in `src/app/_layout.tsx` and hide the tabs.
 
 ## Screen
