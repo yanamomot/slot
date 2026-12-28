@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
-import type { ClinicChange, ClinicRevert } from '@/data/clinicChange';
+import type { ClinicChange, ClinicRevert, GuardedClinicChange } from '@/data/clinicChange';
 import { singleFlight } from '@/hooks/useSingleFlight';
 
 import { clinicSaver } from '../clinicSave';
@@ -20,7 +20,7 @@ const change: ClinicChange = (current) => current;
 /** A save that takes a moment, as the database does, so a second tap lands while it runs. */
 const slowSave = (result: ClinicRevert | null) =>
   jest.fn(
-    (_change: ClinicChange) =>
+    (_change: GuardedClinicChange) =>
       new Promise<ClinicRevert | null>((resolve) => {
         setTimeout(() => resolve(result), 1);
       }),

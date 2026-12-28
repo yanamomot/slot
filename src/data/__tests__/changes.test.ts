@@ -16,7 +16,7 @@ import {
   type BookingItem,
   type BookingPatient,
 } from '../changes';
-import { changesFrom, revertOf } from '../clinicChange';
+import { changesFrom, revertOf, type ClinicChange } from '../clinicChange';
 import { migrate } from '../db/migrate';
 import { nodeDb } from '../db/nodeDb.testing';
 import { EMPTY_DATA, loadAll, saveChanges, type StoredData } from '../db/repository';
@@ -155,16 +155,22 @@ describe('changes of a visit', () => {
 });
 
 describe('a change of the settings and its "Відмінити"', () => {
+  const applied = (change: ClinicChange, state: StoredData): StoredData => {
+    const next = clinicChanged(change)(state);
+    if (!next) throw new Error('A plain settings change is never outdated');
+    return next;
+  };
+
   it('keeps the people, and the revert puts back only what the change wrote', () => {
-    const without = clinicChanged((state) => ({ ...state, closures: [], appointments: state.appointments }))(demoData);
+    const without = applied((state) => ({ ...state, closures: [], appointments: state.appointments }), demoData);
     expect(without.patients).toBe(demoData.patients);
 
     const closure = { id: 'closure-1', roomId: null, kind: 'days' as const, from: '2026-12-22', to: '2026-12-23' };
-    const after = clinicChanged((state) => ({ ...state, closures: [...state.closures, closure] }))(demoData);
+    const after = applied((state) => ({ ...state, closures: [...state.closures, closure] }), demoData);
     const revert = revertOf(demoData, after);
     // A visit cancelled meanwhile stays cancelled: the revert touches only the closure.
     const meanwhile = cancelled(coming.id, DEMO_NOW)(after);
-    const undone = clinicChanged(changesFrom(revert.base, revert.next))(meanwhile);
+    const undone = applied(changesFrom(revert.base, revert.next), meanwhile);
     expect(undone.closures).toEqual(demoData.closures);
     expect(visitIn(undone, coming.id).status).toBe('cancelled');
   });

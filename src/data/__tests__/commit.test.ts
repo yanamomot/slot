@@ -17,7 +17,7 @@ describe('commitChange: the database first, then memory (stage 4, decision 1)', 
   it('gives the new data once the database took it', async () => {
     const save = jest.fn(async (_before: StoredData, _after: StoredData) => {});
     const next = await commitChange(demoData, cancelFirst, save);
-    if (!next) throw new Error('Expected the change to be saved');
+    if (!next || next === 'outdated') throw new Error('Expected the change to be saved');
     expect(next.appointments[0]?.status).toBe('cancelled');
     expect(save).toHaveBeenCalledWith(demoData, next);
   });
@@ -43,6 +43,14 @@ describe('commitChange: the database first, then memory (stage 4, decision 1)', 
         save,
       ),
     ).rejects.toThrow('No appointment x');
+    expect(save).not.toHaveBeenCalled();
+  });
+});
+
+describe('commitChange of a change made on older data', () => {
+  it('saves nothing and says the change is outdated', async () => {
+    const save = jest.fn(async (_before: StoredData, _after: StoredData) => {});
+    await expect(commitChange(demoData, () => null, save)).resolves.toBe('outdated');
     expect(save).not.toHaveBeenCalled();
   });
 });
@@ -98,6 +106,12 @@ describe('saveUntilTaken: «Не вдалося зберегти на телеф
     const attempt = jest.fn(async () => null);
     await expect(saveUntilTaken(attempt, async () => false)).resolves.toBeNull();
     expect(attempt).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives null at once for an outdated change, without asking', async () => {
+    const askAgain = jest.fn(async (_refusals: number) => true);
+    await expect(saveUntilTaken(async () => 'outdated' as const, askAgain)).resolves.toBeNull();
+    expect(askAgain).not.toHaveBeenCalled();
   });
 
   it('passes a bug on', async () => {

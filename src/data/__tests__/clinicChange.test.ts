@@ -28,7 +28,7 @@ describe('changesFrom', () => {
       (state) => ({ ...change(state), patients: state.patients }),
       (from, to) => saveChanges(db, from, to),
     );
-    if (!saved) throw new Error('Not saved');
+    if (!saved || saved === 'outdated') throw new Error('Not saved');
     return { before, saved };
   };
   /** Rows the cloud brought: in the database, and nothing to send back. */

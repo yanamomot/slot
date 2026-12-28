@@ -22,8 +22,8 @@ import {
   type BookingPatient,
   type MoveTo,
 } from './changes';
-import { changesFrom, revertOf, type ClinicChange, type ClinicRevert } from './clinicChange';
-import { commitChange, saveUntilTaken, type Change, type Saved } from './commit';
+import { changesFrom, revertOf, type ClinicRevert, type GuardedClinicChange } from './clinicChange';
+import { commitChange, saveUntilTaken, type Change, type GuardedChange, type Outdated, type Saved } from './commit';
 import { countInCloud, readFromCloud, sendToCloud } from './cloud/client';
 import type { PullResult } from './cloud/pull';
 import { restoreFromCloud, type RestoreProgress } from './cloud/restore';
@@ -112,7 +112,7 @@ type DataContextValue = {
   clinic: ClinicState;
   /** Saves a change of the settings with the visits it moved or cancelled, all at once (rows 9–11).
    * Gives what `revertClinic` needs to take it back, or null when it was not saved. */
-  changeClinic: (change: ClinicChange) => Promise<ClinicRevert | null>;
+  changeClinic: (change: GuardedClinicChange) => Promise<ClinicRevert | null>;
   /** "Відмінити" of a settings change: puts back only the rows that save wrote. */
   revertClinic: (revert: ClinicRevert) => void;
   /** A new id (a UUID made on the phone) for a room, a procedure, hours or a closure. */
@@ -197,18 +197,18 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
   /** Saves one change, after the changes before it. Resolves to the data before and after it, or null
    * when it was not saved and she closed «Не вдалося зберегти на телефоні» (nothing else changes).
    * Never rejects. */
-  const commit = (change: Change): Promise<Saved | null> => {
+  const commit = (change: GuardedChange): Promise<Saved | null> => {
     dismissUndo();
-    const attempt = async (): Promise<Saved | null> => {
+    const attempt = async (): Promise<Saved | Outdated | null> => {
       const saved = await queueWrite(async () => {
         const before = current.current;
         const after = await commitChange(before, change, (from, to) => saveChanges(db, from, to));
-        if (after === null) return null;
+        if (after === null || after === 'outdated') return after;
         // Inside the queue: the next write starts from this one whatever the timing of the promises.
         current.current = after;
         return { before, after };
       });
-      if (saved !== null) {
+      if (saved !== null && saved !== 'outdated') {
         setData(saved.after);
         setSavedCount((count) => count + 1);
       }
@@ -236,7 +236,7 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     return saved && visitIn(saved.before, appointmentId);
   };
 
-  const changeClinic = async (change: ClinicChange): Promise<ClinicRevert | null> => {
+  const changeClinic = async (change: GuardedClinicChange): Promise<ClinicRevert | null> => {
     const saved = await commit(clinicChanged(change));
     return saved && revertOf(saved.before, saved.after);
   };

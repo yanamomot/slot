@@ -313,6 +313,22 @@ export const currentChoices = (
   return { after, conflicts, resolutions: recheckedResolutions(after, listed, now) };
 };
 
+/** The save of the list: the change with her choices, built on the records as they are at the moment of
+ * the save. Null when they changed since she chose (a sync while «Не вдалося зберегти на телефоні» was
+ * open brought a visit into the list, took a chosen time or took a visit off it): nothing is saved then,
+ * and the list shows what changed instead of saving choices made before it. */
+export const savedChoices = (
+  current: ClinicState,
+  apply: ClinicChange,
+  chosen: readonly Resolution[],
+  since: string,
+  now: string,
+): ClinicState | null => {
+  const fresh = currentChoices(current, apply, chosen, since, now);
+  const same = fresh.resolutions.length === chosen.length && !choicesChanged(chosen, fresh.resolutions);
+  return same ? withResolutions(fresh.after, chosen) : null;
+};
+
 /** "Не скасовувати" on a visit she chose to cancel: the time it had before, if that is still free, else no
  * time yet, so she picks one. */
 export const keptAction = (

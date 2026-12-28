@@ -1,6 +1,6 @@
 import { totalsOf } from './addons';
-import type { ClinicChange } from './clinicChange';
-import type { Change } from './commit';
+import type { GuardedClinicChange } from './clinicChange';
+import type { Change, GuardedChange } from './commit';
 import type { StoredData } from './db/repository';
 import type { AddonPick, Appointment, Patient, ReminderMark, Service } from './types';
 import { canChange, movedVisit, withAddonPicks, withReplaced } from './visit';
@@ -149,5 +149,8 @@ export const patientUpdated =
 
 /** A change of the settings and the visits it moved or cancelled; the people stay as they are. */
 export const clinicChanged =
-  (change: ClinicChange): Change =>
-  (state) => ({ ...change(state), patients: state.patients });
+  (change: GuardedClinicChange): GuardedChange =>
+  (state) => {
+    const next = change(state);
+    return next && { ...next, patients: state.patients };
+  };

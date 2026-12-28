@@ -4,6 +4,9 @@ import type { ClinicState, WorkingHours } from './types';
  * the screen opened: rows a sync brought in or a cleanup took away meanwhile stay that way. */
 export type ClinicChange = (current: ClinicState) => ClinicState;
 
+/** A settings change that may find the records changed since she chose (null): then nothing is saved. */
+export type GuardedClinicChange = (current: ClinicState) => ClinicState | null;
+
 /** Equal by value: a screen rebuilds rows it did not change. */
 const sameValue = (a: unknown, b: unknown): boolean => {
   if (a === b) return true;

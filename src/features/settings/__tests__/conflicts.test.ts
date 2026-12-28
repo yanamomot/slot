@@ -14,6 +14,7 @@ import {
   outcomeOf,
   proposeResolutions,
   recheckedResolutions,
+  savedChoices,
   scheduleForChoice,
   undecidedIds,
   withResolutions,
@@ -345,5 +346,30 @@ describe('currentChoices (the list left open while sync brings changes)', () => 
       appointmentId: 'a',
       action: { kind: 'undecided', stale: { reason: 'taken', time: '08:00' } },
     });
+  });
+});
+
+describe('savedChoices (the save of the list, tried again after «Не вдалося зберегти на телефоні»)', () => {
+  const closeWednesday = (clinic: ClinicState): ClinicState => ({
+    ...clinic,
+    closures: [...clinic.closures, { id: 'c1', roomId: null, kind: 'days', from: WEDNESDAY, to: WEDNESDAY }],
+  });
+  const a = visit('a', `${WEDNESDAY}T09:00:00+02:00`);
+  const b = visit('b', `${WEDNESDAY}T10:00:00+02:00`);
+  const chosen: Resolution[] = [
+    { appointmentId: 'a', action: { kind: 'move', slot: { day: THURSDAY, time: '08:00' } } },
+    { appointmentId: 'b', action: { kind: 'cancel' } },
+  ];
+  const save = (visits: Appointment[]) => savedChoices(state(visits), closeWednesday, chosen, NOW, NOW);
+
+  it('saves the change with her choices when the records are as she saw them', () => {
+    expect(save([a, b])).toEqual(withResolutions(closeWednesday(state([a, b])), chosen));
+  });
+
+  it('saves nothing when sync changed the list since she chose', () => {
+    // A visit came into the closed time, a chosen time was taken, a visit left the list.
+    expect(save([a, b, visit('late', `${WEDNESDAY}T11:00:00+02:00`)])).toBeNull();
+    expect(save([a, b, visit('other', `${THURSDAY}T08:00:00+02:00`, { roomId: a.roomId })])).toBeNull();
+    expect(save([a])).toBeNull();
   });
 });

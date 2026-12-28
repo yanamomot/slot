@@ -5,6 +5,7 @@ import { DEMO_NOW, appointments, closures, dailyBreaks, workingHours } from '@/d
 import { ceilToStep, freeTimes, hoursOf, nearestFree, noFreeReason, overlapsWith, type ScheduleData } from '../slots';
 import { demoId } from '@/data/demoIds';
 import type { ClockTime } from '@/data/types';
+import { isoAt, type DayKey } from '@/format/date';
 
 const data = { appointments, dailyBreaks, workingHours, closures };
 const TODAY = '2026-12-15';
@@ -86,10 +87,33 @@ describe('why a day has no free time (4.3)', () => {
     expect(noFreeReason(data, endo, TODAY, 30, EVENING)).toBe('passed');
   });
 
+  const sample = appointments[0];
+  if (!sample) throw new Error('The demo has no visits');
+  // One visit of another patient over the whole day of the room.
+  const booked = (day: DayKey) => ({
+    ...data,
+    appointments: [
+      ...appointments,
+      {
+        ...sample,
+        id: 'a-all-day',
+        roomId: endo,
+        status: 'active' as const,
+        startsAt: isoAt(day, '00:00'),
+        durationMin: 1439,
+      },
+    ],
+  });
+
   it('says all is taken when no time fits between the visits', () => {
+    expect(noFreeReason(booked('2026-12-17'), endo, '2026-12-17', 30, DEMO_NOW)).toBe('full');
+  });
+
+  it('says the patient is busy when the room has free time only while the patient is on other visits', () => {
     const all = [{ start: '00:00', end: '23:59' }] as const;
-    expect(noFreeReason(data, endo, TODAY, 30, EVENING, all)).toBe('full');
-    expect(noFreeReason(data, endo, '2026-12-17', 30, DEMO_NOW, all)).toBe('full');
+    expect(noFreeReason(data, endo, '2026-12-17', 30, DEMO_NOW, all)).toBe('patient_busy');
+    // Today, after the free time has gone by, the patient's visits change nothing.
+    expect(noFreeReason(data, endo, TODAY, 30, EVENING, all)).toBe('passed');
   });
 
   const shut = (day: string, start: ClockTime, end: ClockTime) => ({
@@ -105,8 +129,10 @@ describe('why a day has no free time (4.3)', () => {
   });
 
   it('says all is taken when a closure leaves room that the visits fill', () => {
-    const all = [{ start: '00:00', end: '23:59' }] as const;
-    expect(noFreeReason(shut('2026-12-17', '12:00', '23:55'), endo, '2026-12-17', 30, DEMO_NOW, all)).toBe('full');
+    const day = '2026-12-17';
+    expect(
+      noFreeReason({ ...shut(day, '12:00', '23:55'), appointments: booked(day).appointments }, endo, day, 30, DEMO_NOW),
+    ).toBe('full');
   });
 });
 

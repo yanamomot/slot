@@ -18,6 +18,8 @@ const reasonText = (reason: NoFreeReason, roomName: string): string => {
       return 'Послуга не вміщається в робочий час кабінету';
     case 'blocked':
       return 'Через закритий час цього дня записати не можна';
+    case 'patient_busy':
+      return 'У вільний час цього дня пацієнт уже записаний на інші послуги';
     case 'passed':
       return 'Сьогодні вільний час уже минув';
     case 'full':

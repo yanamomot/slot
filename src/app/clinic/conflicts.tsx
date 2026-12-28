@@ -7,13 +7,7 @@ import { byId, lookupIn } from '@/data/lookup';
 import { useData } from '@/data/store';
 import { useUndo } from '@/data/undo';
 import { resolvedText, useChange, useConflictList } from '@/features/settings/change';
-import {
-  cancelAllLabel,
-  keptAction,
-  undecidedIds,
-  withResolutions,
-  type Resolution,
-} from '@/features/settings/conflicts';
+import { cancelAllLabel, keptAction, undecidedIds, savedChoices, type Resolution } from '@/features/settings/conflicts';
 import { announceNewTime, TimeChange } from '@/features/settings/TimeChange';
 import { useClinicSave } from '@/features/settings/useClinicSave';
 import { staleText } from '@/features/booking/pick';
@@ -93,7 +87,7 @@ const Conflicts = () => {
       setSaving(list);
       let done = false;
       await saveOnce(
-        (current) => withResolutions(change.apply(current), settled),
+        (current) => savedChoices(current, change.apply, settled, change.since, data.now),
         (revert) => {
           done = true;
           // Every visit left the list: no one to call, so it ends as a change with no conflicts does.
