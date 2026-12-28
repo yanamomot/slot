@@ -140,9 +140,9 @@ const Login = () => {
         visible={clearing.sheetOpen}
         onClose={clearing.closeSheet}
         title="Не вдалося прибрати записи з телефона"
-        subtitle="Записи ще є на цьому телефоні. Спробуйте ще раз. Якщо не вийде, напишіть Яні. Звіт про це вона отримає автоматично."
+        subtitle={`Записи ще є на цьому телефоні. Натисніть «${RETRY_CLEAR}». Якщо не вийде, напишіть Яні. Звіт про це вона отримає автоматично.`}
       >
-        <Button label="Спробувати ще раз" variant="primary" size="large" onPress={clearing.retry} />
+        <Button label={RETRY_CLEAR} variant="primary" size="large" onPress={clearing.retry} />
         <Button label="Зрозуміло" variant="outline" size="large" onPress={clearing.closeSheet} />
       </BottomSheet>
     </View>

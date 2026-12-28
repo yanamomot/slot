@@ -18,7 +18,7 @@ type RestoreScreenProps = { restore: RestoreState; onRetry: () => void };
 const FAILURE_TEXTS: Readonly<Record<RestoreFailure, string>> = {
   offline: 'Перевірте, чи є інтернет, і натисніть «Спробувати ще раз».',
   cloudDown: 'Хмара зараз не відповідає. Зачекайте кілька хвилин і натисніть «Спробувати ще раз».',
-  other: 'Відновити їх зараз не виходить.',
+  other: 'Відновити їх зараз не виходить. Натисніть «Спробувати ще раз». Якщо не вийде, напишіть Яні.',
 };
 
 /** The records coming back from the cloud to an empty phone (13.4), and the restore that broke off
