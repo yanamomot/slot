@@ -11,7 +11,7 @@ import { Banner } from '@/ui/Banner';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
 
-import { isClockWrong } from './clockCheck';
+import { isClockWrong, needsStamp } from './clockCheck';
 import { openDateSettings } from './openDateSettings';
 
 /** The warning at the top of the day while the phone's clock is obviously wrong; nothing otherwise. */
@@ -29,7 +29,10 @@ export const ClockNotice = () => {
       reportError('Could not read the newest time of the cloud', error);
     });
   });
-  useEffect(() => readStamp(), [status.lastSyncedAt]);
+  const stampNeeded = needsStamp(skew);
+  useEffect(() => {
+    if (stampNeeded) readStamp();
+  }, [status.lastSyncedAt, stampNeeded]);
 
   if (!isClockWrong({ phoneNow: Date.parse(phoneNow), skew, stamp })) return null;
 

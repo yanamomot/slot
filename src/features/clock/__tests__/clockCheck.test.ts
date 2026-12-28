@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { CLOCK_WRONG_AFTER_MS } from '@/config';
 
-import { isClockWrong } from '../clockCheck';
+import { isClockWrong, needsStamp } from '../clockCheck';
 
 const NOW = Date.parse('2026-12-15T10:15:00+02:00');
 const FAR = CLOCK_WRONG_AFTER_MS + 1;
@@ -32,5 +32,13 @@ describe('isClockWrong', () => {
 
   it('trusts the latest answer over an older stamp', () => {
     expect(isClockWrong({ phoneNow: NOW, skew: 0, stamp: NOW + FAR })).toBe(false);
+  });
+});
+
+describe('needsStamp', () => {
+  it('reads the stamp only while no answer of the cloud is known', () => {
+    expect(needsStamp(null)).toBe(true);
+    expect(needsStamp(0)).toBe(false);
+    expect(needsStamp(FAR)).toBe(false);
   });
 });

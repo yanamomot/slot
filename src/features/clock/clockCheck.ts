@@ -17,3 +17,7 @@ export const isClockWrong = ({ phoneNow, skew, stamp }: ClockEvidence): boolean 
   if (skew !== null) return Math.abs(skew) > CLOCK_WRONG_AFTER_MS;
   return stamp !== null && stamp - phoneNow > CLOCK_WRONG_AFTER_MS;
 };
+
+/** Whether the server's newest stamp is worth reading: only while no answer of the cloud is known, the one
+ * case `isClockWrong` uses it. The read scans every table, so it is skipped otherwise. */
+export const needsStamp = (skew: number | null): boolean => skew === null;
