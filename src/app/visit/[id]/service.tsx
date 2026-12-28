@@ -61,7 +61,7 @@ const MoveService = () => {
       </ScrollView>
       <BottomBar>
         <Button
-          label="Далі — вибрати дату"
+          label="Далі — дата й час"
           size="large"
           onPress={() => router.push({ pathname: '/visit/[id]/time', params: { id } })}
         />

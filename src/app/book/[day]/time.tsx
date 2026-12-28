@@ -35,6 +35,7 @@ import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { DisabledReason } from '@/ui/DisabledReason';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { StepProgress } from '@/ui/StepProgress';
 import { Text } from '@/ui/Text';
@@ -213,6 +214,7 @@ const TimeStep = () => {
       </ScrollView>
       {hasBar && (
         <BottomBar>
+          {!chosen && <DisabledReason reason="Виберіть час" />}
           <Button
             label={next ? `Далі — ${next.name}` : finishLabel(procedures.length)}
             icon={next ? undefined : Check}

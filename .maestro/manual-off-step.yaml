@@ -25,7 +25,7 @@ tags: [booking]
 - tapOn: 'Далі — час.*'
 - tapOn: '13:22'
 - tapOn: 'Інший час вручну…'
-- assertVisible: 'Інший час'
+- assertVisible: 'Час вручну'
 # TalkBack's (and Maestro's) view of a wheel is one element: its name and the picked value.
 - assertVisible: 'Хвилини.*25'
 - takeScreenshot: manual

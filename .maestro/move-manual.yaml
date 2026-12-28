@@ -10,14 +10,14 @@ tags: [visit]
 - tapOn: 'Перенести'
 - runFlow:
     when:
-      visible: 'Далі — вибрати дату'
+      visible: 'Далі — дата й час'
     commands:
-      - tapOn: 'Далі — вибрати дату'
+      - tapOn: 'Далі — дата й час'
 - tapOn: '12:45'
 - scrollUntilVisible:
     element: 'Інший час вручну…'
 - tapOn: 'Інший час вручну…'
-- assertVisible: 'Інший час'
+- assertVisible: 'Час вручну'
 - assertVisible: 'Перенести на 12:45'
 - tapOn: 'Перенести на 12:45'
 - assertVisible: 'Сьогодні.*9 записів'
