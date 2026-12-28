@@ -16,6 +16,7 @@ import { addonExtra } from '@/format/addons';
 import { dayKeyOf, formatMinutes, formatTime } from '@/format/date';
 import { formatPrice } from '@/format/money';
 import { joinWithDots, lowerFirst, shortNameOf } from '@/format/text';
+import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useSingleFlight } from '@/hooks/useSingleFlight';
 import { useToastSpace } from '@/hooks/useToastSpace';
@@ -25,6 +26,7 @@ import { BottomSheet } from '@/ui/BottomSheet';
 import { Button } from '@/ui/Button';
 import { DisabledReason } from '@/ui/DisabledReason';
 import { CheckOption } from '@/ui/CheckOption';
+import { LeaveSheet } from '@/ui/LeaveSheet';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { SheetBox } from '@/ui/SheetBox';
 import { Text } from '@/ui/Text';
@@ -48,6 +50,13 @@ const VisitAddons = () => {
 
   const rows = addonRowsOf(data.serviceAddons, service.id, appointment.addons);
   const total = withAddonPicks(appointment, picks);
+  const changed = !sameAddons(picks, appointment.addons);
+  const [asking, setAsking] = useState(false);
+  const leave = () => {
+    if (changed) setAsking(true);
+    else router.back();
+  };
+  useBackPress(leave);
 
   const save = async (anyway: boolean) => {
     const outcome = addonsChangeOutcome(data.clinic, appointment, picks, data.now);
@@ -87,7 +96,7 @@ const VisitAddons = () => {
       <ScreenHeader
         title="Доповнення"
         subtitle={joinWithDots(shortNameOf(patient.name), service.name)}
-        onBack={() => router.back()}
+        onBack={leave}
       />
       <ScrollView
         contentContainerStyle={{
@@ -112,16 +121,19 @@ const VisitAddons = () => {
           Стане:{' '}
           <Text weight="bold">{joinWithDots(formatMinutes(total.durationMin), formatPrice(total.priceKop))}</Text>
         </Text>
-        {sameAddons(picks, appointment.addons) && <DisabledReason reason="Змін немає" />}
-        <Button
-          label="Зберегти"
-          icon={Check}
-          size="large"
-          disabled={sameAddons(picks, appointment.addons)}
-          onPress={() => save(false)}
-        />
+        {!changed && <DisabledReason reason="Змін немає" />}
+        <Button label="Зберегти" icon={Check} size="large" disabled={!changed} onPress={() => save(false)} />
       </BottomBar>
 
+      <LeaveSheet
+        visible={asking}
+        subtitle="Вибрані доповнення не збережуться."
+        onLeave={() => {
+          setAsking(false);
+          router.back();
+        }}
+        onStay={() => setAsking(false)}
+      />
       <BottomSheet visible={clash !== null} onClose={() => setClash(null)} title="Не вміщається в час">
         <SheetBox>
           <Text>
