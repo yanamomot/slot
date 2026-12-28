@@ -13,7 +13,8 @@ import { WEEKDAYS } from '@/data/types';
 import { hoursSummary } from '@/features/settings/hoursText';
 import { hoursChanged, initialRoomDraft, ROOM_COLORS, roomChanged, withRoom } from '@/features/settings/room';
 import { useRoomDraft } from '@/features/settings/roomDraft';
-import { countAppointments, countProcedures, pluralUk } from '@/format/plural';
+import { useClinicSave } from '@/features/settings/useClinicSave';
+import { countAppointments, pluralUk } from '@/format/plural';
 import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
@@ -22,6 +23,7 @@ import { BottomBar } from '@/ui/BottomBar';
 import { BottomSheet } from '@/ui/BottomSheet';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { DisabledReason } from '@/ui/DisabledReason';
 import { LeaveSheet } from '@/ui/LeaveSheet';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { SheetBox } from '@/ui/SheetBox';
@@ -46,9 +48,12 @@ const RoomForm = ({ id }: { id: string }) => {
   const { start } = useChange();
   const { editFor, update, clear } = useRoomDraft();
   const { colors, roomColors, radius, size, space } = useTheme();
-  const [sheet, setSheet] = useState<'hours' | 'hide' | 'leave' | null>(null);
-  // The change with the new hours, made when "Зберегти" asks about them.
+  const [sheet, setSheet] = useState<'hours' | 'hide' | 'leave' | 'leaveToHide' | 'leaveToShow' | null>(null);
+  // The change with the new hours, made when "Зберегти кабінет" asks about them.
   const [asked, setAsked] = useState<{ apply: ClinicChange } | null>(null);
+  const saveOnce = useClinicSave('leave');
+  // Made once, so whatever saves this new room saves it under one id.
+  const [newRoomId] = useState(() => data.newId());
   // The draft belongs to this screen: leaving it, saved or not, drops it.
   useEffect(() => clear, [clear]);
 
@@ -64,24 +69,26 @@ const RoomForm = ({ id }: { id: string }) => {
     WEEKDAYS.flatMap((weekday) => (draft.breaks[weekday] ?? []).map((item) => ({ weekday, ...item }))),
   );
   const ready = draft.name.trim() !== '';
+  const saved = initialRoomDraft(base, id);
+  const unsaved = roomChanged(saved, draft);
+  // "Готово" on the hours only fills this form: until "Зберегти кабінет" she is told they are not saved.
+  const hoursUnsaved = !isNew && hoursChanged(saved, draft);
   const roomId = isNew ? null : id;
   const outside: Appointment[] =
     sheet === 'hours' && asked ? conflictsOf(data.clinic, asked.apply(data.clinic), data.now) : [];
 
   const close = () => router.back();
-  // "Зберегти години" only fills this form, so leaving it with something unsaved asks first.
+  // "Готово" on the hours only fills this form, so leaving it with something unsaved asks first.
   const leave = () => {
-    if (roomChanged(initialRoomDraft(base, id), draft)) setSheet('leave');
+    if (unsaved) setSheet('leave');
     else close();
   };
   useBackPress(leave);
   /** Leaves the screen only once the change is saved; otherwise «Не вдалося зберегти на телефоні» shows over it. */
-  const saveAndClose = async (change: ClinicChange) => {
-    if (await data.changeClinic(change)) close();
-  };
+  const saveAndClose = (change: ClinicChange) => saveOnce(change, close);
   const save = async () => {
-    const apply = changesFrom(base, withRoom(base, roomId ?? data.newId(), draft, data.newId));
-    if (roomId && hoursChanged(initialRoomDraft(base, roomId), draft)) {
+    const apply = changesFrom(base, withRoom(base, roomId ?? newRoomId, draft, data.newId));
+    if (roomId && hoursChanged(saved, draft)) {
       setAsked({ apply });
       setSheet('hours');
       return;
@@ -113,6 +120,23 @@ const RoomForm = ({ id }: { id: string }) => {
       rooms: current.rooms.map((item) => (item.id === room.id ? { ...item, hidden } : item)),
     }));
   };
+  // Hiding or showing saves only the flag and closes the form, so with something typed it first asks to
+  // drop that, as Back does.
+  const askToHide = () => setSheet(unsaved ? 'leaveToHide' : 'hide');
+  const show = async () => {
+    if (unsaved) setSheet('leaveToShow');
+    else await setHidden(false);
+  };
+  const dropTyped = async () => {
+    if (sheet === 'leaveToHide') {
+      setSheet('hide');
+    } else if (sheet === 'leaveToShow') {
+      await setHidden(false);
+    } else {
+      setSheet(null);
+      close();
+    }
+  };
   const procedures = room ? data.services.filter((item) => item.roomId === room.id && !item.hidden).length : 0;
   const coming = room ? comingVisits(data, data.now, (item) => item.roomId === room.id).length : 0;
 
@@ -127,6 +151,7 @@ const RoomForm = ({ id }: { id: string }) => {
           label="Назва"
           value={draft.name}
           onChangeText={(name) => setDraft({ ...draft, name })}
+          placeholder="Наприклад, УЗІ"
           capitalize="sentences"
         />
         <View style={{ gap: space.sm }}>
@@ -190,17 +215,23 @@ const RoomForm = ({ id }: { id: string }) => {
               </View>
             </Tappable>
           </Card>
+          {hoursUnsaved && (
+            <Text variant="caption" weight="semibold" color="warningText">
+              Нові години ще не збережені. Натисніть «Зберегти кабінет».
+            </Text>
+          )}
         </View>
         {room &&
           (room.hidden ? (
-            <Button label="Показати кабінет" variant="soft" onPress={() => setHidden(false)} />
+            <Button label="Показати кабінет" variant="soft" onPress={show} />
           ) : (
-            <Button label="Приховати кабінет" variant="dangerSoft" onPress={() => setSheet('hide')} />
+            <Button label="Приховати кабінет" variant="dangerSoft" onPress={askToHide} />
           ))}
       </ScrollView>
       <BottomBar>
+        {!ready && <DisabledReason reason="Напишіть назву кабінету" />}
         <Button
-          label={isNew ? 'Створити кабінет' : 'Зберегти'}
+          label={isNew ? 'Створити кабінет' : 'Зберегти кабінет'}
           icon={Check}
           size="large"
           disabled={!ready}
@@ -209,12 +240,9 @@ const RoomForm = ({ id }: { id: string }) => {
       </BottomBar>
 
       <LeaveSheet
-        visible={sheet === 'leave'}
+        visible={sheet === 'leave' || sheet === 'leaveToHide' || sheet === 'leaveToShow'}
         subtitle="Зміни кабінету не збережені."
-        onLeave={() => {
-          setSheet(null);
-          close();
-        }}
+        onLeave={dropTyped}
         onStay={() => setSheet(null)}
       />
       {room && (
@@ -247,11 +275,13 @@ const RoomForm = ({ id }: { id: string }) => {
           title={`Приховати кабінет «${room.name}»?`}
         >
           <SheetBox>
-            <Text>
-              {procedures > 0
-                ? `Зникнуть з вибору ${countProcedures(procedures)} й фільтр на календарі.`
-                : 'Зникне фільтр на календарі.'}
-            </Text>
+            {procedures > 0 && (
+              <Text>
+                Для нових записів не можна буде вибрати {procedures}{' '}
+                {pluralUk(procedures, ['послугу', 'послуги', 'послуг'])} цього кабінету.
+              </Text>
+            )}
+            <Text>Кнопка «{room.name}» над записами дня зникне.</Text>
             {coming > 0 && (
               <Text>
                 <Text weight="bold">

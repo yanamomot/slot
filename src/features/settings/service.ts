@@ -32,7 +32,7 @@ export const withService = (clinic: ClinicState, service: Service): ClinicState 
     : [...clinic.services, service],
 });
 
-/** "І для записаних" (9.4): the given booked visits take the procedure's new length, nothing else. */
+/** "Змінити й для записаних" (9.4): the given booked visits take the procedure's new length, nothing else. */
 export const withLengthForBooked = (
   clinic: ClinicState,
   service: Service,
