@@ -142,6 +142,7 @@ const ServiceEdit = () => {
         returnTo: '/clinic/services',
         subtitle: `${countAppointments(overlapping.length)} ${pluralUk(overlapping.length, ['накладається', 'накладаються', 'накладаються'])}`,
         saveLabel: 'Перенести й зберегти',
+        saveEnding: 'зберегти',
         done: 'тривалість змінено',
       },
       data.clinic,

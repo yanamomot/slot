@@ -6,13 +6,22 @@ import { View } from 'react-native';
 import { byId, lookupIn } from '@/data/lookup';
 import { useData } from '@/data/store';
 import { resolvedText, useChange } from '@/features/settings/change';
-import { keptAction, undecidedIds, withResolutions, type Resolution } from '@/features/settings/conflicts';
+import {
+  cancelAllLabel,
+  keptAction,
+  recheckedResolutions,
+  undecidedIds,
+  withResolutions,
+  type Resolution,
+} from '@/features/settings/conflicts';
 import { announceNewTime, TimeChange } from '@/features/settings/TimeChange';
 import { useClinicSave } from '@/features/settings/useClinicSave';
+import { staleText } from '@/features/booking/pick';
 import { ToastSpacer } from '@/features/undo/ToastScroll';
 import { dayKeyOf } from '@/format/date';
 import { countAppointments } from '@/format/plural';
 import { capitalize } from '@/format/text';
+import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
@@ -23,6 +32,7 @@ import { Card } from '@/ui/Card';
 import { Check } from '@/ui/icons';
 import { MediumListGap } from '@/ui/ListGap';
 import { DisabledReason } from '@/ui/DisabledReason';
+import { LeaveSheet } from '@/ui/LeaveSheet';
 import { NameRow } from '@/ui/NameRow';
 import { RoomChip } from '@/ui/RoomChip';
 import { ScreenHeader } from '@/ui/ScreenHeader';
@@ -31,14 +41,22 @@ import { Text } from '@/ui/Text';
 // "Перенести записи" (9.5, 10.6, 11.4): the visits a change of the settings leaves outside the
 // schedule, each with the nearest free time; she can pick another time or cancel a visit, then saves
 // the change and the moves at once and gets the list of whom to call, then "Відмінити" for all of it.
+// She may keep it open while she calls, so a chosen time that went by or was taken since is asked again.
 const Conflicts = () => {
   const router = useGuardedRouter();
   const data = useData();
-  const { change, resolutions, resolve, browse, finish } = useChange();
+  const { change, resolutions, changed, resolve, browse, finish } = useChange();
   const saveOnce = useClinicSave('leave');
   const { space } = useTheme();
   // What each visit had before she chose to cancel it, for "Не скасовувати".
   const [beforeCancel, setBeforeCancel] = useState<Readonly<Record<string, Resolution['action']>>>({});
+  const [leaving, setLeaving] = useState(false);
+  // "Назад" after another time or a cancel was chosen asks before dropping them.
+  const leave = () => {
+    if (changed) setLeaving(true);
+    else router.back();
+  };
+  useBackPress(leave);
   if (!change) {
     return <Redirect href="/settings" />;
   }
@@ -49,7 +67,8 @@ const Conflicts = () => {
   const patientsById = byId(data.patients);
   const servicesById = byId(after.services);
   const roomsById = byId(after.rooms);
-  const actions = new Map(resolutions.map(({ appointmentId, action }) => [appointmentId, action]));
+  const settled = recheckedResolutions(after, resolutions, data.now);
+  const actions = new Map(settled.map(({ appointmentId, action }) => [appointmentId, action]));
   const rows = change.conflicts.map((appointment) => ({
     appointment,
     patient: lookupIn(patientsById, appointment.patientId, 'patient'),
@@ -57,14 +76,14 @@ const Conflicts = () => {
     room: lookupIn(roomsById, appointment.roomId, 'room'),
     action: actions.get(appointment.id),
   }));
-  const undecided = undecidedIds(resolutions).length;
+  const undecided = undecidedIds(settled).length;
   const save = async () => {
     await saveOnce(
-      (current) => withResolutions(change.apply(current), resolutions),
+      (current) => withResolutions(change.apply(current), settled),
       (revert) => {
         finish({
           visits: change.conflicts,
-          offer: { text: capitalize([...resolvedText(resolutions), change.done].join(', ')), detail: null },
+          offer: { text: capitalize([...resolvedText(settled), change.done].join(', ')), detail: null },
           revert,
           returnTo: change.returnTo,
         });
@@ -75,7 +94,7 @@ const Conflicts = () => {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScreenHeader title="Перенести записи" subtitle={change.subtitle} onBack={() => router.back()} />
+      <ScreenHeader title="Перенести записи" subtitle={change.subtitle} onBack={leave} />
       {/* Only the cards on screen are drawn. */}
       <FlashList
         data={rows}
@@ -86,6 +105,11 @@ const Conflicts = () => {
             <NameRow name={patient.name} />
             <RoomChip label={service.name} color={room.color} />
             <TimeChange from={appointment.startsAt} action={action ?? { kind: 'undecided' }} planned />
+            {action?.kind === 'undecided' && action.stale && (
+              <Text variant="caption" weight="bold" color="warningText">
+                {staleText(action.stale.reason, action.stale.time)}
+              </Text>
+            )}
             <ButtonRow>
               <Button
                 label="Інший час"
@@ -105,7 +129,7 @@ const Conflicts = () => {
                   onPress={() => {
                     const kept = keptAction(
                       after,
-                      resolutions,
+                      settled,
                       appointment,
                       beforeCancel[appointment.id] ?? { kind: 'undecided' },
                       data.now,
@@ -153,8 +177,23 @@ const Conflicts = () => {
             reason={`Без нового часу: ${countAppointments(undecided)}. Виберіть інший час або скасуйте.`}
           />
         )}
-        <Button label={change.saveLabel} icon={Check} size="large" disabled={undecided > 0} onPress={save} />
+        <Button
+          label={cancelAllLabel(settled, change.saveEnding) ?? change.saveLabel}
+          icon={Check}
+          size="large"
+          disabled={undecided > 0}
+          onPress={save}
+        />
       </BottomBar>
+      <LeaveSheet
+        visible={leaving}
+        subtitle="Вибрані часи й скасування не збережуться."
+        onLeave={() => {
+          setLeaving(false);
+          router.back();
+        }}
+        onStay={() => setLeaving(false)}
+      />
     </View>
   );
 };

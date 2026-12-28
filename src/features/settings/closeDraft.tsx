@@ -26,10 +26,11 @@ export type CloseEdge = 'day' | 'from' | 'to';
 export const closeEdgeOf = (value: string | undefined): CloseEdge =>
   value === 'from' || value === 'to' ? value : 'day';
 
-/** The form as it opens: no room chosen, part of today. */
-export const newCloseDraft = (today: DayKey): CloseDraft => ({
-  room: null,
-  mode: 'time',
+/** The form as it opens: whole days from today, and the room chosen already when there is only one.
+ * `roomIds`: the rooms the form offers. */
+export const newCloseDraft = (today: DayKey, roomIds: readonly string[]): CloseDraft => ({
+  room: roomIds.length === 1 ? (roomIds[0] ?? null) : null,
+  mode: 'days',
   day: today,
   ...NEW_CLOSURE_TIME,
   from: today,
@@ -37,8 +38,8 @@ export const newCloseDraft = (today: DayKey): CloseDraft => ({
 });
 
 /** Whether she changed anything in the form, so leaving it asks first. */
-export const isCloseDraftChanged = (draft: CloseDraft, today: DayKey): boolean => {
-  const fresh = newCloseDraft(today);
+export const isCloseDraftChanged = (draft: CloseDraft, today: DayKey, roomIds: readonly string[]): boolean => {
+  const fresh = newCloseDraft(today, roomIds);
   return (
     draft.room !== fresh.room ||
     draft.mode !== fresh.mode ||
@@ -57,8 +58,16 @@ type CloseDraftValue = {
 
 const CloseDraftContext = createContext<CloseDraftValue | null>(null);
 
-export const CloseDraftProvider = ({ today, children }: { today: DayKey; children: ReactNode }) => {
-  const [draft, setDraft] = useState<CloseDraft>(() => newCloseDraft(today));
+export const CloseDraftProvider = ({
+  today,
+  roomIds,
+  children,
+}: {
+  today: DayKey;
+  roomIds: readonly string[];
+  children: ReactNode;
+}) => {
+  const [draft, setDraft] = useState<CloseDraft>(() => newCloseDraft(today, roomIds));
   const value: CloseDraftValue = { draft, update: (change) => setDraft((current) => ({ ...current, ...change })) };
   return <CloseDraftContext.Provider value={value}>{children}</CloseDraftContext.Provider>;
 };

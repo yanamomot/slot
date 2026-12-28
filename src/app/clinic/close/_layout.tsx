@@ -5,9 +5,9 @@ import { ScreenStack } from '@/ui/ScreenStack';
 
 // "Закрити день або час" (11.1, 11.6) and its calendar (11.2) share what is being closed.
 const CloseLayout = () => {
-  const { now } = useData();
+  const { now, rooms } = useData();
   return (
-    <CloseDraftProvider today={dayKeyOf(now)}>
+    <CloseDraftProvider today={dayKeyOf(now)} roomIds={rooms.filter(({ hidden }) => !hidden).map(({ id }) => id)}>
       <ScreenStack />
     </CloseDraftProvider>
   );

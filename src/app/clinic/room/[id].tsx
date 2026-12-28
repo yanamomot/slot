@@ -121,6 +121,7 @@ const RoomForm = ({ id }: { id: string }) => {
         returnTo: '/clinic/services',
         subtitle: `${countAppointments(outside.length)} поза новими годинами`,
         saveLabel: 'Перенести й змінити години',
+        saveEnding: 'змінити години',
         done: 'години змінено',
       },
       data.clinic,

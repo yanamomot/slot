@@ -32,8 +32,8 @@ export const SyncLine = ({ state }: { state: SyncState }) => {
 
 type Trouble = Exclude<SyncState['kind'], 'saved'>;
 
-/** The title and icon of each banner of the day (13.5–13.8); "Акаунт" (12.1) names the state the same way. */
-export const TROUBLE_TITLES: Readonly<Record<Trouble, { title: string; icon: LucideIcon | undefined }>> = {
+/** The title and icon of each banner (13.5–13.8). */
+const TROUBLE_TITLES: Readonly<Record<Trouble, { title: string; icon: LucideIcon | undefined }>> = {
   offline: { title: 'Немає інтернету', icon: Clock },
   cloudDown: { title: 'Хмара тимчасово недоступна', icon: Cloud },
   relogin: { title: 'Потрібно увійти знову', icon: Lock },
@@ -51,13 +51,16 @@ const RELOGIN_TEXTS: Readonly<Record<SignInProblem, string>> = {
 type NoticeProps = {
   state: SyncState;
   onSignIn: () => void;
+  /** A line under the title: "Акаунт" says how much waits. */
+  note?: string | null;
 };
 
 /** Said where a report button used to be: the report goes by itself (`sendSyncReport`). */
 export const REPORTED = 'Яна отримає звіт про це автоматично.';
 
-/** The banner of a state the cloud is in, under the day's header (13.5–13.8); nothing when all is saved. */
-export const SyncNotice = ({ state, onSignIn }: NoticeProps) => {
+/** The banner of a state the cloud is in, under the day's header (13.5–13.8) and on "Акаунт": what is
+ * wrong and what to do; nothing when all is saved. */
+export const SyncNotice = ({ state, onSignIn, note = null }: NoticeProps) => {
   const { state: auth } = useAuth();
   const signInProblem = auth.kind === 'signedIn' ? auth.signInProblem : undefined;
   switch (state.kind) {
@@ -69,6 +72,11 @@ export const SyncNotice = ({ state, onSignIn }: NoticeProps) => {
           <Text weight="bold" color="warningText">
             {TROUBLE_TITLES.offline.title}
           </Text>
+          {note !== null && (
+            <Text variant="caption" weight="semibold" color="warningText">
+              {note}
+            </Text>
+          )}
           <Text variant="caption" color="warningText">
             Записи збережені на телефоні й відправляться в хмару самі, щойно з’явиться інтернет.
           </Text>
@@ -86,6 +94,11 @@ export const SyncNotice = ({ state, onSignIn }: NoticeProps) => {
           <Text weight="bold" color="warningText">
             {TROUBLE_TITLES.cloudDown.title}
           </Text>
+          {note !== null && (
+            <Text variant="caption" weight="semibold" color="warningText">
+              {note}
+            </Text>
+          )}
           <Text variant="caption" color="warningText">
             Записи на телефоні в безпеці, працювати можна далі. Яна отримає сповіщення.
           </Text>
@@ -101,6 +114,11 @@ export const SyncNotice = ({ state, onSignIn }: NoticeProps) => {
           <Text weight="bold" color="dangerText">
             {TROUBLE_TITLES.relogin.title}
           </Text>
+          {note !== null && (
+            <Text variant="caption" weight="semibold" color="dangerText">
+              {note}
+            </Text>
+          )}
           <Text variant="caption" color="dangerText">
             {signInProblem
               ? RELOGIN_TEXTS[signInProblem]
@@ -119,6 +137,11 @@ export const SyncNotice = ({ state, onSignIn }: NoticeProps) => {
           <Text weight="bold" color="dangerText">
             {TROUBLE_TITLES.failed.title}
           </Text>
+          {note !== null && (
+            <Text variant="caption" weight="semibold" color="dangerText">
+              {note}
+            </Text>
+          )}
           <Text variant="caption" color="dangerText">
             Записи є на телефоні, працювати можна далі. {REPORTED}
           </Text>

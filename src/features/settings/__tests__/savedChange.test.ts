@@ -4,7 +4,7 @@ import { changesFrom, revertOf } from '@/data/clinicChange';
 import { appointments, closures, dailyBreaks, rooms, serviceAddons, services, workingHours } from '@/data/demo';
 import { reportError } from '@/features/crashes/reportProblem';
 
-import { readSavedChange, writeSavedChange, type SavedChange } from '../savedChange';
+import { readSavedChange, toggleCalled, writeSavedChange, type SavedChange } from '../savedChange';
 
 const mockStore = new Map<string, string>();
 jest.mock('expo-sqlite/kv-store', () => ({
@@ -28,6 +28,7 @@ const saved: SavedChange = {
   offer: { text: '1 запис скасовано, усі кабінети закрито', detail: null },
   revert: revertOf(before, after),
   returnTo: '/settings',
+  called: [],
 };
 
 describe('the kept list of whom to call', () => {
@@ -49,6 +50,21 @@ describe('the kept list of whom to call', () => {
     const read = readSavedChange();
     if (!read) throw new Error('Nothing was kept');
     expect(changesFrom(read.revert.base, read.revert.next)(after)).toEqual(before);
+  });
+
+  it('keeps who has been called', () => {
+    writeSavedChange(toggleCalled(saved, first.id));
+    expect(readSavedChange()?.called).toEqual([first.id]);
+  });
+
+  it('takes the mark back on a second tap', () => {
+    expect(toggleCalled(toggleCalled(saved, first.id), first.id).called).toEqual([]);
+  });
+
+  it('reads a list kept before the calls were marked', () => {
+    const { called: _, ...older } = saved;
+    mockStore.set('saved-change', JSON.stringify(older));
+    expect(readSavedChange()).toEqual(saved);
   });
 
   it('reports and leaves out a list it cannot read', () => {

@@ -19,6 +19,8 @@ export type SavedChange = {
   revert: ClinicRevert;
   /** The list the change was started from, shown again after "Готово". */
   returnTo: '/settings' | '/clinic/services';
+  /** The visits of the list whose patient she marked "Подзвонили". */
+  called: readonly string[];
 };
 
 const KEY = 'saved-change';
@@ -86,7 +88,15 @@ const SAVED = z.strictObject({
   offer: z.strictObject({ text: z.string(), detail: z.string().nullable() }),
   revert: z.strictObject({ base: clinic, next: clinic }),
   returnTo: z.enum(['/settings', '/clinic/services']),
+  // A list kept by the version before the marks has none.
+  called: z.array(z.string()).default([]),
 }) satisfies z.ZodType<SavedChange>;
+
+/** The list with a visit marked as called, or with the mark taken back. */
+export const toggleCalled = (saved: SavedChange, visitId: string): SavedChange => ({
+  ...saved,
+  called: saved.called.includes(visitId) ? saved.called.filter((id) => id !== visitId) : [...saved.called, visitId],
+});
 
 /** The list not yet closed with "Готово", or null. One that cannot be read is reported and left out: the
  * changes themselves are saved in the records either way. */
