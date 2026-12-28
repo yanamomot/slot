@@ -8,7 +8,7 @@ import { useAuth, useSignedInEmail } from '@/features/auth/AuthProvider';
 import { forgetWipeOwed, markWipeOwed } from '@/features/auth/clearPhone';
 import { reportError } from '@/features/crashes/reportProblem';
 import { useSync } from '@/features/sync/SyncProvider';
-import { REPORTED, TROUBLE_TITLES } from '@/features/sync/SyncNotice';
+import { REPORTED, SyncNotice } from '@/features/sync/SyncNotice';
 import { formatLastSynced, waitOutlookOf, type SyncState } from '@/features/sync/syncView';
 import { countChanges, pluralUk } from '@/format/plural';
 import { joinWithDots } from '@/format/text';
@@ -34,47 +34,41 @@ const THEMES: readonly { value: ThemePreference; label: string }[] = [
 const waitingSentence = (pending: number) =>
   `Зараз ${countChanges(pending)} ${pluralUk(pending, ['чекає', 'чекають', 'чекають'])} інтернету. Увімкніть Wi‑Fi або мобільний інтернет.`;
 
-/** Whether everything is in the cloud (12.1), or how much waits (13.12). */
+/** Whether everything is in the cloud (12.1), or how much waits (13.12); a state the cloud is in says
+ * what to do, as on the day, with its sign-in button. */
 const CloudBanner = ({
   state,
   pending,
   lastSyncedAt,
+  onSignIn,
 }: {
   state: SyncState;
   pending: number;
   lastSyncedAt: number | null;
+  onSignIn: () => void;
 }) => {
   // "щойно" is measured from when the screen opened: a sync while it shows only makes it more so.
   const [openedAt] = useState(() => Date.now());
-  if (state.kind === 'saved' && pending === 0) {
+  const waiting = pending > 0 ? joinWithDots('Ще не збережено в хмарі', countChanges(pending)) : null;
+  if (state.kind !== 'saved') return <SyncNotice state={state} note={waiting} onSignIn={onSignIn} />;
+  // A short send of fresh changes: only how many wait.
+  if (waiting !== null) {
     return (
-      <Banner tone="saved">
-        <Text weight="bold" color="primaryText">
-          Усе збережено в хмарі
+      <Banner tone="warning" icon={Clock}>
+        <Text weight="bold" color="warningText">
+          {waiting}
         </Text>
-        {lastSyncedAt !== null && (
-          <Text variant="caption" color="primaryText">
-            Останнє збереження в хмару — {formatLastSynced(lastSyncedAt, openedAt)}
-          </Text>
-        )}
       </Banner>
     );
   }
-  const danger = state.kind === 'relogin' || state.kind === 'failed';
-  const color = danger ? 'dangerText' : 'warningText';
-  const trouble = state.kind === 'saved' ? null : TROUBLE_TITLES[state.kind];
-  // A short send of fresh changes: only how many wait. A state the cloud is in: its title, as on the day.
-  const waiting = pending > 0 ? joinWithDots('Ще не збережено в хмарі', countChanges(pending)) : null;
   return (
-    <Banner tone={danger ? 'danger' : 'warning'} icon={trouble ? trouble.icon : Clock}>
-      {trouble && (
-        <Text weight="bold" color={color}>
-          {trouble.title}
-        </Text>
-      )}
-      {waiting !== null && (
-        <Text variant={trouble ? 'caption' : 'body'} weight={trouble ? undefined : 'bold'} color={color}>
-          {waiting}
+    <Banner tone="saved">
+      <Text weight="bold" color="primaryText">
+        Усе збережено в хмарі
+      </Text>
+      {lastSyncedAt !== null && (
+        <Text variant="caption" color="primaryText">
+          Останнє збереження в хмару — {formatLastSynced(lastSyncedAt, openedAt)}
         </Text>
       )}
     </Banner>
@@ -146,7 +140,14 @@ const Account = () => {
             {email}
           </Text>
         </Card>
-        <CloudBanner state={sync.state} pending={sync.queued.pending} lastSyncedAt={sync.status.lastSyncedAt} />
+        <CloudBanner
+          state={sync.state}
+          pending={sync.queued.pending}
+          lastSyncedAt={sync.status.lastSyncedAt}
+          onSignIn={() => {
+            void signIn();
+          }}
+        />
         <Card style={{ padding: space.lg, gap: space.md }}>
           <Text weight="bold">Тема</Text>
           <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
