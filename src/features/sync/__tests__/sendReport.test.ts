@@ -16,15 +16,20 @@ describe('sendSyncReport', () => {
     jest.restoreAllMocks();
   });
 
-  it('sends one warning with the report attached, phones hidden', async () => {
-    sendSyncReport('refused', () => Promise.resolve('Slot sync report\nDetail: 0671234567'));
+  // `buildReport` hides phones in the free text; the text goes as it was built, row ids whole.
+  it('sends one warning with the report attached as it was built', async () => {
+    sendSyncReport('refused', () => Promise.resolve('Slot sync report\npatients 00000000-0000-4000-8000-380671234567'));
     await settle();
     expect(captureEvent).toHaveBeenCalledTimes(1);
     expect(captureEvent).toHaveBeenCalledWith(
       { message: 'Sync report: refused', level: 'warning', tags: { report: 'refused' } },
       {
         attachments: [
-          { filename: 'sync-report.txt', data: 'Slot sync report\nDetail: ***', contentType: 'text/plain' },
+          {
+            filename: 'sync-report.txt',
+            data: 'Slot sync report\npatients 00000000-0000-4000-8000-380671234567',
+            contentType: 'text/plain',
+          },
         ],
       },
     );

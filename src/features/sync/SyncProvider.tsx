@@ -17,7 +17,7 @@ import { delayedProgress } from './delayedProgress';
 import { buildReport } from './report';
 import { createSyncRunner, needsFullReload, type SyncStatus } from './runner';
 import { sendSyncReport, type ReportTrigger } from './sendReport';
-import { reportLongOutage, syncStateOf, type SyncState } from './syncView';
+import { cloudRefusedOf, reportLongOutage, syncStateOf, type SyncState } from './syncView';
 
 /** Why a restore broke off: what the screen can tell her to do. */
 export type RestoreFailure = 'offline' | 'cloudDown' | 'other';
@@ -73,6 +73,14 @@ const writeTime = (key: string, at: number | null) => {
     reportError('Could not remember the state of the sync', error);
   }
 };
+
+/** A read for the report; one that fails is reported and gives null, so the report still goes and says
+ * what it could not read. */
+const readForReport = <T,>(read: () => Promise<T>, what: string): Promise<T | null> =>
+  read().catch((error: unknown) => {
+    reportError(`Could not read ${what} for the sync report`, error);
+    return null;
+  });
 
 const SyncContext = createContext<Sync | null>(null);
 
@@ -234,18 +242,24 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
         androidVersion: Device.osVersion,
         at: Date.now(),
       };
-      return buildReport(status, queued, await refusedChanges(), source, readErrorLog());
+      // Counted now, not taken from `queued`: a sync that just ended has not counted its queue yet.
+      const [counted, refused] = await Promise.all([
+        readForReport(countQueued, 'the queue'),
+        readForReport(refusedChanges, 'the refused changes'),
+      ]);
+      return buildReport(status, counted, refused, source, readErrorLog());
     });
 
-  // The states that used to offer "Надіслати звіт Яні" send the report by themselves as they appear.
+  // A refusal, a day stuck and a failed restore each send their report by themselves as they begin; the
+  // screen only says that Yana will get it.
   const state = syncStateOf({ status, queued, relogin, now: checkedAt });
-  const refusedShown = state.kind === 'failed';
+  const cloudRefused = cloudRefusedOf(status, queued, restored);
   const stuckShown = state.kind !== 'saved' && state.kind !== 'failed' && state.stuck;
   const restoreFailed = !restored && restore.kind === 'failed';
   const reportNow = useEffectEvent(report);
   useEffect(() => {
-    if (refusedShown) reportNow('refused');
-  }, [refusedShown]);
+    if (cloudRefused) reportNow('refused');
+  }, [cloudRefused]);
   useEffect(() => {
     if (stuckShown) reportNow('stuck');
   }, [stuckShown]);
@@ -268,6 +282,9 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
     restore: restored ? null : restore,
     reload,
     retryRestore: () => {
+      // The failure of the last try goes with it: once the retry has the records, a `failed` left over
+      // would read as a refusal of the cloud.
+      setStatus((current) => ({ ...current, problem: null, detail: null }));
       setRestore(RESTORE_STARTING);
       setRestoreAttempt((count) => count + 1);
     },

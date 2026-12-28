@@ -1,7 +1,6 @@
 import * as Sentry from '@sentry/react-native';
 
 import { reportError } from '@/features/crashes/reportProblem';
-import { hidePrivate } from '@/features/crashes/scrub';
 
 /** What went wrong, so Yana gets the report (`buildReport`) without a tap: the cloud refused changes
  * (13.7), a day without the cloud (K2), the restore broke off (13.11), the phone's database refused a change
@@ -21,10 +20,10 @@ export const sendSyncReport = (trigger: ReportTrigger, build: () => Promise<stri
   sent.add(trigger);
   build().then(
     (text) => {
-      // `scrubEvent` sees the event, not its attachments: the text is cleaned here.
+      // `scrubEvent` sees the event, not its attachments: `buildReport` has cleaned the text.
       Sentry.captureEvent(
         { message: `Sync report: ${trigger}`, level: 'warning', tags: { report: trigger } },
-        { attachments: [{ filename: REPORT_FILE, data: hidePrivate(text), contentType: 'text/plain' }] },
+        { attachments: [{ filename: REPORT_FILE, data: text, contentType: 'text/plain' }] },
       );
     },
     (error: unknown) => reportError('Could not build the sync report', error),

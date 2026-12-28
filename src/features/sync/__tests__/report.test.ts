@@ -38,6 +38,38 @@ describe('buildReport', () => {
     );
   });
 
+  it('hides phones in the detail and the log, and keeps every digit of a row id', () => {
+    // The last part of this id reads as a Ukrainian number (380671234567).
+    const rowId = '00000000-0000-4000-8000-380671234567';
+    const status = {
+      running: false,
+      problem: 'failed' as const,
+      detail: 'Key (phone)=(0671234567) already exists',
+      problemSince: null,
+      lastSyncedAt: null,
+    };
+    const source = { appVersion: null, build: null, updateId: null, channel: null, androidVersion: null, at: 0 };
+    const text = buildReport(
+      status,
+      { pending: 1, refused: 1 },
+      [{ table: 'patients', rowId, code: '23505' }],
+      source,
+      ['2026-12-16T09:00:00.000Z refused +380671234567'],
+    );
+    expect(text).toContain('Detail: Key (phone)=(***) already exists');
+    expect(text).toContain(`patients ${rowId} 23505`);
+    expect(text).toContain('2026-12-16T09:00:00.000Z refused ***');
+  });
+
+  it('says which part the phone could not read, and still gives the rest', () => {
+    const status = { running: false, problem: 'failed' as const, detail: null, problemSince: null, lastSyncedAt: null };
+    const source = { appVersion: null, build: null, updateId: null, channel: null, androidVersion: null, at: 0 };
+    const lines = buildReport(status, null, null, source).split('\n');
+    expect(lines).toContain('Queued: could not be read');
+    expect(lines).toContain('Refused changes: could not be read');
+    expect(lines).toContain('Problem: failed since never');
+  });
+
   it('ends with the log of the phone, when there is one', () => {
     const status = { running: false, problem: null, detail: null, problemSince: null, lastSyncedAt: null };
     const source = { appVersion: null, build: null, updateId: null, channel: null, androidVersion: null, at: 0 };

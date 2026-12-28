@@ -118,7 +118,8 @@ type DataContextValue = {
   /** The database refused a change: «Не вдалося зберегти на телефоні» is on screen until she picks.
    * The change waits: "Спробувати ще раз" tries it again, "Закрити" gives it up (the screen stays). */
   saveFailed: boolean;
-  /** The change was refused again after "Спробувати ще раз": the sheet offers the report too. */
+  /** The change was refused again after "Спробувати ще раз": the sheet says so («Знову не вдалося
+   * зберегти»), and the report goes to Yana by itself. */
   saveFailedAgain: boolean;
   retrySave: () => void;
   dismissSaveFailed: () => void;

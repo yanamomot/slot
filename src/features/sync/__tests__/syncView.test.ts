@@ -4,7 +4,14 @@ import { SYNC_STUCK_REPORT_MS } from '@/config';
 import { reportProblem } from '@/features/crashes/reportProblem';
 
 import type { SyncStatus } from '../runner';
-import { formatLastSynced, headerLineOf, reportLongOutage, syncStateOf, waitOutlookOf } from '../syncView';
+import {
+  cloudRefusedOf,
+  formatLastSynced,
+  headerLineOf,
+  reportLongOutage,
+  syncStateOf,
+  waitOutlookOf,
+} from '../syncView';
 
 jest.mock('@/features/crashes/reportProblem', () => ({ reportProblem: jest.fn() }));
 
@@ -28,7 +35,7 @@ describe('syncStateOf', () => {
     });
   });
 
-  it('counts the changes waiting for the internet, and offers the report after a day', () => {
+  it('counts the changes waiting for the internet, and marks them stuck after a day', () => {
     expect(syncStateOf({ status: status('offline', NOW), queued: queued(3), relogin: false, now: NOW })).toEqual({
       kind: 'offline',
       pending: 3,
@@ -41,7 +48,7 @@ describe('syncStateOf', () => {
     });
   });
 
-  it('offers the report once a new sign-in has been needed for a day', () => {
+  it('marks a new sign-in stuck once it has been needed for a day', () => {
     const dayAgo = NOW - SYNC_STUCK_REPORT_MS;
     expect(syncStateOf({ status: status(null, dayAgo), queued: queued(0), relogin: true, now: NOW })).toEqual({
       kind: 'relogin',
@@ -90,6 +97,21 @@ describe('formatLastSynced', () => {
     expect(formatLastSynced(Date.parse('2026-12-15T11:05:00+02:00'), NOW)).toBe('сьогодні об\u00A011:05');
     expect(formatLastSynced(Date.parse('2026-12-14T09:30:00+02:00'), NOW)).toBe('вчора о\u00A009:30');
     expect(formatLastSynced(Date.parse('2026-12-12T18:40:00+02:00'), NOW)).toBe('Сб, 12\u00A0грудня о\u00A018:40');
+  });
+});
+
+describe('cloudRefusedOf', () => {
+  it('is not a refusal when the restore failed: that one sends only its own report', () => {
+    expect(cloudRefusedOf(status('failed'), queued(0), false)).toBe(false);
+  });
+
+  it('is a refusal when the cloud refused a change after the restore, under a new sign-in too', () => {
+    expect(cloudRefusedOf(status('failed'), queued(1), true)).toBe(true);
+    expect(cloudRefusedOf(status('signedOut'), queued(1, 1), true)).toBe(true);
+  });
+
+  it('is no refusal when nothing was refused', () => {
+    expect(cloudRefusedOf(status('offline'), queued(2), true)).toBe(false);
   });
 });
 

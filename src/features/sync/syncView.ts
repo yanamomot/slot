@@ -32,6 +32,12 @@ export const syncStateOf = ({ status, queued, relogin, now }: Input): SyncState 
   return { kind: 'offline', pending: queued.pending, stuck };
 };
 
+/** Whether the cloud refused a change, taken from the facts and not from the state on screen: a failed
+ * restore also marks the status `failed` for its own report, but nothing was refused then, and a refused row waiting under a new sign-in is still refused. The report of it goes once per start, so a
+ * wrong trigger would use it up before a real refusal. */
+export const cloudRefusedOf = (status: SyncStatus, queued: QueuedCount, restored: boolean): boolean =>
+  restored && (queued.refused > 0 || status.problem === 'failed');
+
 /** What waiting does for the changes still to go (`waitingOf`): they go by themselves once the internet
  * is back, or never while the cloud answers them with an error. A change refused earlier is not among
  * them, so it does not make the wait hopeless (the state above still tells of it). */

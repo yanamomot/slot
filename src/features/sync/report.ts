@@ -1,4 +1,5 @@
 import type { QueuedCount, RefusedChange } from '@/data/store';
+import { hidePrivate } from '@/features/crashes/scrub';
 
 import type { SyncStatus } from './runner';
 
@@ -17,12 +18,14 @@ export type ReportSource = {
 
 /**
  * The report Yana gets by itself (13.7, K2, `sendSyncReport`), for her to sort a change out: the state of the sync and where
- * each refused change is. It names no patient: rows by id, errors by their code only (docs: code).
+ * each refused change is. It names no patient: rows by id, errors by their code only (docs: code). Phones
+ * and link tokens are hidden in the free text (the detail, the log) only: a row id is a UUID whose digits
+ * can look like a phone, and the report needs it whole. `null` is a count or a list the phone could not read.
  */
 export const buildReport = (
   status: SyncStatus,
-  queued: QueuedCount,
-  refused: readonly RefusedChange[],
+  queued: QueuedCount | null,
+  refused: readonly RefusedChange[] | null,
   { appVersion, build, updateId, channel, androidVersion, at }: ReportSource,
   log: readonly string[] = [],
 ): string =>
@@ -32,9 +35,11 @@ export const buildReport = (
     `App: ${appVersion ?? 'unknown'} (${build ?? 'unknown'}), Android: ${androidVersion ?? 'unknown'}`,
     `Update: ${updateId ?? 'embedded'}, channel: ${channel ?? 'none'}`,
     `Problem: ${status.problem ?? 'none'} since ${iso(status.problemSince)}`,
-    ...(status.detail === null ? [] : [`Detail: ${status.detail}`]),
+    ...(status.detail === null ? [] : [`Detail: ${hidePrivate(status.detail)}`]),
     `Last sync: ${iso(status.lastSyncedAt)}`,
-    `Queued: ${queued.pending}, refused: ${queued.refused}`,
-    ...refused.map(({ table, rowId, code }) => `${table} ${rowId} ${code}`),
-    ...(log.length === 0 ? [] : ['Log:', ...log]),
+    queued === null ? 'Queued: could not be read' : `Queued: ${queued.pending}, refused: ${queued.refused}`,
+    ...(refused === null
+      ? ['Refused changes: could not be read']
+      : refused.map(({ table, rowId, code }) => `${table} ${rowId} ${code}`)),
+    ...(log.length === 0 ? [] : ['Log:', ...log.map(hidePrivate)]),
   ].join('\n');
