@@ -13,12 +13,13 @@ import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
+import { DisabledReason } from '@/ui/DisabledReason';
 import { LeaveSheet } from '@/ui/LeaveSheet';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 
-// "Змінити пацієнта" (6.3): the name and number of the person, for every visit of theirs.
+// "Дані пацієнта" (6.3), opened by «Змінити ім’я чи номер»: the name and number of the person, for every visit of theirs.
 const PatientEdit = () => {
   const router = useGuardedRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -34,6 +35,14 @@ const PatientEdit = () => {
   const trimmed = name.trim();
   const changed = trimmed !== patient.name || !phone.ok || phone.e164 !== patient.phoneE164;
   const ready = trimmed !== '' && phone.ok && changed;
+  // Why «Зберегти» is grey, unless the number field already says it.
+  const reason = !changed
+    ? 'Змін немає'
+    : trimmed === ''
+      ? 'Введіть ім’я пацієнта'
+      : !phone.ok && !phoneTouched
+        ? phoneProblemText(phone)
+        : null;
   const [asking, setAsking] = useState(false);
   const leave = () => {
     if (changed) setAsking(true);
@@ -50,7 +59,7 @@ const PatientEdit = () => {
 
   return (
     <KeyboardAvoidingView behavior="height" style={{ flex: 1 }}>
-      <ScreenHeader title="Змінити пацієнта" onBack={leave} />
+      <ScreenHeader title="Дані пацієнта" onBack={leave} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: space.lg, paddingBottom: space.lg + toastSpace, gap: space.lg }}
@@ -77,6 +86,7 @@ const PatientEdit = () => {
         </Banner>
       </ScrollView>
       <BottomBar>
+        {reason !== null && <DisabledReason reason={reason} />}
         <Button label="Зберегти" icon={Check} size="large" disabled={!ready} onPress={save} />
       </BottomBar>
       <LeaveSheet

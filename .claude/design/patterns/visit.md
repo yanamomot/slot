@@ -9,17 +9,19 @@ lives in `MoveDraftProvider` (`src/features/move/draft.tsx`); data changes in
 
 1. `ScreenHeader` «Запис»; a `warning` `Banner` «Запис скасовано» if it is.
 2. A `Card` with the time and date, a `RoomChip` under them.
-3. A `Card` with `NameRow size="large"` («Змінити») and the phone.
+3. A `Card` with `NameRow size="large"` («Змінити ім’я чи номер») and the phone.
 4. `ButtonRow`: «Подзвонити» `primary` `large`, «Перенести» `primaryOutline`.
-5. «Доповнення» `soft` `large` for an active visit whose procedure has
+5. «Додати доповнення» / «Змінити доповнення» `soft` `large` for an active visit whose procedure has
    add-ons (or that has some), past or came visits too.
-6. «Сьогодні: пацієнт прийшов?» once the visit has started.
-7. «Скасувати запис» `dangerSoft`, asking in a `BottomSheet`.
+6. «Сьогодні: пацієнт прийшов?» once the visit has started: «Прийшов» and «Не прийшов» as on
+   the day, then the day's `MarkPill` («Прийшов ▾») that opens `MarkSheet`.
+7. «Скасувати запис» `dangerSoft`, asking in a `BottomSheet`; where move and cancel are not
+   offered, a `DisabledReason` line says why (a past day, or marked «Прийшов»).
 
 ## Rules
 
 - Every name on the day and in past visits opens the card (`NameRow onOpen`);
-  «Перенести ›» in the reminders opens it too.
+  «Перенести ›» in the reminders opens step 1 of the move directly.
 - Move and cancel only for an active visit of today or later that she has
   not marked «Прийшов».
 - A move is the booking steps in two: `ServicePicker mode="one"`, then the

@@ -12,7 +12,7 @@ tags: [booking]
 - scrollUntilVisible:
     element: '.*12:00.*Відкрити'
 - tapOn: '.*12:00.*Відкрити'
-- tapOn: 'Змінити'
+- tapOn: 'Змінити ім.я чи номер'
 - tapOn: 'Лисенко Ганна'
 - eraseText
 - inputText: 'Лисенко Ганнуся'
