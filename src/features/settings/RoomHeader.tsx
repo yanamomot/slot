@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View, type TextLayoutEvent } from 'react-native';
 
 import { useTheme } from '@/theme/theme';
+import { ROOM_HOURS_MAX_LINES_BESIDE } from '@/config';
 import { hasBrokenWord } from '@/ui/brokenWord';
 import { Button } from '@/ui/Button';
 import { Tappable } from '@/ui/Tappable';
@@ -30,6 +31,11 @@ export const RoomHeader = ({ name, line, hidden, onOpen, onAddService }: RoomHea
   const onTextLayout = (event: TextLayoutEvent) => {
     if (!stacked && hasBrokenWord(event)) setStackedText(text);
   };
+  const onLineLayout = (event: TextLayoutEvent) => {
+    if (!stacked && (hasBrokenWord(event) || event.nativeEvent.lines.length > ROOM_HOURS_MAX_LINES_BESIDE)) {
+      setStackedText(text);
+    }
+  };
 
   return (
     <View
@@ -51,7 +57,7 @@ export const RoomHeader = ({ name, line, hidden, onOpen, onAddService }: RoomHea
           <Text weight="bold" onTextLayout={onTextLayout}>
             {name}
           </Text>
-          <Text variant="caption" weight={hidden ? 'bold' : undefined} color="textMuted" onTextLayout={onTextLayout}>
+          <Text variant="caption" weight={hidden ? 'bold' : undefined} color="textMuted" onTextLayout={onLineLayout}>
             {line}
           </Text>
         </View>

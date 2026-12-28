@@ -24,6 +24,10 @@ export const UNDO_TOAST_SEC = 10;
 /** Lines a procedure name may take in a two-column grid before the grid goes to one column (2.3, 5.2). */
 export const SERVICE_NAME_MAX_LINES = 2;
 
+/** A room's hours on «Послуги й кабінети» stay beside «+ послуга» for at most this many lines; longer,
+ * «+ послуга» moves under them, so a large phone font does not squeeze the hours into a narrow column. */
+export const ROOM_HOURS_MAX_LINES_BESIDE = 2;
+
 /** Digits a number must have before search looks for it: fewer would match half the patients (8.1). */
 export const SEARCH_MIN_DIGITS = 3;
 
