@@ -29,6 +29,8 @@ describe('clinic dates', () => {
     expect(isDayKey('2026-02-31')).toBe(false);
     expect(isDayKey('2026-13-01')).toBe(false);
     expect(isDayKey('15.12.2026')).toBe(false);
+    expect(isDayKey('9999-12-30')).toBe(true);
+    expect(isDayKey('9999-12-31')).toBe(false);
   });
 
   it('takes the calendar day in Kyiv, not in UTC', () => {

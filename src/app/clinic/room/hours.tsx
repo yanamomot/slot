@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { Check, Copy, Plus } from '@/ui/icons';
 import { useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
@@ -51,9 +51,8 @@ const HOURS_FAULT = 'Кінець роботи має бути пізніше з
 // The working hours of a room (10.2, 10.4): each weekday's hours or a day off, and the breaks of each
 // working day. "Готово" puts them into the room's form; the room screen saves them with the room and
 // asks first (10.5), and says until then that they are not saved.
-const RoomHours = () => {
+const RoomHoursForm = ({ id }: { id: string }) => {
   const router = useGuardedRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
   const { editFor, update } = useRoomDraft();
   const { space } = useTheme();
@@ -242,6 +241,14 @@ const RoomHours = () => {
       )}
     </View>
   );
+};
+
+const RoomHours = () => {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { rooms } = useData();
+  // A link to a room that is not there (a stale or mistyped one), as on the room screen.
+  if (id !== 'new' && !rooms.some((item) => item.id === id)) return <Redirect href="/clinic/services" />;
+  return <RoomHoursForm id={id} />;
 };
 
 export default RoomHours;

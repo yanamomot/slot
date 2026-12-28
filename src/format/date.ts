@@ -67,9 +67,10 @@ export const isoAt = (key: DayKey, time: string): string =>
 export const clinicIso = (moment: Date | string): string =>
   format(moment, "yyyy-MM-dd'T'HH:mm:ssXXX", { in: inClinic });
 
-// The round trip rejects days that do not exist: "2026-02-31" would roll over to 3 March.
+// The round trip rejects days that do not exist: "2026-02-31" would roll over to 3 March. The next day
+// must be a day key too, because screens step to it: after "9999-12-31" comes a five-digit year.
 export const isDayKey = (value: string): value is DayKey =>
-  DAY_KEY.test(value) && dayKeyOf(startOfDayKey(value)) === value;
+  DAY_KEY.test(value) && dayKeyOf(startOfDayKey(value)) === value && DAY_KEY.test(addDaysToKey(value, 1));
 
 /** The clinic's calendar day of a moment. */
 export const dayKeyOf = (moment: Date | string): DayKey => format(moment, 'yyyy-MM-dd', { in: inClinic });
