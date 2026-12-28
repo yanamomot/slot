@@ -21,10 +21,11 @@ import { dayKeyOf, formatTime, isoAt, momentOf, type DayKey } from '@/format/dat
 // outside the schedule. Those are the conflicts; each gets the nearest free time, or she cancels it.
 
 /** What happens to one conflicting visit: a new time, or it is cancelled. "Undecided": no free time was
- * found and she has not chosen yet; nothing is saved until she does. */
+ * found, or (`taken`) the time she had chosen went to another visit, and she has not chosen yet; nothing
+ * is saved until she does. */
 export type Resolution = {
   appointmentId: string;
-  action: { kind: 'move'; slot: Slot } | { kind: 'cancel' } | { kind: 'undecided' };
+  action: { kind: 'move'; slot: Slot } | { kind: 'cancel' } | { kind: 'undecided'; taken?: true };
 };
 
 export const undecidedIds = (resolutions: readonly Resolution[]): string[] =>
@@ -226,16 +227,18 @@ export const choiceTimes = (
   );
 };
 
-/** "Не скасовувати" on a visit she chose to cancel: the time it had before, if that is still free (another
- * visit may have taken it meanwhile), else no time yet, so she picks one. */
+/** "Не скасовувати" on a visit she chose to cancel: the time it had before, if that is still free, else no
+ * time yet, so she picks one; `taken` when another visit took that time meanwhile. */
 export const keptAction = (
   state: ClinicState,
   resolutions: readonly Resolution[],
   appointment: Appointment,
   before: Resolution['action'],
   now: string,
-): Resolution['action'] =>
-  before.kind === 'move' &&
-  choiceTimes(state, resolutions, appointment, before.slot.day, now).includes(before.slot.time)
+): Resolution['action'] => {
+  if (before.kind === 'undecided') return before;
+  if (before.kind === 'cancel') return { kind: 'undecided' };
+  return choiceTimes(state, resolutions, appointment, before.slot.day, now).includes(before.slot.time)
     ? before
-    : { kind: 'undecided' };
+    : { kind: 'undecided', taken: true };
+};

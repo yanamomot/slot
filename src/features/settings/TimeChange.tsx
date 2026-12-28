@@ -28,7 +28,9 @@ export const TimeChange = ({
         ? planned
           ? 'буде скасовано'
           : 'скасовано'
-        : 'немає вільного часу';
+        : action.taken
+          ? 'виберіть новий час'
+          : 'немає вільного часу';
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
       <Text color="textMuted" accessibilityLabel={`Було: ${oldTime}`} style={{ textDecorationLine: 'line-through' }}>

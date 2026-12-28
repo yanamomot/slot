@@ -68,9 +68,10 @@ const ServicesScreen = () => {
                       {room.hidden ? 'Приховано' : summary.hours}
                     </Text>
                   </View>
-                  {/* As on the procedure rows: the room row opens its name, colour and hours. */}
+                  {/* The room row opens its name, colour and hours; it names the room, so the hint's «Змінити» stays the
+                      service rows' word. */}
                   <Text variant="caption" weight="semibold" color="primaryText">
-                    Змінити
+                    Змінити кабінет
                   </Text>
                 </Tappable>
                 {!room.hidden && (

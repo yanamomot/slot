@@ -254,7 +254,7 @@ const CloseTime = () => {
               {pluralUk(daysBetween(draft.from, draft.to), ['день', 'дні', 'днів'])}.
               {noVisits ? ' Записів у ці дні немає.' : ''}
               {under.length > 0
-                ? ` У ці дні ${countAppointments(under.length)}. Перед закриттям запропонуємо перенести їх.`
+                ? ` У ці дні ${countAppointments(under.length)}. Перед закриттям запропонуємо перенести ${under.length === 1 ? 'його' : 'їх'}.`
                 : ''}
             </Text>
           </View>

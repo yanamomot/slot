@@ -204,15 +204,17 @@ describe('keptAction ("Не скасовувати")', () => {
     expect(keptAction(state([a, b]), resolutions, a, at('11:00'), NOW)).toEqual(at('11:00'));
   });
 
-  it('leaves the visit without a time when another one took it meanwhile', () => {
+  it('leaves the visit without a time, saying the time was taken, when another one took it meanwhile', () => {
     const resolutions: Resolution[] = [
       { appointmentId: 'a', action: { kind: 'cancel' } },
       { appointmentId: 'b', action: at('11:00') },
     ];
-    expect(keptAction(state([a, b]), resolutions, a, at('11:00'), NOW)).toEqual({ kind: 'undecided' });
+    expect(keptAction(state([a, b]), resolutions, a, at('11:00'), NOW)).toEqual({ kind: 'undecided', taken: true });
   });
 
   it('leaves the visit without a time when it had none', () => {
     expect(keptAction(state([a]), [], a, { kind: 'undecided' }, NOW)).toEqual({ kind: 'undecided' });
+    const taken = { kind: 'undecided', taken: true } as const;
+    expect(keptAction(state([a]), [], a, taken, NOW)).toEqual(taken);
   });
 });

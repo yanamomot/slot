@@ -15,7 +15,8 @@ follow the same layout: a `ScrollView`, then a `BottomBar` with one action.
    editor pushes `/clinic/conflicts` (10.6, 11.4).
 4. «Інший час» opens `/clinic/conflict-time` and its calendar; «Скасувати
    запис» marks the visit to be cancelled. A visit with no free time
-   stays undecided («немає вільного часу») and Save waits for her choice.
+   stays undecided («немає вільного часу», or «виберіть новий час» when the
+   time she had picked went to another visit) and Save waits for her choice.
 5. Save runs `replaceClinic` once with the change and the moves, then
    `/clinic/notify` lists whom to call; «Готово» or Back offers «Відмінити»
    and goes back to the list the change was started from. The list is kept
