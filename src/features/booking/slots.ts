@@ -149,7 +149,8 @@ export const freeTimes = (
   );
 };
 
-export type NoFreeReason = 'closed' | 'too_long' | 'passed' | 'full';
+/** `blocked`: time closed by hand leaves no room on a working day, whatever is booked. */
+export type NoFreeReason = 'closed' | 'too_long' | 'blocked' | 'passed' | 'full';
 
 /** Why a day with no free time (`freeTimes` gave none) has none, so she is not sent to look for visits
  * that are not there. */
@@ -164,6 +165,7 @@ export const noFreeReason = (
   if (!hoursOf(data, roomId, day)) return 'closed';
   const emptyDay = { ...data, appointments: [], closures: [] };
   if (fittingTimes(emptyDay, roomId, day, durationMin).length === 0) return 'too_long';
+  if (fittingTimes({ ...data, appointments: [] }, roomId, day, durationMin).length === 0) return 'blocked';
   // A time that fits and is still not offered today has gone by.
   const passed = day === dayKeyOf(now) && fittingTimes(data, roomId, day, durationMin, patientBusy).length > 0;
   return passed ? 'passed' : 'full';

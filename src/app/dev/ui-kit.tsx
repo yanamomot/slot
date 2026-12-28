@@ -634,7 +634,7 @@ const UiKitScreen = () => {
       </Section>
 
       <Section title="NoFreeTimeCard">
-        {(['full', 'closed', 'passed', 'too_long'] as const).map((reason) => (
+        {(['full', 'closed', 'blocked', 'passed', 'too_long'] as const).map((reason) => (
           <NoFreeTimeCard key={reason} day={today} roomName="Ендоскопія" reason={reason} />
         ))}
       </Section>

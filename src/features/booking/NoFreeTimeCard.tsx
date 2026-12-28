@@ -17,6 +17,8 @@ const reasonText = (reason: NoFreeReason, roomName: string): string => {
       return 'Цього дня кабінет не працює';
     case 'too_long':
       return 'Послуга не вміщається в робочий час кабінету';
+    case 'blocked':
+      return 'Через закритий час цього дня записати не можна';
     case 'passed':
       return 'Сьогодні вільний час уже минув';
     case 'full':

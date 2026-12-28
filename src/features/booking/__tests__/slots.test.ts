@@ -4,6 +4,7 @@ import { DEMO_NOW, appointments, closures, dailyBreaks, workingHours } from '@/d
 
 import { ceilToStep, freeTimes, hoursOf, nearestFree, noFreeReason, overlapsWith, type ScheduleData } from '../slots';
 import { demoId } from '@/data/demoIds';
+import type { ClockTime } from '@/data/types';
 
 const data = { appointments, dailyBreaks, workingHours, closures };
 const TODAY = '2026-12-15';
@@ -89,6 +90,23 @@ describe('why a day has no free time (4.3)', () => {
     const all = [{ start: '00:00', end: '23:59' }] as const;
     expect(noFreeReason(data, endo, TODAY, 30, EVENING, all)).toBe('full');
     expect(noFreeReason(data, endo, '2026-12-17', 30, DEMO_NOW, all)).toBe('full');
+  });
+
+  const shut = (day: string, start: ClockTime, end: ClockTime) => ({
+    ...data,
+    closures: [{ id: 'c-time', roomId: endo, kind: 'time' as const, day, start, end }],
+  });
+
+  it('says the time is closed when a closure by hand leaves no room, with or without visits', () => {
+    expect(noFreeReason(shut('2026-12-17', '00:00', '23:55'), endo, '2026-12-17', 30, DEMO_NOW)).toBe('blocked');
+    expect(noFreeReason(shut(TODAY, '00:00', '23:55'), endo, TODAY, 30, EVENING)).toBe('blocked');
+    // The gap left before the closure is shorter than the service.
+    expect(noFreeReason(shut('2026-12-17', '08:15', '23:55'), endo, '2026-12-17', 30, DEMO_NOW)).toBe('blocked');
+  });
+
+  it('says all is taken when a closure leaves room that the visits fill', () => {
+    const all = [{ start: '00:00', end: '23:59' }] as const;
+    expect(noFreeReason(shut('2026-12-17', '12:00', '23:55'), endo, '2026-12-17', 30, DEMO_NOW, all)).toBe('full');
   });
 });
 

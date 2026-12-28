@@ -25,7 +25,7 @@ const ConflictTime = () => {
   const router = useGuardedRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
-  const { resolutions, resolve, choiceDay: day, browse } = useChange();
+  const { resolve, choiceDay: day, browse } = useChange();
   const list = useConflictList();
   const { space } = useTheme();
   const toastSpace = useToastSpace();
@@ -68,7 +68,7 @@ const ConflictTime = () => {
           <NoFreeTimeCard
             day={day}
             roomName={room.name}
-            reason={choiceNoFreeReason(after, resolutions, appointment, day, data.now)}
+            reason={choiceNoFreeReason(after, settled, appointment, day, data.now)}
           />
         ) : (
           <FreeTimes
