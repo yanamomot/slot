@@ -8,6 +8,8 @@ import {
   followPatient,
   knownPatient,
   nameAfterTyping,
+  nameForNumber,
+  otherPersonChosen,
   noShowCount,
   patientsOnPhone,
   personRecords,
@@ -141,6 +143,30 @@ describe('a number typed by hand (row 3)', () => {
   it('leaves the name empty when booking another person on the number', () => {
     const another = { ...empty, anotherPerson: true };
     expect(nameAfterTyping(patients, another, '099 000 00 13').name).toBe('');
+  });
+});
+
+describe('several people on one number', () => {
+  it('fills the name only when one person has the number', () => {
+    expect(nameForNumber(patients, '+380990000013', null)).toBe('Коваль Ірина');
+    expect(nameForNumber(patients, '+380990000015', 'Лисенко Ганна')).toBe('');
+  });
+
+  it('takes the contact name when nobody in the records has the number', () => {
+    expect(nameForNumber(patients, '+380990000020', 'Тест Олена')).toBe('Тест Олена');
+    expect(nameForNumber(patients, '+380990000020', null)).toBe('');
+  });
+
+  it('leaves a typed family number without a name', () => {
+    const empty = { name: '', nameFromNumber: false, anotherPerson: false };
+    expect(nameAfterTyping(patients, empty, '099 000 00 15')).toEqual({ name: '', nameFromNumber: false });
+  });
+
+  it('marks «Інша людина» only once she chose it or typed a name nobody has', () => {
+    expect(otherPersonChosen(false, { name: '', otherChosen: false })).toBe(false);
+    expect(otherPersonChosen(false, { name: '', otherChosen: true })).toBe(true);
+    expect(otherPersonChosen(false, { name: 'Лисенко Петро', otherChosen: false })).toBe(true);
+    expect(otherPersonChosen(true, { name: 'Лисенко Марко', otherChosen: true })).toBe(false);
   });
 });
 
