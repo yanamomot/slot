@@ -6,14 +6,32 @@ import { delimiter, join, resolve } from 'node:path';
 
 const SCRIPT = resolve(__dirname, '../release-check.sh');
 
-// Stand-ins for npm and npx: they record the call, and npx answers as eas-cli does, notes before the JSON.
+// Stand-ins for npm and npx: they record the call. npx answers as the Supabase CLI lists migrations (the
+// second one in the cloud only when REMOTE_SECOND is set) and as eas-cli does, notes before the JSON, or
+// notes only with NO_JSON.
 const NPM = '#!/bin/sh\necho "npm $*" >> "$CALLS"\n[ "$*" != "$FAILING" ]\n';
 const NPX = `#!/bin/sh
 echo "npx $*" >> "$CALLS"
-echo "Environment variables loaded"
-echo
-printf '{\\n"fingerprint1": {"hash": "aaa"},\\n"fingerprint2": {"hash": "%s"}\\n}\\n' "$LOCAL_HASH"
+case "$1 $2" in
+  "supabase migration")
+    printf '  Local | Remote | Time (UTC)\\n  ---|---|---\\n'
+    printf '  20260101000000 | 20260101000000 | x\\n  20260102000000 | %s | x\\n' "$REMOTE_SECOND"
+    ;;
+  "eas-cli build:list")
+    echo "Environment variables loaded"
+    printf '[{"id": "build-new", "createdAt": "2026-12-27T10:00:00Z"}]\\n'
+    ;;
+  "eas-cli fingerprint:compare")
+    echo "Environment variables loaded"
+    echo
+    [ -n "$NO_JSON" ] && { echo "You are not logged in"; exit 0; }
+    printf '{\\n"fingerprint1": {"hash": "aaa"},\\n"fingerprint2": {"hash": "%s"}\\n}\\n' "$LOCAL_HASH"
+    ;;
+esac
 `;
+
+const CHECKS = ['npm run typecheck', 'npm run lint', 'npm test'];
+const MIGRATIONS = 'npx supabase migration list --remote=postgres://test';
 
 let root: string;
 let repo: string;
@@ -32,6 +50,17 @@ beforeEach(() => {
   }
   writeFileSync(join(root, 'calls'), '');
   execFileSync('git', ['init', '--quiet'], { cwd: repo });
+  mkdirSync(join(repo, 'supabase', 'migrations'), { recursive: true });
+  writeFileSync(join(repo, 'supabase', 'migrations', '20260101000000_first.sql'), '');
+  writeFileSync(join(repo, 'supabase', 'migrations', '20260102000000_second.sql'), '');
+  execFileSync('git', ['add', '.'], { cwd: repo });
+  execFileSync(
+    'git',
+    ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '--quiet', '-m', 'init'],
+    {
+      cwd: repo,
+    },
+  );
 });
 
 afterEach(() => {
@@ -47,6 +76,9 @@ const check = (args: string[], env: Record<string, string> = {}) =>
       PATH: `${join(root, 'bin')}${delimiter}${process.env.PATH ?? ''}`,
       CALLS: join(root, 'calls'),
       LOCAL_HASH: 'aaa',
+      REMOTE_SECOND: '20260102000000',
+      RELEASE_DB_URL: 'postgres://test',
+      NO_JSON: '',
       ...env,
     },
   });
@@ -54,22 +86,32 @@ const check = (args: string[], env: Record<string, string> = {}) =>
 const calls = () => readFileSync(join(root, 'calls'), 'utf8').trim().split('\n').filter(Boolean);
 
 describe('release-check.sh', () => {
-  it('passes a clean tree with green checks and the fingerprint of the build', () => {
-    const result = check(['build-1', 'preview']);
+  it('passes a clean tree with green checks, every migration in the cloud and the fingerprint of the build', () => {
+    const result = check(['preview', 'build-1']);
 
     expect(result.status).toBe(0);
     expect(calls()).toEqual([
-      'npm run typecheck',
-      'npm run lint',
-      'npm test',
+      ...CHECKS,
+      MIGRATIONS,
       'npx eas-cli fingerprint:compare --build-id build-1 --environment preview --non-interactive --json',
     ]);
+  });
+
+  it('compares with the newest finished build of the profile when no id is given, and says which', () => {
+    const result = check(['production']);
+
+    expect(result.status).toBe(0);
+    expect(calls().slice(-2)).toEqual([
+      'npx eas-cli build:list --platform android --build-profile production --status finished --limit 1 --json --non-interactive',
+      'npx eas-cli fingerprint:compare --build-id build-new --environment production --non-interactive --json',
+    ]);
+    expect(result.stderr).toContain('newest finished production build build-new');
   });
 
   it('refuses a tree with uncommitted files before running anything', () => {
     writeFileSync(join(repo, 'draft.ts'), '');
 
-    const result = check(['build-1', 'preview']);
+    const result = check(['preview', 'build-1']);
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('draft.ts');
@@ -77,21 +119,50 @@ describe('release-check.sh', () => {
   });
 
   it('stops at a failing check', () => {
-    const result = check(['build-1', 'preview'], { FAILING: 'run lint' });
+    const result = check(['preview', 'build-1'], { FAILING: 'run lint' });
 
     expect(result.status).not.toBe(0);
     expect(calls()).toEqual(['npm run typecheck', 'npm run lint']);
   });
 
+  it('refuses an update whose cloud lacks a migration, before the fingerprint', () => {
+    const result = check(['production', 'build-1'], { REMOTE_SECOND: '' });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('slot-prod lacks these migrations');
+    expect(result.stderr).toContain('20260102000000_second.sql');
+    expect(calls()).toEqual([...CHECKS, MIGRATIONS]);
+  });
+
+  it('asks for the database URL in a terminal only, never reading it from a file', () => {
+    const result = check(['preview', 'build-1'], { RELEASE_DB_URL: '' });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('session pooler URL of slot-test');
+    expect(calls()).toEqual(CHECKS);
+  });
+
   it('refuses another fingerprint, though eas-cli exits with 0', () => {
-    const result = check(['build-1', 'production'], { LOCAL_HASH: 'bbb' });
+    const result = check(['production', 'build-1'], { LOCAL_HASH: 'bbb' });
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('differs from build build-1');
   });
 
-  it.each([[[]], [['build-1']], [['build-1', 'staging']]])('refuses the arguments %j', (args) => {
-    expect(check(args).status).toBe(1);
-    expect(calls()).toEqual([]);
+  it('reports an EAS answer without JSON as such, not as another fingerprint', () => {
+    const result = check(['production', 'build-1'], { NO_JSON: '1' });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('gave no JSON');
+    expect(result.stderr).toContain('You are not logged in');
+    expect(result.stderr).not.toContain('differs');
   });
+
+  it.each([[[]], [['build-1']], [['staging']], [['preview', 'build-1', 'extra']]])(
+    'refuses the arguments %j',
+    (args) => {
+      expect(check(args).status).toBe(1);
+      expect(calls()).toEqual([]);
+    },
+  );
 });
