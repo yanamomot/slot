@@ -6,10 +6,13 @@ import { nearestFree } from '@/features/booking/slots';
 import { addDaysToKey, dayKeyOf, isoAt } from '@/format/date';
 
 import {
+  cancelAllLabel,
+  choicesChanged,
   conflictsOf,
   keptAction,
   outcomeOf,
   proposeResolutions,
+  recheckedResolutions,
   scheduleForChoice,
   undecidedIds,
   withResolutions,
@@ -209,12 +212,90 @@ describe('keptAction ("Не скасовувати")', () => {
       { appointmentId: 'a', action: { kind: 'cancel' } },
       { appointmentId: 'b', action: at('11:00') },
     ];
-    expect(keptAction(state([a, b]), resolutions, a, at('11:00'), NOW)).toEqual({ kind: 'undecided', taken: true });
+    expect(keptAction(state([a, b]), resolutions, a, at('11:00'), NOW)).toEqual({
+      kind: 'undecided',
+      stale: { reason: 'taken', time: '11:00' },
+    });
   });
 
   it('leaves the visit without a time when it had none', () => {
     expect(keptAction(state([a]), [], a, { kind: 'undecided' }, NOW)).toEqual({ kind: 'undecided' });
-    const taken = { kind: 'undecided', taken: true } as const;
+    const taken = { kind: 'undecided', stale: { reason: 'taken', time: '11:00' } } as const;
     expect(keptAction(state([a]), [], a, taken, NOW)).toEqual(taken);
+  });
+});
+
+describe('recheckedResolutions (a list left open)', () => {
+  const a = visit('a', `${WEDNESDAY}T10:00:00+02:00`);
+  const at = (time: string): Resolution => ({
+    appointmentId: 'a',
+    action: { kind: 'move', slot: { day: WEDNESDAY, time } },
+  });
+  const lost = (reason: 'taken' | 'passed', time: string): Resolution => ({
+    appointmentId: 'a',
+    action: { kind: 'undecided', stale: { reason, time } },
+  });
+
+  it('keeps the proposed times while they are free', () => {
+    const visits = [a, visit('b', `${WEDNESDAY}T10:00:00+02:00`)];
+    const proposed = proposeResolutions(state(visits), visits, NOW);
+    expect(recheckedResolutions(state(visits), proposed, NOW)).toEqual(proposed);
+  });
+
+  it('drops a time that went by', () => {
+    const later = `${WEDNESDAY}T11:00:00+02:00`;
+    expect(recheckedResolutions(state([a]), [at('11:00')], later)).toEqual([lost('passed', '11:00')]);
+  });
+
+  it('drops a time another visit of the room took meanwhile', () => {
+    const taker = visit('new', `${WEDNESDAY}T11:00:00+02:00`);
+    expect(recheckedResolutions(state([a, taker]), [at('11:00')], NOW)).toEqual([lost('taken', '11:00')]);
+  });
+
+  it('drops a time the same person now has in another room', () => {
+    const own = visit('own', `${WEDNESDAY}T11:00:00+02:00`, { patientId: a.patientId, roomId: demoId('room-us') });
+    expect(recheckedResolutions(state([a, own]), [at('11:00')], NOW)).toEqual([lost('taken', '11:00')]);
+  });
+
+  it('drops a time outside the hours the room has now', () => {
+    expect(recheckedResolutions(state([a], []), [at('11:00')], NOW)).toEqual([lost('taken', '11:00')]);
+  });
+
+  it('keeps a free time that is off the grid of free times', () => {
+    expect(recheckedResolutions(state([a]), [at('11:05')], NOW)).toEqual([at('11:05')]);
+  });
+
+  it('leaves a cancel and a visit without a time as they are', () => {
+    const resolutions: Resolution[] = [{ appointmentId: 'a', action: { kind: 'cancel' } }];
+    expect(recheckedResolutions(state([a]), resolutions, NOW)).toEqual(resolutions);
+  });
+});
+
+describe('choicesChanged', () => {
+  const proposed: Resolution[] = [
+    { appointmentId: 'a', action: { kind: 'move', slot: { day: WEDNESDAY, time: '11:00' } } },
+  ];
+
+  it('is false while every visit is as proposed', () => {
+    expect(choicesChanged(proposed, [...proposed])).toBe(false);
+  });
+
+  it('is true after another time or a cancel', () => {
+    const other: Resolution = { appointmentId: 'a', action: { kind: 'move', slot: { day: WEDNESDAY, time: '12:00' } } };
+    expect(choicesChanged(proposed, [other])).toBe(true);
+    expect(choicesChanged(proposed, [{ appointmentId: 'a', action: { kind: 'cancel' } }])).toBe(true);
+  });
+});
+
+describe('cancelAllLabel', () => {
+  const cancel = (id: string): Resolution => ({ appointmentId: id, action: { kind: 'cancel' } });
+
+  it('names the save by the cancels when nothing is moved', () => {
+    expect(cancelAllLabel([cancel('a')], 'закрити')).toBe('Скасувати запис і закрити');
+    expect(cancelAllLabel([cancel('a'), cancel('b')], 'змінити години')).toBe('Скасувати записи й змінити години');
+  });
+
+  it('is null while some visit is not cancelled', () => {
+    expect(cancelAllLabel([cancel('a'), { appointmentId: 'b', action: { kind: 'undecided' } }], 'зберегти')).toBeNull();
   });
 });

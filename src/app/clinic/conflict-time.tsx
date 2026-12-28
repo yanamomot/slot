@@ -9,7 +9,7 @@ import { hoursOf } from '@/features/booking/slots';
 import { WeekStrip } from '@/features/day/WeekStrip';
 import { announceNewTime } from '@/features/settings/TimeChange';
 import { useChange } from '@/features/settings/change';
-import { choiceTimes } from '@/features/settings/conflicts';
+import { choiceTimes, recheckedResolutions } from '@/features/settings/conflicts';
 import { dayKeyOf } from '@/format/date';
 import { shortNameOf } from '@/format/text';
 import { useBottomSpace } from '@/hooks/useBottomSpace';
@@ -28,7 +28,6 @@ const ConflictTime = () => {
   const { space } = useTheme();
   const toastSpace = useToastSpace();
   const bottomSpace = useBottomSpace();
-  const action = resolutions.find(({ appointmentId }) => appointmentId === id)?.action;
   const appointment = change?.conflicts.find((item) => item.id === id);
   const today = dayKeyOf(data.now);
   if (!change || !appointment || !day) {
@@ -38,7 +37,10 @@ const ConflictTime = () => {
   const after = change.apply(data.clinic);
   const patient = lookup(data.patients, appointment.patientId, 'patient');
   const room = lookup(after.rooms, appointment.roomId, 'room');
-  const times = choiceTimes(after, resolutions, appointment, day, data.now);
+  // A time of the list that went by or was taken meanwhile holds nothing here either.
+  const settled = recheckedResolutions(after, resolutions, data.now);
+  const action = settled.find(({ appointmentId }) => appointmentId === id)?.action;
+  const times = choiceTimes(after, settled, appointment, day, data.now);
 
   return (
     <View style={{ flex: 1 }}>

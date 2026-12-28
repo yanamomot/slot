@@ -118,6 +118,7 @@ const CloseTime = () => {
           returnTo: '/settings',
           subtitle: `${countAppointments(under.length)} ${pluralUk(under.length, ['потрапляє', 'потрапляють', 'потрапляють'])} під закриття`,
           saveLabel: moveLabel(under.length),
+          saveEnding: 'закрити',
           done: `${who} закрито`,
         },
         data.clinic,

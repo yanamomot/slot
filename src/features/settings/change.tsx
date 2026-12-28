@@ -5,7 +5,7 @@ import type { Appointment, ClinicState } from '@/data/types';
 import type { DayKey } from '@/format/date';
 import { countAppointments } from '@/format/plural';
 
-import { proposeResolutions, type Resolution } from './conflicts';
+import { choicesChanged, proposeResolutions, type Resolution, type SaveEnding } from './conflicts';
 import { readSavedChange, toggleCalled, writeSavedChange, type SavedChange } from './savedChange';
 
 // A change of the settings that leaves visits outside the schedule, held between the editor and the
@@ -19,6 +19,8 @@ export type PendingChange = {
   subtitle: string;
   /** The main button: "Перенести й зберегти". */
   saveLabel: string;
+  /** How the button ends when every visit is cancelled instead: "Скасувати записи й закрити". */
+  saveEnding: SaveEnding;
   /** The end of the toast after the visits: "тривалість змінено". */
   done: string;
   /** The list the change was started from, shown again once it is saved. */
@@ -28,6 +30,8 @@ export type PendingChange = {
 type ChangeValue = {
   change: PendingChange | null;
   resolutions: readonly Resolution[];
+  /** Whether she chose anything other than the proposed times. */
+  changed: boolean;
   /** Holds a change and gives every conflict the nearest free time in `clinic` as changed. */
   start: (change: PendingChange, clinic: ClinicState, now: string) => void;
   /** Another time or a cancel for one conflict ("Інший час", "Скасувати запис"). */
@@ -47,14 +51,21 @@ type ChangeValue = {
 const ChangeContext = createContext<ChangeValue | null>(null);
 
 export const ChangeProvider = ({ children }: { children: ReactNode }) => {
-  const [held, setHeld] = useState<{ change: PendingChange; resolutions: readonly Resolution[] } | null>(null);
+  const [held, setHeld] = useState<{
+    change: PendingChange;
+    proposed: readonly Resolution[];
+    resolutions: readonly Resolution[];
+  } | null>(null);
   const [choiceDay, setChoiceDay] = useState<DayKey | null>(null);
   const [saved, setSaved] = useState(readSavedChange);
   const value: ChangeValue = {
     change: held?.change ?? null,
     resolutions: held?.resolutions ?? [],
-    start: (change, clinic, now) =>
-      setHeld({ change, resolutions: proposeResolutions(change.apply(clinic), change.conflicts, now) }),
+    changed: held !== null && choicesChanged(held.proposed, held.resolutions),
+    start: (change, clinic, now) => {
+      const proposed = proposeResolutions(change.apply(clinic), change.conflicts, now);
+      setHeld({ change, proposed, resolutions: proposed });
+    },
     resolve: (resolution) =>
       setHeld((current) => {
         if (!current) throw new Error('No change to resolve');

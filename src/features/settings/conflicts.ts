@@ -1,6 +1,8 @@
 import type { Appointment, ClinicState } from '@/data/types';
 import { appointmentsOfDay, hasStarted, isOver, startOf } from '@/data/visit';
+import type { PickState } from '@/features/booking/pick';
 import {
+  addMinutesToClock,
   busyOf,
   closuresOf,
   hoursOf,
@@ -20,12 +22,15 @@ import { dayKeyOf, formatTime, isoAt, momentOf, type DayKey } from '@/format/dat
 // налаштувань, що зачіпають записи"): new hours, a closure or a longer procedure can leave visits
 // outside the schedule. Those are the conflicts; each gets the nearest free time, or she cancels it.
 
+/** A time chosen on the list that cannot be saved any more: it went by, or it is no longer free. */
+export type StaleTime = { reason: Exclude<PickState, 'free'>; time: string };
+
 /** What happens to one conflicting visit: a new time, or it is cancelled. "Undecided": no free time was
- * found, or (`taken`) the time she had chosen went to another visit, and she has not chosen yet; nothing
+ * found, or (`stale`) the time chosen for it cannot be saved any more, and she has not chosen yet; nothing
  * is saved until she does. */
 export type Resolution = {
   appointmentId: string;
-  action: { kind: 'move'; slot: Slot } | { kind: 'cancel' } | { kind: 'undecided'; taken?: true };
+  action: { kind: 'move'; slot: Slot } | { kind: 'cancel' } | { kind: 'undecided'; stale?: StaleTime };
 };
 
 export const undecidedIds = (resolutions: readonly Resolution[]): string[] =>
@@ -227,8 +232,50 @@ export const choiceTimes = (
   );
 };
 
+/** Why a visit cannot go to a time among the visits of that day, or null when it can. Any free time does,
+ * not only one of the grid "Інший час" offers: the grid moves as the other choices change. */
+const staleReason = (
+  schedule: ClinicState,
+  appointment: Appointment,
+  slot: Slot,
+  now: string,
+): StaleTime['reason'] | null => {
+  if (momentOf(slot.day, slot.time).getTime() <= new Date(now).getTime()) return 'passed';
+  const hours = hoursOf(schedule, appointment.roomId, slot.day);
+  const span = { start: slot.time, end: addMinutesToClock(slot.time, appointment.durationMin) };
+  const busy = [...busyOf(schedule, appointment.roomId, slot.day), ...personBusy(schedule.appointments, appointment)];
+  const free =
+    hours !== undefined && span.start >= hours.start && span.end <= hours.end && !busy.some((b) => overlaps(b, span));
+  return free ? null : 'taken';
+};
+
+/** The choices as they stand now, for a list left open while she calls: a new time that went by, or that
+ * another visit or a change of the schedule took since it was chosen, is no choice any more. `state` is
+ * the state after the change. */
+export const recheckedResolutions = (
+  state: ClinicState,
+  resolutions: readonly Resolution[],
+  now: string,
+): Resolution[] => {
+  const moved = without(withResolutions(state, resolutions), new Set(undecidedIds(resolutions)));
+  // Grouped once: a long closure lists many visits.
+  const days = byDay(activeSinceToday(moved.appointments, now));
+  const appointments = new Map(state.appointments.map((item) => [item.id, item]));
+  return resolutions.map((resolution) => {
+    const { appointmentId, action } = resolution;
+    if (action.kind !== 'move') return resolution;
+    const appointment = appointments.get(appointmentId);
+    if (!appointment) throw new Error(`No appointment ${appointmentId}`);
+    const others = (days.get(action.slot.day) ?? []).filter(({ id }) => id !== appointmentId);
+    const reason = staleReason({ ...moved, appointments: others }, appointment, action.slot, now);
+    return reason
+      ? { appointmentId, action: { kind: 'undecided', stale: { reason, time: action.slot.time } } }
+      : resolution;
+  });
+};
+
 /** "Не скасовувати" on a visit she chose to cancel: the time it had before, if that is still free, else no
- * time yet, so she picks one; `taken` when another visit took that time meanwhile. */
+ * time yet, so she picks one. */
 export const keptAction = (
   state: ClinicState,
   resolutions: readonly Resolution[],
@@ -238,7 +285,28 @@ export const keptAction = (
 ): Resolution['action'] => {
   if (before.kind === 'undecided') return before;
   if (before.kind === 'cancel') return { kind: 'undecided' };
-  return choiceTimes(state, resolutions, appointment, before.slot.day, now).includes(before.slot.time)
-    ? before
-    : { kind: 'undecided', taken: true };
+  const back = resolutions.map((item) =>
+    item.appointmentId === appointment.id ? { appointmentId: appointment.id, action: before } : item,
+  );
+  const checked = recheckedResolutions(state, back, now).find((item) => item.appointmentId === appointment.id);
+  if (!checked) throw new Error(`No choice for appointment ${appointment.id}`);
+  return checked.action;
+};
+
+const choiceKey = ({ appointmentId, action }: Resolution): string =>
+  `${appointmentId} ${action.kind === 'move' ? `${action.slot.day} ${action.slot.time}` : action.kind}`;
+
+/** Whether she chose anything other than what was proposed, so leaving the list asks first. */
+export const choicesChanged = (proposed: readonly Resolution[], current: readonly Resolution[]): boolean => {
+  const kept = new Set(proposed.map(choiceKey));
+  return current.some((item) => !kept.has(choiceKey(item)));
+};
+
+/** How the save ends on "Перенести записи": "Скасувати записи й закрити". */
+export type SaveEnding = 'закрити' | 'змінити години' | 'зберегти';
+
+/** The save when every visit is cancelled and nothing moves; null while something does or is undecided. */
+export const cancelAllLabel = (resolutions: readonly Resolution[], ending: SaveEnding): string | null => {
+  if (resolutions.length === 0 || resolutions.some(({ action }) => action.kind !== 'cancel')) return null;
+  return `${resolutions.length === 1 ? 'Скасувати запис і' : 'Скасувати записи й'} ${ending}`;
 };
