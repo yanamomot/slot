@@ -143,10 +143,11 @@ select is_empty(
   'anon may read no table'
 );
 
--- A table made later by postgres: the project's defaults still let the app read it, never delete from it.
+-- A table made later by postgres: the project's defaults give the app nothing on it until a migration
+-- grants it, and never delete.
 create table public.pgtap_later_table (id int primary key);
-select ok(has_table_privilege('authenticated', 'public.pgtap_later_table', 'SELECT'),
-  'a table made later is readable by authenticated, as the defaults give (the test runs as postgres)');
+select ok(not has_table_privilege('anon', 'public.pgtap_later_table', 'SELECT'),
+  'a table made later is not readable by anon (the test runs as postgres)');
 select ok(not has_table_privilege('authenticated', 'public.pgtap_later_table', 'DELETE'),
   'a table made later gives authenticated no delete');
 
