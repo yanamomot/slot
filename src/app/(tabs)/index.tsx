@@ -106,7 +106,7 @@ const DayScreen = () => {
         <ClockNotice />
         {sync.state.kind !== 'saved' && (
           <View style={{ paddingTop: space.lg, paddingHorizontal: space.lg }}>
-            <SyncNotice state={sync.state} onSignIn={() => void signIn()} onReport={sync.sendReport} />
+            <SyncNotice state={sync.state} onSignIn={() => void signIn()} />
           </View>
         )}
         <UpdateNotice />

@@ -10,13 +10,7 @@ const SAMPLE_FAILED: RestoreState = { kind: 'failed', cause: 'offline' };
 
 const RestorePreview = () => {
   const { state } = useLocalSearchParams<{ state?: string }>();
-  return (
-    <RestoreScreen
-      restore={state === 'failed' ? SAMPLE_FAILED : SAMPLE_RUNNING}
-      onRetry={() => undefined}
-      onReport={() => undefined}
-    />
-  );
+  return <RestoreScreen restore={state === 'failed' ? SAMPLE_FAILED : SAMPLE_RUNNING} onRetry={() => undefined} />;
 };
 
 const RestorePreviewRoute = () => (__DEV__ ? <RestorePreview /> : <Redirect href="/" />);

@@ -21,7 +21,7 @@ export type ClearPhone = {
  * also after a restart, and keeps offering it while it fails. */
 export const useClearPhone = (): ClearPhone => {
   const { wipeLocal } = useData();
-  const { forget } = useSync();
+  const { forget, report } = useSync();
   const [failed, setFailed] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   // A tap while a try runs is ignored; after a failure the next tap tries again.
@@ -37,6 +37,7 @@ export const useClearPhone = (): ClearPhone => {
       });
       setFailed(!cleared);
       setSheetOpen(!cleared);
+      if (!cleared) report('wipe-failed');
       return cleared;
     });
   const clearIfOwed = useEffectEvent(() => {

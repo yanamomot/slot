@@ -4,3 +4,4 @@ import { jest } from '@jest/globals';
 // calls the app's own logic makes are here.
 export const captureException = jest.fn();
 export const captureMessage = jest.fn();
+export const captureEvent = jest.fn();

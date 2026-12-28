@@ -19,7 +19,6 @@ Put them in `.env.local` for local work, and in the EAS environments `preview` a
 | `EXPO_PUBLIC_SUPABASE_URL`             | the app (it does not start without it)                                                                                            |
 | `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | the app (it does not start without it)                                                                                            |
 | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`     | Google sign-in (the app does not start without it)                                                                                |
-| `EXPO_PUBLIC_REPORT_EMAIL`             | sending a report; without it that button ends on the crash screen                                                                 |
 | `EXPO_PUBLIC_SENTRY_DSN`               | crash reports; optional locally, an EAS build stops without it                                                                    |
 | `SENTRY_AUTH_TOKEN`                    | uploading source maps                                                                                                             |
 | `APP_NAME`                             | the app's name; optional, `slot` without it                                                                                       |

@@ -10,19 +10,20 @@ import { IconCircle } from '@/ui/IconCircle';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { Text } from '@/ui/Text';
 
+import { REPORTED } from './SyncNotice';
 import type { RestoreFailure, RestoreState } from './SyncProvider';
 
-type RestoreScreenProps = { restore: RestoreState; onRetry: () => void; onReport: () => void };
+type RestoreScreenProps = { restore: RestoreState; onRetry: () => void };
 
 const FAILURE_TEXTS: Readonly<Record<RestoreFailure, string>> = {
   offline: 'Перевірте, чи є інтернет, і натисніть «Спробувати ще раз».',
   cloudDown: 'Хмара зараз не відповідає. Зачекайте кілька хвилин і натисніть «Спробувати ще раз».',
-  other: 'Відновити їх зараз не виходить. Надішліть звіт Яні — вона подивиться.',
+  other: 'Відновити їх зараз не виходить.',
 };
 
 /** The records coming back from the cloud to an empty phone (13.4), and the restore that broke off
- * (13.11), with "Спробувати ще раз". */
-export const RestoreScreen = ({ restore, onRetry, onReport }: RestoreScreenProps) => {
+ * (13.11), with "Спробувати ще раз"; Yana gets the report of a broken one by itself (`SyncProvider`). */
+export const RestoreScreen = ({ restore, onRetry }: RestoreScreenProps) => {
   const { colors, space } = useTheme();
   const failed = restore.kind === 'failed';
   const progress = restore.kind === 'running' ? restore.progress : null;
@@ -45,10 +46,15 @@ export const RestoreScreen = ({ restore, onRetry, onReport }: RestoreScreenProps
           {failed ? 'Не вдалося відновити записи' : 'Відновлюємо записи з хмари…'}
         </Text>
         {restore.kind === 'failed' ? (
-          <Text color="textMuted" style={{ textAlign: 'center' }}>
-            Записи в хмарі в безпеці. {FAILURE_TEXTS[restore.cause]} Поки записи не відновлено, записувати нових
-            пацієнтів не можна.
-          </Text>
+          <>
+            <Text color="textMuted" style={{ textAlign: 'center' }}>
+              Записи в хмарі в безпеці. {FAILURE_TEXTS[restore.cause]} Поки записи не відновлено, записувати нових
+              пацієнтів не можна.
+            </Text>
+            <Text color="textMuted" style={{ textAlign: 'center' }}>
+              {REPORTED}
+            </Text>
+          </>
         ) : (
           <>
             <View style={{ alignSelf: 'stretch' }}>
@@ -70,9 +76,8 @@ export const RestoreScreen = ({ restore, onRetry, onReport }: RestoreScreenProps
         )}
       </View>
       {failed && (
-        <BottomBar gap="md">
+        <BottomBar>
           <Button label="Спробувати ще раз" variant="primary" size="large" onPress={onRetry} />
-          <Button label="Надіслати звіт Яні" variant="outline" size="large" onPress={onReport} />
         </BottomBar>
       )}
     </View>

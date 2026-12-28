@@ -4,7 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { TriangleAlert } from '@/ui/icons';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, type ReactNode } from 'react';
 import { Modal, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -66,21 +66,24 @@ const LocalData = ({ children }: { children: ReactNode }) => {
 };
 
 /** The phone's database refused a change: nothing changed, the screen it came from stays with what she
- * typed, and "Спробувати ще раз" tries the same change again. Refused again, the report is offered: the
- * error log in it says why. Only «Закрити без збереження» gives the change up, and says so. */
+ * typed, and "Спробувати ще раз" tries the same change again. Refused again, the report goes to Yana by
+ * itself: the error log in it says why. Only «Закрити без збереження» gives the change up, and says so. */
 const SaveFailedSheet = () => {
   const { saveFailed, saveFailedAgain, retrySave, dismissSaveFailed } = useData();
-  const { sendReport } = useSync();
+  const { report } = useSync();
+  const reportFailure = useEffectEvent(() => report('save-failed'));
+  useEffect(() => {
+    if (saveFailedAgain) reportFailure();
+  }, [saveFailedAgain]);
   return (
     <BottomSheet
       visible={saveFailed}
       // A tap outside or Back would drop the change with no word: only the button below gives it up.
       onClose={() => undefined}
       title="Не вдалося зберегти на телефоні"
-      subtitle="Зміну не збережено. Спробуйте ще раз. Якщо не вийде, надішліть звіт Яні."
+      subtitle="Зміну не збережено. Спробуйте ще раз. Якщо не вийде, напишіть Яні. Звіт про це вона отримає автоматично."
     >
       <Button label="Спробувати ще раз" variant="primary" size="large" onPress={retrySave} />
-      {saveFailedAgain && <Button label="Надіслати звіт Яні" variant="outline" size="large" onPress={sendReport} />}
       <Button label="Закрити без збереження" variant="outline" size="large" onPress={dismissSaveFailed} />
     </BottomSheet>
   );
@@ -214,13 +217,7 @@ const ReloadCover = () => {
       // Back does nothing: the cover goes away by itself once the records are in.
       onRequestClose={() => undefined}
     >
-      {reload !== null && (
-        <RestoreScreen
-          restore={{ kind: 'running', progress: reload }}
-          onRetry={() => undefined}
-          onReport={() => undefined}
-        />
-      )}
+      {reload !== null && <RestoreScreen restore={{ kind: 'running', progress: reload }} onRetry={() => undefined} />}
     </Modal>
   );
 };

@@ -5,7 +5,6 @@ import Storage from 'expo-sqlite/kv-store';
 import * as Updates from 'expo-updates';
 import { createContext, useContext, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
-import Share from 'react-native-share';
 
 import { FULL_RELOAD_SCREEN_AFTER_MS, SYNC_AFTER_CHANGE_MS, SYNC_RETRY_DELAYS_MS } from '@/config';
 import type { RestoreProgress } from '@/data/cloud/restore';
@@ -13,12 +12,11 @@ import { useData, type QueuedCount } from '@/data/store';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { readErrorLog } from '@/features/crashes/errorLog';
 import { reportError } from '@/features/crashes/reportProblem';
-import { BottomSheet } from '@/ui/BottomSheet';
-import { Button } from '@/ui/Button';
 
 import { delayedProgress } from './delayedProgress';
-import { buildReport, REPORT_SUBJECT } from './report';
+import { buildReport } from './report';
 import { createSyncRunner, needsFullReload, type SyncStatus } from './runner';
+import { sendSyncReport, type ReportTrigger } from './sendReport';
 import { reportLongOutage, syncStateOf, type SyncState } from './syncView';
 
 /** Why a restore broke off: what the screen can tell her to do. */
@@ -38,9 +36,9 @@ type Sync = {
   state: SyncState;
   /** Syncs now, unless the sync is off (signed out, or a dev build with it switched off). */
   syncNow: () => void;
-  /** "Надіслати звіт Яні": the state of the sync through the phone's share sheet; a mail app gets it as a
-   * letter to Yana, with her address and the subject already in. */
-  sendReport: () => void;
+  /** Sends Yana the report of the sync (`sendSyncReport`) for what just went wrong, once per start of the
+   * app; the screen only says she will get it. The provider sends its own: refused, stuck, restore-failed. */
+  report: (trigger: ReportTrigger) => void;
   /** After a sign-out the records left the phone, and so does the time of the last sync. */
   forget: () => void;
   /** Dev only: whether the sync runs by itself. Off by default in a dev build, so the Maestro flows on
@@ -54,10 +52,6 @@ type Sync = {
   /** A full reload that holds the phone for long (13.4 over the screen it is on); null otherwise. */
   reload: RestoreProgress | null;
 };
-
-// Yana's address for the reports, from .env.local or EAS env like every other setting of the build.
-// Expo inlines EXPO_PUBLIC_ variables only when each is written out in full.
-const REPORT_EMAIL = process.env.EXPO_PUBLIC_REPORT_EMAIL;
 
 const AUTO_SYNC_KEY = 'dev-auto-sync';
 const LAST_SYNCED_KEY = 'last-synced-at';
@@ -108,10 +102,6 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
   // When the status last changed: the clock "a day without the cloud" is measured on (K2). Each try,
   // a return to the app and the network coming back change the status, so it never lags far behind.
   const [checkedAt, setCheckedAt] = useState(() => Date.now());
-  const [bug, setBug] = useState<Error | null>(null);
-  if (bug) throw bug;
-  // The share of the report failed: she still needs a way to reach Yana.
-  const [reportFailed, setReportFailed] = useState(false);
 
   const [reload, setReload] = useState<RestoreProgress | null>(null);
   const sync = useEffectEvent(async (lastSyncedAt: number | null) => {
@@ -169,7 +159,7 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => reportLongOutage({ status, queued, now: checkedAt }), [status, queued, checkedAt]);
 
   // The sync is off while a new sign-in is needed, so the wait for it is noted here: after a restart a day
-  // later the banner offers the report (K2).
+  // later the report goes to Yana (K2).
   useEffect(() => {
     if (relogin && readTime(PROBLEM_SINCE_KEY) === null) writeTime(PROBLEM_SINCE_KEY, Date.now());
   }, [relogin]);
@@ -234,36 +224,41 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
     runner.current?.afterChange();
   }, [savedCount]);
 
+  const report = (trigger: ReportTrigger) =>
+    sendSyncReport(trigger, async () => {
+      const source = {
+        appVersion: Application.nativeApplicationVersion,
+        build: Application.nativeBuildVersion,
+        updateId: Updates.isEmbeddedLaunch ? null : Updates.updateId,
+        channel: Updates.channel,
+        androidVersion: Device.osVersion,
+        at: Date.now(),
+      };
+      return buildReport(status, queued, await refusedChanges(), source, readErrorLog());
+    });
+
+  // The states that used to offer "Надіслати звіт Яні" send the report by themselves as they appear.
+  const state = syncStateOf({ status, queued, relogin, now: checkedAt });
+  const refusedShown = state.kind === 'failed';
+  const stuckShown = state.kind !== 'saved' && state.kind !== 'failed' && state.stuck;
+  const restoreFailed = !restored && restore.kind === 'failed';
+  const reportNow = useEffectEvent(report);
+  useEffect(() => {
+    if (refusedShown) reportNow('refused');
+  }, [refusedShown]);
+  useEffect(() => {
+    if (stuckShown) reportNow('stuck');
+  }, [stuckShown]);
+  useEffect(() => {
+    if (restoreFailed) reportNow('restore-failed');
+  }, [restoreFailed]);
+
   const value: Sync = {
     status,
     queued,
-    state: syncStateOf({ status, queued, relogin, now: checkedAt }),
+    state,
     syncNow: () => runner.current?.syncNow(),
-    sendReport: () => {
-      if (!REPORT_EMAIL) {
-        setBug(new Error('EXPO_PUBLIC_REPORT_EMAIL is not set: add it to .env.local, or to EAS env for a build'));
-        return;
-      }
-      const address = REPORT_EMAIL;
-      refusedChanges()
-        .then(async (refused) => {
-          const source = {
-            appVersion: Application.nativeApplicationVersion,
-            build: Application.nativeBuildVersion,
-            updateId: Updates.isEmbeddedLaunch ? null : Updates.updateId,
-            channel: Updates.channel,
-            androidVersion: Device.osVersion,
-            at: Date.now(),
-          };
-          const report = buildReport(status, queued, refused, source, readErrorLog());
-          // Closing the sheet without picking an app is no failure.
-          await Share.open({ message: report, subject: REPORT_SUBJECT, email: address, failOnCancel: false });
-        })
-        .catch((error: unknown) => {
-          reportError('Could not send the sync report', error);
-          setReportFailed(true);
-        });
-    },
+    report,
     forget: () => {
       writeTime(LAST_SYNCED_KEY, null);
       writeTime(PROBLEM_SINCE_KEY, null);
@@ -282,19 +277,7 @@ export const SyncProvider = ({ children }: { children: ReactNode }) => {
       setAutoSyncState(next);
     },
   };
-  return (
-    <SyncContext value={value}>
-      {children}
-      <BottomSheet
-        visible={reportFailed}
-        onClose={() => setReportFailed(false)}
-        title="Не вдалося надіслати звіт"
-        subtitle={`Напишіть Яні на ${REPORT_EMAIL ?? ''}.`}
-      >
-        <Button label="Зрозуміло" size="large" onPress={() => setReportFailed(false)} />
-      </BottomSheet>
-    </SyncContext>
-  );
+  return <SyncContext value={value}>{children}</SyncContext>;
 };
 
 export const useSync = (): Sync => {

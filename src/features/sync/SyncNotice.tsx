@@ -51,42 +51,38 @@ const RELOGIN_TEXTS: Readonly<Record<SignInProblem, string>> = {
 type NoticeProps = {
   state: SyncState;
   onSignIn: () => void;
-  onReport: () => void;
 };
 
+/** Said where a report button used to be: the report goes by itself (`sendSyncReport`). */
+export const REPORTED = 'Яна отримає звіт про це автоматично.';
+
 /** The banner of a state the cloud is in, under the day's header (13.5–13.8); nothing when all is saved. */
-export const SyncNotice = ({ state, onSignIn, onReport }: NoticeProps) => {
-  const { space } = useTheme();
+export const SyncNotice = ({ state, onSignIn }: NoticeProps) => {
   const { state: auth } = useAuth();
   const signInProblem = auth.kind === 'signedIn' ? auth.signInProblem : undefined;
-  const report = (label: string) => (
-    <Button label={label} variant={state.kind === 'failed' ? 'danger' : 'outline'} size="large" onPress={onReport} />
-  );
   switch (state.kind) {
     case 'saved':
       return null;
     case 'offline':
       return (
-        <Banner
-          tone="warning"
-          icon={TROUBLE_TITLES.offline.icon}
-          action={state.stuck ? report('Надіслати звіт Яні') : undefined}
-        >
+        <Banner tone="warning" icon={TROUBLE_TITLES.offline.icon}>
           <Text weight="bold" color="warningText">
             {TROUBLE_TITLES.offline.title}
           </Text>
           <Text variant="caption" color="warningText">
             Записи збережені на телефоні й відправляться в хмару самі, щойно з’явиться інтернет.
           </Text>
+          {state.stuck && (
+            <Text variant="caption" color="warningText">
+              {REPORTED}
+            </Text>
+          )}
         </Banner>
       );
     case 'cloudDown':
       return (
-        <Banner
-          tone="warning"
-          icon={TROUBLE_TITLES.cloudDown.icon}
-          action={state.stuck ? report('Надіслати звіт Яні') : undefined}
-        >
+        // Its text already says Yana is told, so a day on the report goes with no line of its own.
+        <Banner tone="warning" icon={TROUBLE_TITLES.cloudDown.icon}>
           <Text weight="bold" color="warningText">
             {TROUBLE_TITLES.cloudDown.title}
           </Text>
@@ -100,12 +96,7 @@ export const SyncNotice = ({ state, onSignIn, onReport }: NoticeProps) => {
         <Banner
           tone="danger"
           icon={TROUBLE_TITLES.relogin.icon}
-          action={
-            <View style={{ gap: space.sm }}>
-              <Button label="Увійти через Google" variant="danger" size="large" onPress={onSignIn} />
-              {state.stuck && report('Надіслати звіт Яні')}
-            </View>
-          }
+          action={<Button label="Увійти через Google" variant="danger" size="large" onPress={onSignIn} />}
         >
           <Text weight="bold" color="dangerText">
             {TROUBLE_TITLES.relogin.title}
@@ -115,16 +106,21 @@ export const SyncNotice = ({ state, onSignIn, onReport }: NoticeProps) => {
               ? RELOGIN_TEXTS[signInProblem]
               : 'Записи на телефоні не губляться. Після входу вони відправляться самі.'}
           </Text>
+          {state.stuck && (
+            <Text variant="caption" color="dangerText">
+              {REPORTED}
+            </Text>
+          )}
         </Banner>
       );
     case 'failed':
       return (
-        <Banner tone="danger" action={report('Надіслати звіт Яні')}>
+        <Banner tone="danger">
           <Text weight="bold" color="dangerText">
             {TROUBLE_TITLES.failed.title}
           </Text>
           <Text variant="caption" color="dangerText">
-            Записи є на телефоні, працювати можна далі. Надішліть звіт Яні — вона подивиться.
+            Записи є на телефоні, працювати можна далі. {REPORTED}
           </Text>
         </Banner>
       );

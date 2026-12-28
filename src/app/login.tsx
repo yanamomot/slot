@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useClearPhone } from '@/features/auth/useClearPhone';
-import { useSync } from '@/features/sync/SyncProvider';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
@@ -30,7 +29,6 @@ const Login = () => {
   const { colors, size, radius, space } = useTheme();
   const insets = useSafeAreaInsets();
   const clearing = useClearPhone();
-  const { sendReport } = useSync();
 
   return (
     <View style={{ flex: 1 }}>
@@ -70,7 +68,8 @@ const Login = () => {
               Записи ще є на цьому телефоні
             </Text>
             <Text variant="caption" color="dangerText">
-              Після виходу їх не вдалося прибрати. Натисніть «{RETRY_CLEAR}». Якщо не вийде, надішліть звіт Яні.
+              Після виходу їх не вдалося прибрати. Натисніть «{RETRY_CLEAR}». Якщо не вийде, напишіть Яні. Звіт про це
+              вона отримає автоматично.
             </Text>
           </Banner>
         )}
@@ -141,10 +140,9 @@ const Login = () => {
         visible={clearing.sheetOpen}
         onClose={clearing.closeSheet}
         title="Не вдалося прибрати записи з телефона"
-        subtitle="Записи ще є на цьому телефоні. Спробуйте ще раз. Якщо не вийде, надішліть звіт Яні."
+        subtitle="Записи ще є на цьому телефоні. Спробуйте ще раз. Якщо не вийде, напишіть Яні. Звіт про це вона отримає автоматично."
       >
         <Button label="Спробувати ще раз" variant="primary" size="large" onPress={clearing.retry} />
-        <Button label="Надіслати звіт Яні" variant="outline" size="large" onPress={sendReport} />
         <Button label="Зрозуміло" variant="outline" size="large" onPress={clearing.closeSheet} />
       </BottomSheet>
     </View>

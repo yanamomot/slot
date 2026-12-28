@@ -17,7 +17,6 @@ import { phoneProblemText } from '@/format/phone';
 import { useTheme, useThemePreference, type ThemePreference } from '@/theme/theme';
 import type { ColorToken, RoomColorKey } from '@/theme/tokens';
 import { SyncLine, SyncNotice } from '@/features/sync/SyncNotice';
-import { useSync } from '@/features/sync/SyncProvider';
 import { useCalls } from '@/features/calls/CallsProvider';
 import type { SyncState } from '@/features/sync/syncView';
 import { Banner } from '@/ui/Banner';
@@ -159,8 +158,6 @@ const UiKitScreen = () => {
   const { colors, roomColors, font, space, radius, size } = useTheme();
   const { preference, setPreference } = useThemePreference();
   const insets = useSafeAreaInsets();
-  // The report buttons open the real share sheet, so it can be checked without a broken sync.
-  const { sendReport } = useSync();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [copyOpen, setCopyOpen] = useState(false);
   const [kitAddons, setKitAddons] = useState<readonly AddonDraft[]>(KIT_ADDONS);
@@ -470,7 +467,7 @@ const UiKitScreen = () => {
         {SYNC_STATES.map((state) => (
           <View key={state.kind + ('stuck' in state && state.stuck ? '-stuck' : '')} style={{ gap: space.sm }}>
             <SyncLine state={state} />
-            <SyncNotice state={state} onSignIn={noop} onReport={sendReport} />
+            <SyncNotice state={state} onSignIn={noop} />
           </View>
         ))}
       </Section>

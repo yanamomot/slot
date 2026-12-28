@@ -8,7 +8,7 @@ import { useAuth, useSignedInEmail } from '@/features/auth/AuthProvider';
 import { forgetWipeOwed, markWipeOwed } from '@/features/auth/clearPhone';
 import { reportError } from '@/features/crashes/reportProblem';
 import { useSync } from '@/features/sync/SyncProvider';
-import { TROUBLE_TITLES } from '@/features/sync/SyncNotice';
+import { REPORTED, TROUBLE_TITLES } from '@/features/sync/SyncNotice';
 import { formatLastSynced, waitOutlookOf, type SyncState } from '@/features/sync/syncView';
 import { countChanges, pluralUk } from '@/format/plural';
 import { joinWithDots } from '@/format/text';
@@ -84,7 +84,7 @@ const CloudBanner = ({
 // "Акаунт" (12.1): who is signed in, whether everything is in the cloud, the theme and "Вийти" (12.2).
 // While changes wait for the cloud, "Вийти" only explains why not yet (13.12); after a sign-out the
 // records leave the phone, and the next sign-in restores them from the cloud. Changes the cloud refused
-// do not hold the sign-out: they stay on the phone, and the sheet says so and offers the report.
+// do not hold the sign-out: they stay on the phone, and the sheet says so; Yana gets the report by itself.
 const Account = () => {
   const router = useGuardedRouter();
   const { space } = useTheme();
@@ -127,6 +127,7 @@ const Account = () => {
   // Still signed in, with nothing lost: the sheet says so and what to do, so the tap is never ignored.
   const fail = (error: unknown) => {
     reportError('Could not sign out', error);
+    sync.report('sign-out-failed');
     setSheet('failed');
   };
   const tryLeave = () => {
@@ -174,12 +175,11 @@ const Account = () => {
           </Text>
           {refused > 0 && (
             <Text color="dangerText">
-              Хмара не прийняла частину змін ({countChanges(refused)}). Тільки вони залишаться на цьому телефоні.
-              Надішліть звіт Яні — вона подивиться.
+              Хмара не прийняла частину змін ({countChanges(refused)}). Тільки вони залишаться на цьому телефоні.{' '}
+              {REPORTED}
             </Text>
           )}
         </SheetBox>
-        {refused > 0 && <Button label="Надіслати звіт Яні" variant="outline" size="large" onPress={sync.sendReport} />}
         <Button
           label="Так, вийти з акаунта"
           variant="danger"
@@ -195,10 +195,9 @@ const Account = () => {
         visible={sheet === 'failed'}
         onClose={() => setSheet(null)}
         title="Не вдалося вийти з акаунта"
-        subtitle="Ви ще в акаунті, записи на місці. Спробуйте ще раз. Якщо не вийде, надішліть звіт Яні."
+        subtitle="Ви ще в акаунті, записи на місці. Спробуйте ще раз. Якщо не вийде, напишіть Яні. Звіт про це вона отримає автоматично."
       >
         <Button label="Спробувати ще раз" variant="primary" size="large" onPress={tryLeave} />
-        <Button label="Надіслати звіт Яні" variant="outline" size="large" onPress={sync.sendReport} />
         <Button label="Зрозуміло" variant="outline" size="large" onPress={() => setSheet(null)} />
       </BottomSheet>
 
@@ -223,15 +222,12 @@ const Account = () => {
           </>
         ) : wait.kind === 'refused' ? (
           // Waiting cannot help either: the cloud answers the changes with an error until Yana looks.
-          <>
-            <SheetBox>
-              <Text>
-                Хмара не приймає зміни, тому чекати не допоможе. Записи на телефоні не губляться. Надішліть звіт Яні —
-                вона подивиться, і тоді можна буде вийти.
-              </Text>
-            </SheetBox>
-            <Button label="Надіслати звіт Яні" size="large" onPress={sync.sendReport} />
-          </>
+          <SheetBox>
+            <Text>
+              Хмара не приймає зміни, тому чекати не допоможе. Записи на телефоні не губляться. {REPORTED} Коли вона все
+              виправить, можна буде вийти.
+            </Text>
+          </SheetBox>
         ) : (
           <SheetBox>
             <Text>
@@ -244,7 +240,7 @@ const Account = () => {
         )}
         <Button
           label="Зрозуміло"
-          variant={sync.state.kind === 'relogin' || wait.kind === 'refused' ? 'outline' : 'primary'}
+          variant={sync.state.kind === 'relogin' ? 'outline' : 'primary'}
           size="large"
           onPress={() => setSheet(null)}
         />
