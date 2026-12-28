@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react-native';
+import { useState } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useTheme } from '@/theme/theme';
@@ -95,6 +96,10 @@ export const Button = ({
   const { colors, size: sizes, radius, space } = useTheme();
   const look = disabled ? DISABLED_LOOKS[disabledOn] : LOOKS[variant];
   const large = size === 'large';
+  // A label that wraps at a large font fills the width, so its icon would sit at the edge: the button
+  // then shows the label alone. Kept for that label, so the icon does not come back and wrap it again.
+  const [wrappedLabel, setWrappedLabel] = useState<string | null>(null);
+  const showIcon = Icon !== undefined && wrappedLabel !== label;
 
   return (
     <Tappable
@@ -114,18 +119,21 @@ export const Button = ({
           borderColor: look.border ? colors[look.border] : undefined,
           borderStyle: look.dashed ? 'dashed' : 'solid',
           paddingHorizontal: space.md,
+          // A label that wraps at a large font keeps off the edges.
+          paddingVertical: space.sm,
           justifyContent: 'center',
         },
         style,
       ]}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm }}>
-        {Icon && <Icon size={sizes.iconSmall} color={colors[look.text]} />}
+        {showIcon && <Icon size={sizes.iconSmall} color={colors[look.text]} />}
         <Text
           variant={large ? 'emphasis' : 'caption'}
           weight={look.weight}
           color={look.text}
-          style={{ textAlign: 'center' }}
+          style={{ textAlign: 'center', flexShrink: 1 }}
+          onTextLayout={showIcon ? (event) => event.nativeEvent.lines.length > 1 && setWrappedLabel(label) : undefined}
         >
           {label}
         </Text>

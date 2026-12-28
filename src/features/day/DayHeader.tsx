@@ -1,5 +1,5 @@
 import { Plus } from '@/ui/icons';
-import type { RefObject } from 'react';
+import { useState, type RefObject } from 'react';
 import { View, type ViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,6 +9,7 @@ import { formatDayTitle, type DayKey } from '@/format/date';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
+import { hasBrokenWord } from '@/ui/brokenWord';
 import { Text } from '@/ui/Text';
 
 import { WeekStrip } from './WeekStrip';
@@ -45,6 +46,11 @@ export const DayHeader = ({
   const router = useGuardedRouter();
   const { colors, size, space } = useTheme();
   const insets = useSafeAreaInsets();
+  const title = formatDayTitle(day);
+  // A long day ("Понеділок") at a large font would break inside the word beside "Записати": the button
+  // then goes under the title. Remembered per title, so the row does not flip back once it has stacked.
+  const [stackedTitle, setStackedTitle] = useState<string | null>(null);
+  const stacked = stackedTitle === title;
   return (
     <View
       style={{
@@ -65,10 +71,20 @@ export const DayHeader = ({
         onSelect={onSelect}
         onOpenCalendar={() => router.push({ pathname: '/pick-day', params: { date: day } })}
       />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingTop: space.xs }}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text variant="emphasis" weight="bold" accessibilityRole="header">
-            {formatDayTitle(day)}
+      <View
+        style={[
+          { gap: space.sm, paddingTop: space.xs },
+          stacked ? { alignItems: 'flex-start' } : { flexDirection: 'row', alignItems: 'center' },
+        ]}
+      >
+        <View style={stacked ? undefined : { flex: 1, minWidth: 0 }}>
+          <Text
+            variant="emphasis"
+            weight="bold"
+            accessibilityRole="header"
+            onTextLayout={(event) => !stacked && hasBrokenWord(event) && setStackedTitle(title)}
+          >
+            {title}
           </Text>
           <Text variant="caption" color="textMuted">
             {subtitle}
