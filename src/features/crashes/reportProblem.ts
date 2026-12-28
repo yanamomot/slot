@@ -33,3 +33,16 @@ export const reportError = (what: string, error: unknown) => {
   logEvent(`${what}: ${kindOf(error)}`);
   Sentry.captureException(error, { tags: { failure: what } });
 };
+
+/** `reportError` for a failure a timer or a retry meets again and again (the check of a call on the line
+ * every few seconds): the same failure of the same kind goes to the log and Sentry once per start of the
+ * app, so it does not crowd out every other line of the log. */
+export const reportErrorOnce = (what: string, error: unknown) => {
+  const key = `${what}: ${kindOf(error)}`;
+  if (reported.has(key)) {
+    console.error(what, error);
+    return;
+  }
+  reported.add(key);
+  reportError(what, error);
+};
