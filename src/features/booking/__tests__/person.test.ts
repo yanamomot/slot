@@ -3,7 +3,15 @@ import { describe, expect, it } from '@jest/globals';
 import { DEMO_NOW, appointments, demoActiveCall, patients, recentCalls, rooms, services } from '@/data/demo';
 
 import { formatCallDuration, formatCallLine, lineBanner, logBanner, noShowBanner } from '../calls';
-import { followPatient, knownPatient, nameAfterTyping, noShowCount, patientsOnPhone, personRecords } from '../person';
+import {
+  asksBeforeLeaving,
+  followPatient,
+  knownPatient,
+  nameAfterTyping,
+  noShowCount,
+  patientsOnPhone,
+  personRecords,
+} from '../person';
 import { demoId } from '@/data/demoIds';
 import { formatPhone } from '@/format/phone';
 
@@ -155,5 +163,20 @@ describe('a person renamed from their visit card over step 1', () => {
   it('changes nothing for another person or for fields that match nobody', () => {
     expect(followPatient(fields, patients, patients.slice())).toBeNull();
     expect(followPatient({ ...fields, name: 'Інша' }, patients, renamed)).toBeNull();
+  });
+});
+
+describe('asksBeforeLeaving (step 1)', () => {
+  it('asks when she typed a name or a number', () => {
+    expect(asksBeforeLeaving({ typed: true, name: 'Тест Олена', phoneText: '' })).toBe(true);
+    expect(asksBeforeLeaving({ typed: true, name: ' ', phoneText: '067 000' })).toBe(true);
+  });
+
+  it('does not ask for what the app filled in by itself', () => {
+    expect(asksBeforeLeaving({ typed: false, name: 'Тест Олена', phoneText: '067 000 00 00' })).toBe(false);
+  });
+
+  it('does not ask once she cleared both fields', () => {
+    expect(asksBeforeLeaving({ typed: true, name: '  ', phoneText: '' })).toBe(false);
   });
 });

@@ -12,7 +12,7 @@ import { WeekStrip } from '@/features/day/WeekStrip';
 import { isClosedDay } from '@/features/day/dayView';
 import { AffectedVisits } from '@/features/settings/AffectedVisits';
 import { useChange } from '@/features/settings/change';
-import { useCloseDraft, type CloseEdge } from '@/features/settings/closeDraft';
+import { isCloseDraftChanged, useCloseDraft, type CloseEdge } from '@/features/settings/closeDraft';
 import {
   closeBlocker,
   closureLine,
@@ -31,6 +31,7 @@ import { useClinicSave } from '@/features/settings/useClinicSave';
 import { dayKeyOf, formatDayAccusative, formatShortDate } from '@/format/date';
 import { countAppointments, pluralUk } from '@/format/plural';
 import { capitalize } from '@/format/text';
+import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
@@ -40,6 +41,7 @@ import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { DisabledReason } from '@/ui/DisabledReason';
 import { FilterChip } from '@/ui/FilterChip';
+import { LeaveSheet } from '@/ui/LeaveSheet';
 import { RadioOption } from '@/ui/RadioOption';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
@@ -51,7 +53,7 @@ const moveLabel = (count: number): string =>
 
 // "Закрити день або час" (11.1, 11.6): a part of one day or a range of days, in one room or all of them.
 // It always asks first (11.3); the visits under the closure are moved (11.4). Closures not over yet are
-// listed under the form, each with "Відкрити".
+// listed under the form, each with "Відкрити знову".
 const CloseTime = () => {
   const router = useGuardedRouter();
   const data = useData();
@@ -63,6 +65,7 @@ const CloseTime = () => {
   const { colors, radius, space } = useTheme();
   const toastSpace = useToastSpace();
   const [confirm, setConfirm] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   // The closure "Відкрити" asks about; it stays while the sheet fades out.
   const [reopening, setReopening] = useState<Closure | null>(null);
   const [reopenAsked, setReopenAsked] = useState(false);
@@ -80,7 +83,8 @@ const CloseTime = () => {
   const ready = blocker === null;
   // The id is made only when the closure is saved; checking the visits needs none.
   const withClosure = (id: string) => ({ ...data.clinic, closures: [...data.clinic.closures, closureOf(draft, id)] });
-  const under: Appointment[] = confirm && ready ? conflictsOf(data.clinic, withClosure('pending'), data.now) : [];
+  // The visits the closure would move: told under the dates before she asks, and listed in the question.
+  const under: Appointment[] = ready ? conflictsOf(data.clinic, withClosure('pending'), data.now) : [];
   const who = roomsText(room);
   const when =
     draft.mode === 'days'
@@ -88,6 +92,12 @@ const CloseTime = () => {
       : `в ${formatDayAccusative(draft.day)}, ${draft.start}–${draft.end}`;
   const noVisits = !hasVisitsBetween(data.appointments, room?.id ?? null, draft.from, draft.to);
   const openCalendar = (edge: CloseEdge) => router.push({ pathname: '/clinic/close/calendar', params: { edge } });
+  // "Назад" with a room, a time or dates chosen asks before dropping them.
+  const leave = () => {
+    if (isCloseDraftChanged(draft, today)) setLeaving(true);
+    else router.back();
+  };
+  useBackPress(leave);
 
   const close = async () => {
     setConfirm(false);
@@ -131,7 +141,7 @@ const CloseTime = () => {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScreenHeader title="Закрити день або час" onBack={() => router.back()} />
+      <ScreenHeader title="Закрити день або час" onBack={leave} />
       <ScrollView
         contentContainerStyle={{
           padding: space.lg,
@@ -164,6 +174,20 @@ const CloseTime = () => {
               ))}
           </View>
         </View>
+        <View accessibilityRole="radiogroup" style={{ gap: space.sm }}>
+          <RadioOption
+            label="Цілі дні"
+            hint="Один або кілька: вихідний, відпустка, свято"
+            selected={draft.mode === 'days'}
+            onPress={() => update({ mode: 'days' })}
+          />
+          <RadioOption
+            label="Частину дня"
+            hint="Наприклад, лікар піде раніше"
+            selected={draft.mode === 'time'}
+            onPress={() => update({ mode: 'time' })}
+          />
+        </View>
         {draft.mode === 'time' && (
           <View style={{ gap: space.sm }}>
             <Text variant="caption" weight="semibold" color="textMuted">
@@ -179,20 +203,6 @@ const CloseTime = () => {
             />
           </View>
         )}
-        <View accessibilityRole="radiogroup" style={{ gap: space.sm }}>
-          <RadioOption
-            label="Увесь день"
-            hint="Вихідний, відпустка, свято"
-            selected={draft.mode === 'days'}
-            onPress={() => update({ mode: 'days' })}
-          />
-          <RadioOption
-            label="Частину дня"
-            hint="Наприклад, перерва на обід"
-            selected={draft.mode === 'time'}
-            onPress={() => update({ mode: 'time' })}
-          />
-        </View>
         {draft.mode === 'time' ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
             <TimeBox
@@ -243,6 +253,9 @@ const CloseTime = () => {
               Закриється {daysBetween(draft.from, draft.to)}{' '}
               {pluralUk(daysBetween(draft.from, draft.to), ['день', 'дні', 'днів'])}.
               {noVisits ? ' Записів у ці дні немає.' : ''}
+              {under.length > 0
+                ? ` У ці дні ${countAppointments(under.length)}. Перед закриттям запропонуємо перенести їх.`
+                : ''}
             </Text>
           </View>
         )}
@@ -264,8 +277,8 @@ const CloseTime = () => {
               >
                 <Text style={{ flex: 1 }}>{closureLine(closure, data.rooms)}</Text>
                 <Button
-                  label="Відкрити"
-                  accessibilityLabel={`Відкрити: ${closureLine(closure, data.rooms)}`}
+                  label="Відкрити знову"
+                  accessibilityLabel={`Відкрити знову: ${closureLine(closure, data.rooms)}`}
                   variant="soft"
                   onPress={() => {
                     setReopening(closure);
@@ -290,7 +303,7 @@ const CloseTime = () => {
 
       <BottomSheet visible={confirm} onClose={() => setConfirm(false)} title={`Закрити ${who} ${when}?`}>
         {under.length > 0 && <AffectedVisits visits={under} withWeekday={draft.mode === 'days'} />}
-        <Button label={under.length > 0 ? 'Перенести їх і закрити' : 'Так, закрити'} size="large" onPress={close} />
+        <Button label={under.length > 0 ? 'Далі — вибрати новий час' : 'Так, закрити'} size="large" onPress={close} />
         <Button label="Ні, не закривати" variant="outline" size="large" onPress={() => setConfirm(false)} />
       </BottomSheet>
       {reopening && (
@@ -304,6 +317,15 @@ const CloseTime = () => {
           <Button label="Ні, залишити" variant="outline" size="large" onPress={() => setReopenAsked(false)} />
         </BottomSheet>
       )}
+      <LeaveSheet
+        visible={leaving}
+        subtitle="Вибрані кабінет, дні й час не збережуться."
+        onLeave={() => {
+          setLeaving(false);
+          router.back();
+        }}
+        onStay={() => setLeaving(false)}
+      />
       {editing && (
         <TimeSheet
           visible={sheetOpen}

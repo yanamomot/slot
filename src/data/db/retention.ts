@@ -3,17 +3,24 @@ import { subDays, subMonths } from 'date-fns';
 import { RETENTION_CLEANUP_EVERY_MS, RETENTION_TRACE_DAYS } from '@/config';
 import { clinicIso } from '@/format/date';
 
+import { AppError } from '../appError';
 import type { LocalDb } from './local';
-import { queueWrite, TABLES, unqueued, type Table } from './repository';
+import { queueWrite, TABLES, type Table } from './repository';
 
 // The phone's half of the sliding window (docs: data rules): the same rules the server runs each night
 // (supabase/migrations/*_retention.sql), because a row the server deletes for good leaves no trace to
 // pull. The months come from the settings the cloud sent, never from the code. Nothing goes into the
-// outbox, and a row still queued for the cloud is never touched: it exists nowhere else yet.
+// outbox, and a row still waiting for the cloud is never touched: it exists nowhere else yet. A row the
+// cloud refused is taken with its outbox entry once it is outside the window: the cloud would delete it
+// anyway, and kept, it would be refused on every sync for good (a visit whose service the cloud purged).
 // The phone's clock may be wrong, and a delete here is not undone by a pull, so "now" is never later than
 // the newest stamp the server has given a row of this phone.
 
 const LAST_CLEANUP = 'last_cleanup';
+
+/** Not waiting for the cloud (never queued, or refused by it): the rows a cleanup may take. */
+const notWaiting = (table: string) =>
+  `NOT EXISTS (SELECT 1 FROM outbox WHERE table_name = '${table}' AND row_id = ${table}.id AND rejected IS NULL)`;
 
 /** The moments a rule compares with, each bound where its `?` stands. */
 type Limits = { cutoff: string; cutoffDay: string; trace: string };
@@ -75,7 +82,7 @@ const readMonths = async (db: LocalDb): Promise<number | null> => {
   if (row === null) return null;
   const months = Number(row.value);
   if (!Number.isInteger(months) || months < 1) {
-    throw new Error(`settings.retention_months is not a whole number of months: ${row.value}`);
+    throw new AppError('bad-setting', `settings.retention_months is not a whole number of months: ${row.value}`);
   }
   return months;
 };
@@ -90,6 +97,13 @@ export const newestStamp = async (db: LocalDb): Promise<number | null> => {
     [],
   );
   return row?.ms ?? null;
+};
+
+/** The latest moment the phone can be sure has passed: its clock, but never later than the newest stamp of
+ * the server, as the clock may be ahead. */
+export const provenNow = async (db: LocalDb, phoneNow: Date): Promise<Date> => {
+  const stamp = await newestStamp(db);
+  return stamp === null ? phoneNow : new Date(Math.min(phoneNow.getTime(), stamp));
 };
 
 /** When the phone last cleaned up (ms), or null if never. */
@@ -114,8 +128,9 @@ const limitsAt = (now: Date, months: number): Limits => {
 };
 
 /**
- * Whether the server's cleanup has taken such a row by the phone's clock, so the cloud not having it
- * means nothing. A reason to hold a send back, never to delete: the clock may be ahead.
+ * Whether the server's cleanup has taken such a row by `now`, so the cloud not having it means nothing. A
+ * reason to hold a send back, never to delete. `now` must be a time the server has reached for sure (its
+ * own, or `provenNow`): by a clock ahead, recent rows would look purged and never be sent.
  */
 export const goneFromCloud = async (db: LocalDb, table: Table, id: string, now: Date): Promise<boolean> => {
   const months = await readMonths(db);
@@ -142,8 +157,17 @@ export const deleteExpired = async (db: LocalDb, now: Date): Promise<number | nu
   const limits = limitsAt(new Date(Math.min(now.getTime(), stamp)), months);
   let deleted = 0;
   for (const { table, where, params } of RULES) {
-    const { changes } = await db.runAsync(`DELETE FROM ${table} WHERE ${where} AND ${unqueued(table)}`, params(limits));
+    const { changes } = await db.runAsync(
+      `DELETE FROM ${table} WHERE ${where} AND ${notWaiting(table)}`,
+      params(limits),
+    );
     deleted += changes;
+    // The refusals of the rows just taken: nothing is left to send.
+    await db.runAsync(
+      `DELETE FROM outbox WHERE table_name = ? AND rejected IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM ${table} WHERE id = outbox.row_id)`,
+      [table],
+    );
   }
   return deleted;
 };

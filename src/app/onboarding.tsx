@@ -1,9 +1,11 @@
 import { Check, Clock, Phone, type LucideIcon } from '@/ui/icons';
+import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useCalls } from '@/features/calls/CallsProvider';
+import { reportError } from '@/features/crashes/reportProblem';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
@@ -13,11 +15,29 @@ import { Text } from '@/ui/Text';
 
 type Permission = 'callLog' | 'callerId';
 
-// No contacts row: Android's contact picker lends the one picked number without a permission.
-const PERMISSIONS: readonly { key: Permission; icon: LucideIcon; title: string; why: string }[] = [
-  { key: 'callLog', icon: Clock, title: 'Журнал дзвінків', why: 'Щоб показати останні дзвінки' },
-  { key: 'callerId', icon: Phone, title: 'Визначення номера', why: 'Щоб номер підставлявся сам під час дзвінка' },
+/** How the last question went: she said no, or the phone could not ask at all. */
+type Answer = 'refused' | 'failed';
+
+// No contacts row: Android's contact picker lends the one picked number without a permission. `later`:
+// where she can still allow it, said after a refusal.
+const PERMISSIONS: readonly { key: Permission; icon: LucideIcon; title: string; why: string; later: string }[] = [
+  {
+    key: 'callLog',
+    icon: Clock,
+    title: 'Журнал дзвінків',
+    why: 'Щоб показати останні дзвінки',
+    later: 'Не дозволено. Дозволити можна пізніше в «Останніх дзвінках».',
+  },
+  {
+    key: 'callerId',
+    icon: Phone,
+    title: 'Визначення номера',
+    why: 'Щоб номер підставлявся сам під час дзвінка',
+    later: 'Не дозволено. Увімкнути можна пізніше в Налаштуваннях.',
+  },
 ];
+
+const ASK_FAILED = 'Не вдалося запитати дозвіл. Спробуйте ще раз.';
 
 // "Дозволи" (1.2), right after a sign-in. The app works without any of them (the number is typed by
 // hand), so "Продовжити" is always open; it opens the app through the gate of the root layout.
@@ -30,9 +50,15 @@ const Onboarding = () => {
     callLog: calls.callLogAccess === 'granted',
     callerId: calls.callerIdOn === true,
   };
+  const [answers, setAnswers] = useState<Partial<Record<Permission, Answer>>>({});
   const ask = (key: Permission) => {
-    (key === 'callLog' ? calls.allowCallLog() : calls.allowCallerId()).catch((error: unknown) =>
-      console.error(`Could not ask for ${key}`, error),
+    setAnswers((last) => ({ ...last, [key]: undefined }));
+    (key === 'callLog' ? calls.allowCallLog() : calls.allowCallerId()).then(
+      (allowed) => setAnswers((last) => ({ ...last, [key]: allowed ? undefined : 'refused' })),
+      (error: unknown) => {
+        reportError(`Could not ask for ${key}`, error);
+        setAnswers((last) => ({ ...last, [key]: 'failed' }));
+      },
     );
   };
 
@@ -50,7 +76,7 @@ const Onboarding = () => {
           Кілька дозволів
         </Text>
         <Text color="textMuted">Застосунку треба дозволити дві речі. Це потрібно один раз.</Text>
-        {PERMISSIONS.map(({ key, icon, title, why }) => (
+        {PERMISSIONS.map(({ key, icon, title, why, later }) => (
           <Card key={key} style={{ padding: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
             <IconCircle icon={icon} />
             <View style={{ flex: 1 }}>
@@ -58,6 +84,16 @@ const Onboarding = () => {
               <Text variant="caption" color="textMuted">
                 {why}
               </Text>
+              {!granted[key] && answers[key] !== undefined && (
+                <Text
+                  variant="caption"
+                  weight="semibold"
+                  color={answers[key] === 'failed' ? 'dangerText' : 'warningText'}
+                  accessibilityLiveRegion="polite"
+                >
+                  {answers[key] === 'failed' ? ASK_FAILED : later}
+                </Text>
+              )}
             </View>
             {granted[key] ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
@@ -71,6 +107,9 @@ const Onboarding = () => {
             )}
           </Card>
         ))}
+        <Text color="textMuted">
+          Можна продовжити й без них. Тоді номер треба ввести вручну або вибрати з контактів.
+        </Text>
       </ScrollView>
       <BottomBar>
         <Button label="Продовжити" size="large" onPress={finishWelcome} />

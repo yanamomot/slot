@@ -77,10 +77,21 @@ describe('saveUntilTaken: «Не вдалося зберегти на телеф
       .fn<() => Promise<typeof saved | null>>()
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(saved);
-    const askAgain = jest.fn(async () => true);
+    const askAgain = jest.fn(async (_refusals: number) => true);
     await expect(saveUntilTaken(attempt, askAgain)).resolves.toBe(saved);
     expect(attempt).toHaveBeenCalledTimes(2);
     expect(askAgain).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells the sheet how many times the change was refused', async () => {
+    const attempt = jest
+      .fn<() => Promise<typeof saved | null>>()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(saved);
+    const askAgain = jest.fn(async (_refusals: number) => true);
+    await saveUntilTaken(attempt, askAgain);
+    expect(askAgain.mock.calls).toEqual([[1], [2]]);
   });
 
   it('gives null once she closes the sheet, without trying again', async () => {

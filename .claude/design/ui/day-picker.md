@@ -16,7 +16,7 @@ UI kit: `/dev/ui-kit`, section "WeekStrip, MonthCalendar".
 
 | Block | Path | API that matters | Role |
 | ----- | ---- | ---------------- | ---- |
-| WeekStrip | `src/features/day/WeekStrip.tsx` | `day`, `today`, `isClosed`, `pastDisabled`, `onSelect`, `onOpenCalendar` | the week of the shown day, with "Календар" |
+| WeekStrip | `src/features/day/WeekStrip.tsx` | `day`, `today`, `isClosed`, `pastDisabled`, `onSelect`, `onOpenCalendar` | the week of the shown day, with "Вибрати день" |
 | MonthCalendar | `src/features/day/MonthCalendar.tsx` | `selected`, `today`, `isClosed`, `pastDisabled`, `onPick` | a month to pick any day |
 
 A whole "Вибрати день" screen is `DayPickerScreen`

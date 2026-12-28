@@ -1,6 +1,7 @@
-import { Redirect, useLocalSearchParams } from 'expo-router';
+import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
 
 import { BookingDraftProvider, type BookingStart } from '@/features/booking/draft';
+import { timeStepId } from '@/features/booking/pick';
 import { isDayKey } from '@/format/date';
 import { ScreenStack } from '@/ui/ScreenStack';
 
@@ -21,7 +22,11 @@ const BookingLayout = () => {
   }
   return (
     <BookingDraftProvider day={day} start={startOf(patientId, name, phone, again)}>
-      <ScreenStack />
+      <ScreenStack>
+        {/* Each service's time is a screen of its own, so a stale pick goes back to its step instead of
+            pushing a second copy of it. */}
+        <Stack.Screen name="time" getId={({ params }) => timeStepId(params?.index)} />
+      </ScreenStack>
     </BookingDraftProvider>
   );
 };

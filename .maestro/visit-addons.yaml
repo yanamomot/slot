@@ -8,7 +8,7 @@ tags: [visit]
 - scrollUntilVisible:
     element: 'Гончар Олег'
 - tapOn: 'Гончар Олег'
-- tapOn: 'Доповнення'
+- tapOn: 'Додати доповнення'
 - tapOn: 'Біопсія.*'
 - assertVisible: 'Стане.*45.хв.*'
 - takeScreenshot: addons
@@ -20,7 +20,7 @@ tags: [visit]
 - scrollUntilVisible:
     element: '.*Гастроскопія \+ біопсія.*'
 - tapOn: 'Гончар Олег'
-- tapOn: 'Доповнення'
+- tapOn: 'Змінити доповнення'
 - tapOn: 'Біопсія.*'
 - tapOn: 'Зберегти'
 - assertNotVisible: 'Не вміщається в час'

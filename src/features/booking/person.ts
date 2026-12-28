@@ -83,6 +83,18 @@ export const nameAfterTyping = (
   return { name: found?.name ?? '', nameFromNumber: found !== undefined };
 };
 
+/** Whether leaving step 1 would drop something she typed or chose, so it asks first. A number or name the
+ * app filled in by itself (a call, search, a missed visit) is not lost: it comes back the same way. */
+export const asksBeforeLeaving = ({
+  typed,
+  name,
+  phoneText,
+}: {
+  typed: boolean;
+  name: string;
+  phoneText: string;
+}): boolean => typed && (name.trim() !== '' || phoneText.trim() !== '');
+
 export const personRecords = (data: PersonData, patientId: string, now: string): PersonRecord[] => {
   const nowMs = new Date(now).getTime();
   const today = dayKeyOf(now);

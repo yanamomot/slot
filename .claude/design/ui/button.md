@@ -33,7 +33,7 @@ a screen's scroll: **BottomBar**. UI kit: `/dev/ui-kit`, sections "Button",
 | main action of a screen or sheet             | `primary`, `size="large"`                                                                                                                          |
 | buttons inside a card                        | `regular`; the pair goes in `ButtonRow`, main one `primary`, the other `soft` or `outline`                                                         |
 | "Ні, …" under a sharp action in a sheet      | `outline` `large` (6.1, 9.7, 10.5, 11.3, 12.2)                                                                                                     |
-| "Повернутись", "Залишити як є" in a sheet    | `muted` (7.7, 9.4)                                                                                                                                 |
+| "Повернутись" in a sheet                    | `muted` (7.7, 9.4)                                                                                                                                 |
 | a second action that still changes something | `primaryOutline` `large`: "Перенести" (5.1), "Увійти через Google" (1.1), "І для записаних" (9.4)                                                  |
 | add an item at the end of a list             | `dashed`: "Новий кабінет" (9.1, 9.2)                                                                                                               |
 | destructive                                  | `dangerSoft` on the screen ("Скасувати запис", "Приховати послугу", "Вийти з акаунта"); it opens a `BottomSheet` whose confirm is `danger` `large` |

@@ -1,11 +1,12 @@
 import { FlashList } from '@shopify/flash-list';
 import { Redirect } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { byId, lookupIn } from '@/data/lookup';
 import { useData } from '@/data/store';
 import { resolvedText, useChange } from '@/features/settings/change';
-import { undecidedIds, withResolutions } from '@/features/settings/conflicts';
+import { keptAction, undecidedIds, withResolutions, type Resolution } from '@/features/settings/conflicts';
 import { TimeChange } from '@/features/settings/TimeChange';
 import { useClinicSave } from '@/features/settings/useClinicSave';
 import { ToastSpacer } from '@/features/undo/ToastScroll';
@@ -36,9 +37,12 @@ const Conflicts = () => {
   const { change, resolutions, resolve, browse, finish } = useChange();
   const saveOnce = useClinicSave('leave');
   const { space } = useTheme();
+  // What each visit had before she chose to cancel it, for "Не скасовувати".
+  const [beforeCancel, setBeforeCancel] = useState<Readonly<Record<string, Resolution['action']>>>({});
   if (!change) {
     return <Redirect href="/settings" />;
   }
+
   // A long closure lists a hundred visits or more: each lookup goes through a map, not a search of all
   // records.
   const after = change.apply(data.clinic);
@@ -53,7 +57,6 @@ const Conflicts = () => {
     room: lookupIn(roomsById, appointment.roomId, 'room'),
     action: actions.get(appointment.id),
   }));
-
   const undecided = undecidedIds(resolutions).length;
   const save = async () => {
     await saveOnce(
@@ -76,12 +79,13 @@ const Conflicts = () => {
       {/* Only the cards on screen are drawn. */}
       <FlashList
         data={rows}
+        extraData={beforeCancel}
         keyExtractor={({ appointment }) => appointment.id}
         renderItem={({ item: { appointment, patient, service, room, action } }) => (
           <Card style={{ padding: space.lg, gap: space.sm }}>
             <NameRow name={patient.name} />
             <RoomChip label={service.name} color={room.color} />
-            <TimeChange from={appointment.startsAt} action={action ?? { kind: 'undecided' }} />
+            <TimeChange from={appointment.startsAt} action={action ?? { kind: 'undecided' }} planned />
             <ButtonRow>
               <Button
                 label="Інший час"
@@ -92,14 +96,36 @@ const Conflicts = () => {
                   router.push({ pathname: '/clinic/conflict-time', params: { id: appointment.id } });
                 }}
               />
-              <Button
-                label="Скасувати запис"
-                accessibilityLabel={`Скасувати запис: ${patient.name}`}
-                variant="dangerSoft"
-                disabled={action?.kind === 'cancel'}
-                disabledOn="surface"
-                onPress={() => resolve({ appointmentId: appointment.id, action: { kind: 'cancel' } })}
-              />
+              {/* Only a choice until the save, so it can be taken back here. */}
+              {action?.kind === 'cancel' ? (
+                <Button
+                  label="Не скасовувати"
+                  accessibilityLabel={`Не скасовувати: ${patient.name}`}
+                  variant="outline"
+                  onPress={() =>
+                    resolve({
+                      appointmentId: appointment.id,
+                      action: keptAction(
+                        after,
+                        resolutions,
+                        appointment,
+                        beforeCancel[appointment.id] ?? { kind: 'undecided' },
+                        data.now,
+                      ),
+                    })
+                  }
+                />
+              ) : (
+                <Button
+                  label="Скасувати цей запис"
+                  accessibilityLabel={`Скасувати цей запис: ${patient.name}`}
+                  variant="dangerSoft"
+                  onPress={() => {
+                    setBeforeCancel((current) => ({ ...current, [appointment.id]: action ?? { kind: 'undecided' } }));
+                    resolve({ appointmentId: appointment.id, action: { kind: 'cancel' } });
+                  }}
+                />
+              )}
             </ButtonRow>
           </Card>
         )}

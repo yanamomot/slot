@@ -52,6 +52,8 @@ export type BookingDraft = TypedName & {
   correcting: Booking | null;
   /** "Записати ще когось": the same number for another person, so step 1 asks who it is. */
   anotherPerson: boolean;
+  /** She typed or chose a name, or typed a number, on step 1: leaving the booking asks first. */
+  typed: boolean;
 };
 
 type BookingDraftValue = {
@@ -132,6 +134,7 @@ export const BookingDraftProvider = ({ day, start, children }: BookingDraftProvi
     correcting: null,
     anotherPerson: false,
     nameFromNumber: false,
+    typed: false,
     ...person(),
   });
   const [draft, setDraft] = useState<BookingDraft>(fresh);
@@ -163,13 +166,14 @@ export const BookingDraftProvider = ({ day, start, children }: BookingDraftProvi
 
   const value: BookingDraftValue = {
     draft,
-    setName: (name) => setDraft((current) => ({ ...current, name, nameFromNumber: false })),
+    setName: (name) => setDraft((current) => ({ ...current, name, nameFromNumber: false, typed: true })),
     typePhone: (phoneText) =>
       setDraft((current) => ({
         ...current,
         ...nameAfterTyping(patients, current, phoneText),
         phoneText,
         source: { kind: 'typed' },
+        typed: true,
       })),
     takeNumber: (phoneE164, source, contactName) =>
       setDraft((current) => ({

@@ -7,6 +7,7 @@ import { useCalls } from '@/features/calls/CallsProvider';
 import { cancelledBanner, lineBanner, logBanner, noShowBanner, type NumberBanner } from '@/features/booking/calls';
 import { useBookingDraft, type NumberSource } from '@/features/booking/draft';
 import {
+  asksBeforeLeaving,
   knownPatient,
   noShowCount,
   patientsOnPhone,
@@ -17,6 +18,7 @@ import { PersonRecordRow } from '@/features/booking/PersonRecordRow';
 import { reportError } from '@/features/crashes/reportProblem';
 import { checkPhone, phoneProblemText, typePhone } from '@/format/phone';
 import { pluralUk } from '@/format/plural';
+import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
@@ -25,6 +27,8 @@ import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
 import { ButtonRow } from '@/ui/ButtonRow';
 import { Card } from '@/ui/Card';
+import { DisabledReason } from '@/ui/DisabledReason';
+import { LeaveSheet } from '@/ui/LeaveSheet';
 import { RadioOption } from '@/ui/RadioOption';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { StepProgress } from '@/ui/StepProgress';
@@ -43,6 +47,13 @@ const PatientStep = () => {
   const toastSpace = useToastSpace();
   const [phoneTouched, setPhoneTouched] = useState(false);
   const [contactsFailed, setContactsFailed] = useState(false);
+  // Back on step 1 leaves the booking, so what she typed would be gone: it asks first.
+  const [asking, setAsking] = useState(false);
+  const leave = () => {
+    if (asksBeforeLeaving(draft)) setAsking(true);
+    else router.back();
+  };
+  useBackPress(leave);
 
   const phone = checkPhone(draft.phoneText);
   const onPhone = phone.ok ? patientsOnPhone(data.patients, phone.e164) : [];
@@ -73,11 +84,7 @@ const PatientStep = () => {
 
   return (
     <KeyboardAvoidingView behavior="height" style={{ flex: 1 }}>
-      <ScreenHeader
-        title="Записати"
-        subtitle={`Крок 1 з ${BOOKING_STEPS} · Хто записується`}
-        onBack={() => router.back()}
-      />
+      <ScreenHeader title="Записати" subtitle={`Крок 1 з ${BOOKING_STEPS} · Хто записується`} onBack={leave} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
@@ -104,12 +111,17 @@ const PatientStep = () => {
               label="Пацієнт"
               value={draft.name}
               onChangeText={setName}
-              placeholder="Введіть, як звати пацієнта"
+              placeholder="Прізвище та ім’я, наприклад Коваль Ірина"
               note={known && !askWho ? '✓ Уже є в записах' : undefined}
               autoFocus={draft.phoneText !== '' && nameMissing && !askWho}
             />
             {!askWho && known && (
-              <Button label="Інша людина" variant="soft" style={{ alignSelf: 'flex-start' }} onPress={otherPerson} />
+              <Button
+                label="Записати іншу людину на цей номер"
+                variant="soft"
+                style={{ alignSelf: 'flex-start' }}
+                onPress={otherPerson}
+              />
             )}
             {!askWho && noShows >= NO_SHOW_WARNING_FROM && (
               <Banner tone="warning">
@@ -207,11 +219,7 @@ const PatientStep = () => {
       </ScrollView>
 
       <BottomBar>
-        {hint !== null && (
-          <Text variant="caption" color="textMuted" style={{ textAlign: 'center' }}>
-            {hint}
-          </Text>
-        )}
+        {hint !== null && <DisabledReason reason={hint} />}
         <Button
           label="Далі — вибрати послугу"
           size="large"
@@ -219,6 +227,15 @@ const PatientStep = () => {
           onPress={() => router.push({ pathname: '/book/[day]/services', params: { day: draft.day } })}
         />
       </BottomBar>
+      <LeaveSheet
+        visible={asking}
+        subtitle="Введені ім’я та номер не збережуться."
+        onLeave={() => {
+          setAsking(false);
+          router.back();
+        }}
+        onStay={() => setAsking(false)}
+      />
     </KeyboardAvoidingView>
   );
 };
@@ -242,7 +259,7 @@ const bannerOf = (
     const entry = recentCalls.find(({ id }) => id === source.callId);
     return entry ? logBanner(entry, now) : null;
   }
-  if (source.kind === 'search') return { title: 'Повторний запис', subtitle: 'Дані взято з пошуку' };
+  if (source.kind === 'search') return { title: 'Пацієнт із пошуку', subtitle: 'Ім’я й номер уже вписані' };
   if (source.kind === 'again') {
     const missed = appointments.find(({ id }) => id === source.appointmentId);
     if (!missed) {

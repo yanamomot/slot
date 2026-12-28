@@ -47,6 +47,14 @@ describe('markReminder', () => {
     expect(offers[0]?.text).toMatch(/«Не взяв слухавку»$/);
   });
 
+  it('takes the mark off and says so', async () => {
+    const row = rowToCall();
+    const { data, offers } = fakeData(true);
+    await markReminder(data, row, null);
+    expect(data.setReminder).toHaveBeenCalledWith(row.appointment.id, null);
+    expect(offers[0]?.text).toMatch(/: позначку прибрано$/);
+  });
+
   it('offers nothing when the mark was not saved', async () => {
     const { data, offers } = fakeData(false);
     await markReminder(data, rowToCall(), 'confirmed');

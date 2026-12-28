@@ -129,3 +129,7 @@ export const ERROR_LOG_LIMIT = 200;
 /** The phone's clock is "obviously wrong" once it differs from the server's time by more than this: far
  * beyond what a request takes or an unset clock drifts, and enough to put "now" at another visit. */
 export const CLOCK_WRONG_AFTER_MS = 10 * 60 * 1000;
+
+/** The phone's clock moved this much more or less than the time that passed: it was set by hand (or the
+ * phone slept), so the server's time measured before no longer tells how wrong the clock is. */
+export const CLOCK_SET_AFTER_MS = 60 * 1000;

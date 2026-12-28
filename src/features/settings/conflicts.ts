@@ -225,3 +225,17 @@ export const choiceTimes = (
     personBusy(appointmentsOfDay(schedule.appointments, day), appointment),
   );
 };
+
+/** "Не скасовувати" on a visit she chose to cancel: the time it had before, if that is still free (another
+ * visit may have taken it meanwhile), else no time yet, so she picks one. */
+export const keptAction = (
+  state: ClinicState,
+  resolutions: readonly Resolution[],
+  appointment: Appointment,
+  before: Resolution['action'],
+  now: string,
+): Resolution['action'] =>
+  before.kind === 'move' &&
+  choiceTimes(state, resolutions, appointment, before.slot.day, now).includes(before.slot.time)
+    ? before
+    : { kind: 'undecided' };

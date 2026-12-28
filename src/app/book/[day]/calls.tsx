@@ -120,7 +120,7 @@ const RecentCallsScreen = () => {
             entry.contactName === null
               ? null
               : people > 1
-                ? joinWithDots(entry.contactName, `${countPeople(people)} на номер`)
+                ? joinWithDots(entry.contactName, `на цьому номері ${countPeople(people)}`)
                 : entry.contactName;
           const onLine =
             activeCall !== null && activeCall.phoneE164 === entry.phoneE164 && activeCall.startedAt === entry.at;

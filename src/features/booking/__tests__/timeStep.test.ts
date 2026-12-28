@@ -2,9 +2,17 @@ import { describe, expect, it } from '@jest/globals';
 
 import { DEMO_NOW, appointments, closures, dailyBreaks, services, workingHours } from '@/data/demo';
 import type { Appointment, Service } from '@/data/types';
-import { NBSP } from '@/format/text';
+import { joinWithDots, NBSP } from '@/format/text';
 
-import { finishLabel, repeatsOf, repeatWarning, shownTimes, suggestionText, timeStepView } from '../timeStep';
+import {
+  finishLabel,
+  manualSaveLabel,
+  repeatsOf,
+  repeatWarning,
+  shownTimes,
+  suggestionText,
+  timeStepView,
+} from '../timeStep';
 import { demoId } from '@/data/demoIds';
 
 const data = { appointments, dailyBreaks, workingHours, closures };
@@ -74,7 +82,7 @@ describe('step 3', () => {
 describe('step 3 texts', () => {
   it('names the suggestion by the procedure number, never by its name', () => {
     expect(suggestionText({ kind: 'after', slot: { day: TODAY, time: '11:45' } }, TODAY, 1)).toEqual({
-      label: 'Найближче після першої процедури',
+      label: 'Найближче після першої послуги',
       value: '11:45',
     });
     expect(suggestionText({ kind: 'nearest', slot: { day: TODAY, time: '11:00' } }, TODAY, 0).value).toBe(
@@ -84,6 +92,11 @@ describe('step 3 texts', () => {
 
   it('labels the last button by how many procedures are booked', () => {
     expect([1, 2, 3].map(finishLabel)).toEqual(['Записати', 'Записати обидві', 'Записати всі']);
+  });
+
+  it('books by hand only on the last service and goes on to the next one before it', () => {
+    expect(manualSaveLabel('12:00', undefined)).toBe('Записати на 12:00');
+    expect(manualSaveLabel('12:00', 'Колоноскопія')).toBe(joinWithDots('12:00', 'Далі — Колоноскопія'));
   });
 
   it('adds a time set by hand to the free times in order', () => {

@@ -10,6 +10,7 @@ import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
+import { DisabledReason } from '@/ui/DisabledReason';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { StepProgress } from '@/ui/StepProgress';
 import { Text } from '@/ui/Text';
@@ -25,7 +26,7 @@ const ServicesStep = () => {
   return (
     <View style={{ flex: 1 }}>
       <ScreenHeader
-        title="Які процедури?"
+        title="Які послуги?"
         subtitle={joinWithDots(`Крок 2 з ${BOOKING_STEPS}`, draft.name.trim())}
         onBack={() => router.back()}
       />
@@ -50,6 +51,7 @@ const ServicesStep = () => {
         />
       </ScrollView>
       <BottomBar>
+        {count === 0 && <DisabledReason reason="Виберіть хоча б одну послугу" />}
         <Button
           label={count > 0 ? joinWithDots('Далі — час', countProcedures(count)) : 'Далі — час'}
           size="large"

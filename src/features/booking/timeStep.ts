@@ -9,7 +9,7 @@ import {
   formatTime,
   type DayKey,
 } from '@/format/date';
-import { lowerFirst } from '@/format/text';
+import { joinWithDots, lowerFirst } from '@/format/text';
 
 import {
   addMinutesToClock,
@@ -113,7 +113,7 @@ export const repeatWarning = (
 export const sameSlot = (a: Slot | null, b: Slot | null): boolean =>
   a !== null && b !== null && a.day === b.day && a.time === b.time;
 
-// "після першої процедури": the number, not the name, so the service name needs no case.
+// "після першої послуги": the number, not the name, so the service name needs no case.
 const ORDINALS_GENITIVE = ['першої', 'другої', 'третьої', 'четвертої', 'п’ятої', 'шостої', 'сьомої', 'восьмої'];
 
 /** The words of the suggestion card: what it offers and when. */
@@ -127,7 +127,7 @@ export const suggestionText = (
     if (!ordinal) {
       throw new Error(`No ordinal for procedure ${index}`);
     }
-    return { label: `Найближче після ${ordinal} процедури`, value: suggestion.slot.time };
+    return { label: `Найближче після ${ordinal} послуги`, value: suggestion.slot.time };
   }
   const { day, time } = suggestion.slot;
   return { label: 'Найближче вільне', value: `${day === today ? 'Сьогодні' : formatShortDate(day)} ${formatAt(time)}` };
@@ -136,6 +136,11 @@ export const suggestionText = (
 /** The last button of step 3: "Записати", "Записати обидві", "Записати всі". */
 export const finishLabel = (count: number): string =>
   count === 1 ? 'Записати' : count === 2 ? 'Записати обидві' : 'Записати всі';
+
+/** The main button of "Час вручну" in a booking: it books on the last service and only goes on to the
+ * next one before that ("12:00 · Далі — Колоноскопія"), as step 3 does. */
+export const manualSaveLabel = (start: ClockTime, nextName: string | undefined): string =>
+  nextName === undefined ? `Записати на ${start}` : joinWithDots(start, `Далі — ${nextName}`);
 
 /** The free times of the day shown, with her chosen time among them even when it is not on the grid
  * (set by hand, 4.4). */

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { AppError } from '../appError';
 import type { Table } from '../db/repository';
 import type { CloudCounter, CloudReader } from './pull';
 import { failureOf } from './failure';
@@ -17,7 +18,10 @@ export const sendToCloud: CloudWriter = async (table: Table, rows) => {
   if (error) return { ok: false, failure: failureOf(status, `${error.code}: ${error.message}`) };
   const parsed = STAMP_ROWS.safeParse(data);
   if (!parsed.success) {
-    throw new Error(`The cloud answered ${table} with an unexpected row: ${z.prettifyError(parsed.error)}`);
+    throw new AppError(
+      'cloud-answer-unexpected',
+      `The cloud answered ${table} with an unexpected row: ${z.prettifyError(parsed.error)}`,
+    );
   }
   const stamps: Stamp[] = parsed.data.map((row) => ({ id: row.id, version: row.version, updatedAt: row.updated_at }));
   return { ok: true, stamps };
@@ -40,6 +44,6 @@ export const readFromCloud: CloudReader = async (table, columns, afterVersion, l
 export const countInCloud: CloudCounter = async (table) => {
   const { count, error, status } = await supabase.from(table).select('version', { count: 'exact', head: true });
   if (error) return { ok: false, failure: failureOf(status, `${error.code}: ${error.message}`) };
-  if (count === null) throw new Error(`The cloud gave no count of ${table}`);
+  if (count === null) throw new AppError('cloud-answer-unexpected', `The cloud gave no count of ${table}`);
   return { ok: true, count };
 };

@@ -35,6 +35,7 @@ import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { DisabledReason } from '@/ui/DisabledReason';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { StepProgress } from '@/ui/StepProgress';
 import { Text } from '@/ui/Text';
@@ -118,7 +119,7 @@ const TimeStep = () => {
         title={`Коли ${lowerFirst(service.name)}?`}
         subtitle={
           procedures.length > 1
-            ? joinWithDots(`Крок 3 з ${BOOKING_STEPS}`, `процедура ${index + 1} з ${procedures.length}`)
+            ? joinWithDots(`Крок 3 з ${BOOKING_STEPS}`, `послуга ${index + 1} з ${procedures.length}`)
             : `Крок 3 з ${BOOKING_STEPS}`
         }
         onBack={() => router.back()}
@@ -213,6 +214,7 @@ const TimeStep = () => {
       </ScrollView>
       {hasBar && (
         <BottomBar>
+          {!chosen && <DisabledReason reason="Виберіть час" />}
           <Button
             label={next ? `Далі — ${next.name}` : finishLabel(procedures.length)}
             icon={next ? undefined : Check}

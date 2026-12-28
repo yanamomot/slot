@@ -33,9 +33,9 @@ const LockedRow = ({ time, label }: { time: string; label: string }) => {
   );
 };
 
-/** "12:30–13:30 Перерва · УЗІ закрите". */
+/** "12:30–13:30 Перерва · УЗІ". */
 export const BreakRow = ({ item }: { item: BreakItem }) => (
-  <LockedRow time={`${item.start}–${item.end}`} label={joinWithDots('Перерва', `${item.room.name} закрите`)} />
+  <LockedRow time={`${item.start}–${item.end}`} label={joinWithDots('Перерва', item.room.name)} />
 );
 
 /** "14:00–16:00 Закрито · УЗІ", "Увесь день Закрито · усі кабінети". */

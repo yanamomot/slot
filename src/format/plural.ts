@@ -16,13 +16,13 @@ export const countAppointments = (count: number): string =>
 
 const PEOPLE_COLLECTIVE: Readonly<Record<number, string>> = { 2: 'двоє', 3: 'троє', 4: 'четверо' };
 
-/** "двоє", as in "Лисенко · двоє на номер"; from five on, "5 людей". */
+/** "двоє", as in "Лисенко · на цьому номері двоє"; from five on, "5 людей". */
 export const countPeople = (count: number): string =>
   PEOPLE_COLLECTIVE[count] ?? `${count} ${pluralUk(count, ['людина', 'людини', 'людей'])}`;
 
-/** "2 процедури", "1 процедура" */
+/** "2 послуги", "1 послуга" */
 export const countProcedures = (count: number): string =>
-  `${count} ${pluralUk(count, ['процедура', 'процедури', 'процедур'])}`;
+  `${count} ${pluralUk(count, ['послуга', 'послуги', 'послуг'])}`;
 
 /** "2 доповнення", "5 доповнень", as in a procedure's row in settings (9.1). */
 export const countAddons = (count: number): string =>

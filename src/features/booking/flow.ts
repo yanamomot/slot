@@ -29,7 +29,7 @@ export const proceduresOf = (
  * `takeTime` takes the time of procedure `index` and moves on: to the time of the next procedure, or, after the
  * last one, saves the visits and opens "Записано!". `replace` leaves the current screen out of the
  * way back, as "Інший час вручну" does. A time picked that passed or was taken meanwhile is not saved:
- * its step opens again. `saving` is true while the visits are being written.
+ * the app goes back to its step, which is still in the stack. `saving` is true while the visits are being written.
  */
 export const useTakeTime = () => {
   const router = useGuardedRouter();
@@ -60,9 +60,9 @@ export const useTakeTime = () => {
       const stalePick = staleProcedure && picks[staleProcedure.id];
       if (stalePick) {
         browse(stalePick.day);
-        // The step in front already shows the taken time; any other one has to be opened.
+        // The step in front already shows the taken time; for any other one the screens above it close.
         if (stale !== index || how === 'replace') {
-          go({ pathname: '/book/[day]/time', params: { day: draft.day, index: String(stale) } });
+          router.dismissTo({ pathname: '/book/[day]/time', params: { day: draft.day, index: String(stale) } });
         }
         return false;
       }

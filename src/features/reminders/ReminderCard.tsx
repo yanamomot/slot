@@ -1,8 +1,9 @@
-import { Check, Phone } from '@/ui/icons';
+import { Phone } from '@/ui/icons';
 import { View } from 'react-native';
 
 import { dial } from '@/features/calls/dial';
 import type { DayRow } from '@/features/day/dayView';
+import { MarkPill } from '@/features/day/MarkPill';
 import type { ReminderMark } from '@/data/types';
 import { serviceLabel } from '@/format/addons';
 import { formatTime } from '@/format/date';
@@ -18,12 +19,14 @@ import { Text } from '@/ui/Text';
 export type ReminderCardProps = {
   row: DayRow;
   onSetReminder: (row: DayRow, reminder: ReminderMark) => void;
+  /** Opens the choice of another mark for a confirmed visit. */
+  onChangeMark: (row: DayRow) => void;
 };
 
 /** One visit of tomorrow in the reminder calls (7.3). */
-export const ReminderCard = ({ row, onSetReminder }: ReminderCardProps) => {
+export const ReminderCard = ({ row, onSetReminder, onChangeMark }: ReminderCardProps) => {
   const router = useGuardedRouter();
-  const { colors, size, space } = useTheme();
+  const { space } = useTheme();
   const { appointment, patient, service, room } = row;
   const { reminder } = appointment;
 
@@ -44,33 +47,29 @@ export const ReminderCard = ({ row, onSetReminder }: ReminderCardProps) => {
           <NameRow
             name={patient.name}
             action={
-              reminder === 'confirmed' ? (
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: space.xs,
-                  }}
-                >
-                  <Check size={size.iconSmall} color={colors.primaryText} />
-                  <Text variant="caption" weight="bold" color="primaryText">
-                    Підтвердив
-                  </Text>
-                </View>
-              ) : (
-                // Opens the visit card to move it; the card comes in a later part of stage 3.
-                <Button
-                  label="Перенести ›"
-                  accessibilityLabel={`Перенести: ${patient.name}`}
-                  variant="soft"
-                  onPress={() =>
-                    router.push({ pathname: '/visit/[id]', params: { id: row.appointment.id, from: 'reminders' } })
-                  }
-                />
-              )
+              // Step 1 of the move straight away; "Назад" from it returns to this list.
+              <Button
+                label="Перенести ›"
+                accessibilityLabel={`Перенести: ${patient.name}`}
+                variant="soft"
+                onPress={() =>
+                  router.push({
+                    pathname: '/visit/[id]/service',
+                    params: { id: row.appointment.id, from: 'reminders' },
+                  })
+                }
+              />
             }
           />
           <RoomChip label={serviceLabel(service.name, appointment.addons)} color={room.color} />
+          {reminder === 'confirmed' && (
+            <MarkPill
+              label="Підтвердив"
+              tone="good"
+              accessibilityLabel={`Змінити позначку: ${patient.name}, підтвердив`}
+              onPress={() => onChangeMark(row)}
+            />
+          )}
           {reminder === 'no_answer' && (
             <Text variant="caption" weight="bold" color="warningText">
               Не взяв слухавку

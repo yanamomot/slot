@@ -12,6 +12,7 @@ import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
 import { ClockWheels } from '@/ui/ClockWheels';
+import { DisabledReason } from '@/ui/DisabledReason';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
 
@@ -30,17 +31,19 @@ export type ManualTimeScreenProps = {
   patientName: string;
   /** The other procedures of this booking with a time on this day. */
   picked: readonly PatientSpan[];
-  /** The question under the warnings: "Записати все одно?". */
-  question: string;
+  /** The question under the warnings: "Записати все одно?"; none when the button only goes on to the
+   * next service. */
+  question?: string;
   saveLabel: (start: ClockTime) => string;
-  saveIcon: LucideIcon;
+  /** Only a button that saves carries an icon. */
+  saveIcon?: LucideIcon;
   /** Why this time cannot be saved apart from being gone by, or null. */
   refusalOf?: (start: ClockTime) => string | null;
   onSave: (start: ClockTime) => void;
 };
 
-/** "Інший час вручну" (4.2): any future time, for when the doctor agreed to take the patient outside
- * the free windows; a time over another visit is shown with whose it is, and one outside the room's
+/** "Час вручну" (4.2), opened by "Інший час вручну…": any future time, for when the doctor agreed to
+ * take the patient outside the free time; a time over another visit is shown with whose it is, and one outside the room's
  * working time says why. */
 export const ManualTimeScreen = ({
   schedule,
@@ -76,7 +79,7 @@ export const ManualTimeScreen = ({
   return (
     <View style={{ flex: 1 }}>
       <ScreenHeader
-        title="Інший час"
+        title="Час вручну"
         subtitle={joinWithDots(
           `${service.name}, ${formatMinutes(service.durationMin)}`,
           lowerFirst(formatShortDate(day)),
@@ -85,7 +88,7 @@ export const ManualTimeScreen = ({
       />
       <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: space.lg + toastSpace, gap: space.lg }}>
         <Text variant="caption" color="textMuted">
-          Для випадків, коли лікар погодився взяти пацієнта поза вільними вікнами.
+          Для випадків, коли лікар погодився взяти пацієнта не у вільний час.
         </Text>
         <ClockWheels value={start} onChange={setStart} />
         {/* Stays mounted, so TalkBack says a warning as the wheels bring it up. */}
@@ -126,11 +129,7 @@ export const ManualTimeScreen = ({
         </View>
       </ScrollView>
       <BottomBar gap="md">
-        {refusal !== null && (
-          <Text variant="caption" color="textMuted" style={{ textAlign: 'center' }}>
-            {refusal}
-          </Text>
-        )}
+        {refusal !== null && <DisabledReason reason={refusal} />}
         <Button
           label={saveLabel(start)}
           icon={saveIcon}
@@ -138,7 +137,7 @@ export const ManualTimeScreen = ({
           disabled={!future || refusal !== null}
           onPress={() => onSave(start)}
         />
-        <Button label="Вибрати інший час" variant="outline" onPress={() => router.back()} />
+        <Button label="Назад до вільного часу" variant="outline" onPress={() => router.back()} />
       </BottomBar>
     </View>
   );

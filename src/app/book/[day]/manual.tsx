@@ -9,6 +9,7 @@ import { acceptedOver } from '@/features/booking/pick';
 import { proceduresOf, useTakeTime } from '@/features/booking/flow';
 import { ManualTimeScreen } from '@/features/booking/ManualTimeScreen';
 import { addMinutesToClock, isClockTime } from '@/features/booking/slots';
+import { manualSaveLabel } from '@/features/booking/timeStep';
 
 // "Інший час вручну" of a new booking (4.2).
 const ManualTime = () => {
@@ -28,6 +29,8 @@ const ManualTime = () => {
   }
 
   const day = draft.browseDay;
+  // With another service after this one, the button only goes on to it, as on step 3.
+  const next = procedures[index + 1];
   const picked = procedures.flatMap((other) => {
     const slot = draft.picks[other.id];
     if (other.id === service.id || slot?.day !== day) return [];
@@ -48,9 +51,9 @@ const ManualTime = () => {
       patientId={patientId}
       patientName={draft.name}
       picked={picked}
-      question="Записати все одно?"
-      saveLabel={(start) => `Записати на ${start}`}
-      saveIcon={Check}
+      question={next ? undefined : 'Записати все одно?'}
+      saveLabel={(start) => manualSaveLabel(start, next?.name)}
+      saveIcon={next ? undefined : Check}
       onSave={(start) => {
         const slot = { day, time: start };
         const wanted = { roomId: service.roomId, durationMin: service.durationMin, patientId };

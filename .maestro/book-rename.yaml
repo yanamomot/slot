@@ -5,14 +5,14 @@ tags: [booking]
 ---
 - runFlow: common/launch.yaml
 - tapOn: 'Пошук'
-- tapOn: 'Прізвище або номер'
+- tapOn: 'Прізвище, ім.я або номер'
 - inputText: '0990000015'
 - hideKeyboard
 - tapOn: 'Записати: Лисенко Ганна'
 - scrollUntilVisible:
     element: '.*12:00.*Відкрити'
 - tapOn: '.*12:00.*Відкрити'
-- tapOn: 'Змінити'
+- tapOn: 'Змінити ім.я чи номер'
 - tapOn: 'Лисенко Ганна'
 - eraseText
 - inputText: 'Лисенко Ганнуся'

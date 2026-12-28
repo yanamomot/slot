@@ -1,4 +1,4 @@
-import { Check, Phone } from '@/ui/icons';
+import { Phone } from '@/ui/icons';
 import { View } from 'react-native';
 
 import { dial } from '@/features/calls/dial';
@@ -14,7 +14,7 @@ import { RoomChip } from '@/ui/RoomChip';
 import { Text } from '@/ui/Text';
 
 import type { DayRow } from './dayView';
-import { Tappable } from '@/ui/Tappable';
+import { MarkPill } from './MarkPill';
 
 export type PastVisitCardProps = {
   row: DayRow;
@@ -28,7 +28,7 @@ export type PastVisitCardProps = {
 /** A visit that is over: came, did not come, or not marked yet (7.1, 7.6). */
 export const PastVisitCard = ({ row, today, onChangeMark, onSetAttended }: PastVisitCardProps) => {
   const router = useGuardedRouter();
-  const { colors, size, radius, space } = useTheme();
+  const { space } = useTheme();
   const { appointment, patient, service, room } = row;
   const attended = appointment.attended;
 
@@ -51,26 +51,12 @@ export const PastVisitCard = ({ row, today, onChangeMark, onSetAttended }: PastV
             onOpen={() => router.push({ pathname: '/visit/[id]', params: { id: appointment.id } })}
             action={
               attended !== null && (
-                <Tappable
-                  accessibilityRole="button"
+                <MarkPill
+                  label={attended ? 'Прийшов' : 'Не прийшов'}
+                  tone={attended ? 'good' : 'bad'}
                   accessibilityLabel={`Змінити позначку: ${patient.name}, ${attended ? 'прийшов' : 'не прийшов'}`}
                   onPress={() => onChangeMark(row)}
-                  style={{
-                    minHeight: size.control,
-                    paddingHorizontal: space.md,
-                    borderRadius: radius.md,
-                    overflow: 'hidden',
-                    backgroundColor: attended ? colors.primarySoft : colors.dangerSoft,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: space.xs,
-                  }}
-                >
-                  {attended && <Check size={size.iconSmall} color={colors.primaryText} />}
-                  <Text variant="caption" weight="bold" color={attended ? 'primaryText' : 'dangerText'}>
-                    {attended ? 'Прийшов ▾' : 'Не прийшов ▾'}
-                  </Text>
-                </Tappable>
+                />
               )
             }
           />

@@ -45,7 +45,7 @@ export const MarkSheet = ({ row, onSetAttended, onClose }: MarkSheetProps) => {
       {appointment.attended !== null && (
         <Button label="Прибрати позначку" variant="soft" onPress={() => choose(null)} />
       )}
-      <Button label="Залишити як є" variant="muted" onPress={onClose} />
+      <Button label="Повернутись" variant="muted" onPress={onClose} />
     </BottomSheet>
   );
 };

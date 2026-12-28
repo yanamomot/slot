@@ -7,8 +7,17 @@ import { Text } from '@/ui/Text';
 
 import type { Resolution } from './conflicts';
 
-/** "Ср 10:00 → Чт, 17 грудня 08:30": what happens to a visit a settings change moves. */
-export const TimeChange = ({ from, action }: { from: string; action: Resolution['action'] }) => {
+/** "Ср 10:00 → Чт, 17 грудня 08:30": what happens to a visit a settings change moves. `planned`: not saved
+ * yet (the list to decide on), so a cancel reads "буде скасовано" and a change of it is announced. */
+export const TimeChange = ({
+  from,
+  action,
+  planned = false,
+}: {
+  from: string;
+  action: Resolution['action'];
+  planned?: boolean;
+}) => {
   const { colors, size, space } = useTheme();
   const day = dayKeyOf(from);
   const oldTime = `${formatWeekdayShort(day)} ${formatTime(from)}`;
@@ -16,7 +25,9 @@ export const TimeChange = ({ from, action }: { from: string; action: Resolution[
     action.kind === 'move'
       ? `${action.slot.day === day ? formatWeekdayShort(day) : formatShortDate(action.slot.day)} ${action.slot.time}`
       : action.kind === 'cancel'
-        ? 'скасовано'
+        ? planned
+          ? 'буде скасовано'
+          : 'скасовано'
         : 'немає вільного часу';
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
@@ -28,6 +39,7 @@ export const TimeChange = ({ from, action }: { from: string; action: Resolution[
         weight="bold"
         color={action.kind === 'move' ? 'text' : action.kind === 'cancel' ? 'dangerText' : 'warningText'}
         accessibilityLabel={`Стане: ${newTime}`}
+        accessibilityLiveRegion={planned ? 'polite' : 'none'}
       >
         {newTime}
       </Text>

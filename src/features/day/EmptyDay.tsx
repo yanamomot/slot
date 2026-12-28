@@ -1,4 +1,4 @@
-import { Calendar } from '@/ui/icons';
+import { Calendar, Plus } from '@/ui/icons';
 import { View } from 'react-native';
 
 import { formatDayAccusative, type DayKey } from '@/format/date';
@@ -21,10 +21,12 @@ export type EmptyDayProps = {
   closedWhole: boolean;
   /** The day has visits, but all of them are in rooms the filter leaves out. */
   filtered: { roomName: string; hidden: number; onShowAll: () => void } | null;
+  /** Opens step 1 on this day; null while there is nothing to book. */
+  onBook: (() => void) | null;
 };
 
 /** A day with no visits (2.1), in the chosen room or at all. */
-export const EmptyDay = ({ day, past, closures, closedWhole, filtered }: EmptyDayProps) => {
+export const EmptyDay = ({ day, past, closures, closedWhole, filtered, onBook }: EmptyDayProps) => {
   const { space } = useTheme();
   return (
     <View style={{ flexGrow: 1, paddingHorizontal: space.lg, gap: space.sm }}>
@@ -49,6 +51,7 @@ export const EmptyDay = ({ day, past, closures, closedWhole, filtered }: EmptyDa
             Можна записати когось на {formatDayAccusative(day)}
           </Text>
         )}
+        {!filtered && !past && !closedWhole && onBook && <Button label="Записати" icon={Plus} onPress={onBook} />}
       </View>
     </View>
   );

@@ -14,6 +14,7 @@ import { PastToggle } from '@/features/day/PastToggle';
 import { PastVisitCard } from '@/features/day/PastVisitCard';
 import { TimeGroupCard } from '@/features/day/TimeGroupCard';
 import { buildDayView, isClosedDay, type DayRow, type DayView } from '@/features/day/dayView';
+import { useCalls } from '@/features/calls/CallsProvider';
 import { buildRemindersView } from '@/features/reminders/remindersView';
 import { useHint } from '@/features/hints/useHint';
 import { SyncNotice } from '@/features/sync/SyncNotice';
@@ -43,6 +44,7 @@ const DayScreen = () => {
   const data = useData();
   const sync = useSync();
   const { signIn } = useAuth();
+  const { callerIdOn } = useCalls();
   const { space } = useTheme();
   const toastSpace = useToastSpace();
   const params = useLocalSearchParams<{ date?: string }>();
@@ -78,7 +80,7 @@ const DayScreen = () => {
   const firstRun = !canBook && view.total === 0;
   const filterRoom = data.rooms.find((room) => room.id === roomId);
   const bookRef = useRef<ViewInstance>(null);
-  // On a day gone by "Перегляд" stands where "+ Записати" is, so the hint waits for another day.
+  // A day gone by has no "+ Записати", so the hint waits for another day.
   const hint = useHint('day', canBook && view.kind !== 'past');
 
   return (
@@ -88,6 +90,11 @@ const DayScreen = () => {
         today={today}
         subtitle={firstRun && view.kind === 'today' ? 'Сьогодні' : subtitleOf(view)}
         past={view.kind === 'past'}
+        bookNote={
+          canBook || firstRun || view.kind === 'past'
+            ? null
+            : 'Немає послуг для запису. Відкрийте Налаштування → Послуги й кабінети'
+        }
         sync={sync.state}
         // With no room yet every day would read as closed; on the first start they are plain days (13.1).
         isClosed={(item) => !firstRun && isClosedDay(data, item)}
@@ -154,12 +161,8 @@ const DayScreen = () => {
             ))}
 
             {view.minutesToNext !== null && (
-              <Text variant="caption" weight="bold" color="textMuted" style={{ paddingLeft: space.xs }}>
-                {/* A no-break space keeps the dot of the next part on this line. */}
-                ДАЛІ{'\u00A0'}
-                <Text variant="caption" weight="semibold" color="textMuted">
-                  · наступні через {formatDuration(view.minutesToNext)}
-                </Text>
+              <Text variant="caption" weight="semibold" color="textMuted" style={{ paddingLeft: space.xs }}>
+                Наступні — через {formatDuration(view.minutesToNext)}
               </Text>
             )}
 
@@ -189,6 +192,7 @@ const DayScreen = () => {
             past={view.kind === 'past'}
             closures={view.upcoming.flatMap((item) => (item.kind === 'closure' ? [item.item] : []))}
             closedWhole={view.closedWhole}
+            onBook={canBook ? () => router.push({ pathname: '/book/[day]/patient', params: { day } }) : null}
             filtered={
               filterRoom && view.hidden > 0
                 ? { roomName: filterRoom.name, hidden: view.hidden, onShowAll: () => setRoomId(null) }
@@ -203,7 +207,12 @@ const DayScreen = () => {
         visible={hint.visible}
         target={bookRef}
         title="Щоб записати пацієнта"
-        body="Натисніть «+ Записати» вгорі праворуч. Номер того, хто дзвонить, підставиться сам."
+        // The number fills in by itself only while the phone lets the app see who calls.
+        body={
+          callerIdOn === true
+            ? 'Натисніть «+ Записати» вгорі праворуч. Номер того, хто дзвонить, підставиться сам.'
+            : 'Натисніть «+ Записати» вгорі праворуч.'
+        }
         onDismiss={hint.dismiss}
       />
     </View>

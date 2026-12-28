@@ -27,11 +27,12 @@ import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { DisabledReason } from '@/ui/DisabledReason';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { StepProgress } from '@/ui/StepProgress';
 import { Text } from '@/ui/Text';
 
-// Step 2 of a move, "Перенести · дата" (5.3): a new day and time; the toast offers "Відмінити" (5.5).
+// Step 2 of a move, "Перенести · дата й час" (5.3): a new day and time; the toast offers "Відмінити" (5.5).
 const MoveTime = () => {
   const router = useGuardedRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -87,7 +88,7 @@ const MoveTime = () => {
   return (
     <View style={{ flex: 1 }}>
       <ScreenHeader
-        title="Перенести · дата"
+        title="Перенести · дата й час"
         subtitle={joinWithDots(`Крок 2 з ${MOVE_STEPS}`, shortNameOf(patient.name))}
         onBack={() => router.back()}
       />
@@ -176,16 +177,14 @@ const MoveTime = () => {
       {hasBar && (
         <BottomBar>
           {unchanged ? (
-            <Text variant="caption" color="textMuted" style={{ textAlign: 'center' }}>
-              Це теперішній час запису. Виберіть інший.
+            <DisabledReason reason="Це теперішній час запису. Виберіть інший." />
+          ) : chosen ? (
+            <Text style={{ textAlign: 'center' }}>
+              Стане: <Text weight="bold">{joinWithDots(formatShortDate(chosen.day), chosen.time)}</Text>
+              {`${NBSP}· ${formatPrice(withPicks(service, draft.addons).priceKop)}`}
             </Text>
           ) : (
-            chosen && (
-              <Text style={{ textAlign: 'center' }}>
-                Стане: <Text weight="bold">{joinWithDots(formatShortDate(chosen.day), chosen.time)}</Text>
-                {`${NBSP}· ${formatPrice(withPicks(service, draft.addons).priceKop)}`}
-              </Text>
-            )
+            <DisabledReason reason="Виберіть новий час" />
           )}
           <Button
             label="Перенести"
