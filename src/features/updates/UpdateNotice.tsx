@@ -1,7 +1,7 @@
 import * as Application from 'expo-application';
 import Storage from 'expo-sqlite/kv-store';
 import { Download } from 'lucide-react-native';
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
 
 import { apkLink, latestRelease } from '@/data/cloud/releases';
@@ -23,8 +23,9 @@ import { isCheckDue, isNewer } from './release';
 
 // "Є нова версія застосунку" (13.9) at the top of the day. A new APK waits until no change is waiting
 // for the cloud, so nothing typed on this phone is lost if the install goes wrong; a change the cloud
-// refused does not hold it, and the update may be its fix. The first time, a note says that Android
-// will ask to allow installs from this app.
+// refused does not hold it, and the update may be its fix. While the cloud answers with an error the
+// wait would never end, so she may update at once: an install keeps the records on the phone. The first
+// time, a note says that Android will ask to allow installs from this app.
 
 type Step =
   | { kind: 'offered' }
@@ -36,28 +37,45 @@ type Step =
 const EXPLAINED_KEY = 'apk-install-explained';
 
 /** Downloads the APK and opens Android's installer, showing each step; a tap shows the bar at once, a
- * start after the wait once the link is there. */
-const install = async (release: Release, show: (step: Step) => void) => {
+ * start after the wait once the link is there. `cancel`: "Пізніше" during the download. */
+const install = async (release: Release, show: (step: Step) => void, cancel: AbortSignal) => {
   try {
     const link = await apkLink(release);
     show({ kind: 'downloading', progress: null });
-    const apk = await downloadApk(link, release.apk, (progress) => show({ kind: 'downloading', progress }));
+    const apk = await downloadApk(link, release.apk, (progress) => show({ kind: 'downloading', progress }), cancel);
     await openInstaller(apk);
     // Back out of the installer without installing: "Оновити" is there for another go.
     show({ kind: 'offered' });
   } catch (error) {
-    // No retry by itself: she tries again with "Оновити" once the internet is back.
+    // She stopped it herself: nothing failed.
+    if (cancel.aborted) {
+      show({ kind: 'offered' });
+      return;
+    }
+    // A stall or no internet. No retry by itself: she tries again with "Оновити" once the internet is back.
     reportError('Could not install the new version', error);
     show({ kind: 'failed' });
   }
 };
 
 export const UpdateNotice = () => {
-  const { queued } = useSync();
+  const { queued, state } = useSync();
   const { space } = useTheme();
   const [release, setRelease] = useState<Release | null>(null);
   const [step, setStep] = useState<Step>({ kind: 'offered' });
   const [later, setLater] = useState(false);
+  // The download under way, for "Пізніше" to stop it.
+  const download = useRef<AbortController | null>(null);
+  const run = (next: Release) => {
+    download.current = new AbortController();
+    void install(next, setStep, download.current.signal);
+  };
+  const putOff = () => {
+    download.current?.abort();
+    // Leaving the wait too, so the update does not start by itself once all is saved.
+    setStep({ kind: 'offered' });
+    setLater(true);
+  };
 
   // The app can stay in memory for days, so a return to it asks again, though not every time. The day
   // screen stays mounted under the other tabs.
@@ -98,15 +116,17 @@ export const UpdateNotice = () => {
       return;
     }
     setStep({ kind: 'downloading', progress: null });
-    void install(next, setStep);
+    run(next);
   };
 
   // "Оновлення почнеться саме": once every change is in the cloud. The first time the note comes first,
   // so it shows straight from the wait; after that the download starts here.
   const saved = step.kind === 'waiting' && waitingOf(queued) === 0;
   const startAfterWait = useEffectEvent(() => {
-    if (release !== null) void install(release, setStep);
+    if (release !== null) run(release);
   });
+  // The cloud refuses the changes: waiting will not send them, so the wait offers to update at once.
+  const stuck = step.kind === 'waiting' && state.kind === 'failed';
   useEffect(() => {
     if (saved && explained) startAfterWait();
   }, [saved, explained]);
@@ -121,22 +141,21 @@ export const UpdateNotice = () => {
         icon={Download}
         action={
           step.kind === 'downloading' ? (
-            <ProgressBar
-              done={step.progress?.done ?? 0}
-              total={step.progress?.total ?? 0}
-              accessibilityLabel="Завантаження оновлення"
-            />
+            <View style={{ gap: space.md }}>
+              <ProgressBar
+                done={step.progress?.done ?? 0}
+                total={step.progress?.total ?? 0}
+                accessibilityLabel="Завантаження оновлення"
+              />
+              <Button label="Пізніше" variant="outline" size="large" onPress={putOff} />
+            </View>
+          ) : stuck ? (
+            <ButtonRow>
+              <Button label="Оновити зараз" size="large" onPress={() => start(release)} />
+              <Button label="Пізніше" variant="outline" size="large" onPress={putOff} />
+            </ButtonRow>
           ) : step.kind === 'waiting' ? (
-            <Button
-              label="Пізніше"
-              variant="outline"
-              size="large"
-              onPress={() => {
-                // Leaving the wait too, so the update does not start by itself once all is saved.
-                setStep({ kind: 'offered' });
-                setLater(true);
-              }}
-            />
+            <Button label="Пізніше" variant="outline" size="large" onPress={putOff} />
           ) : (
             <ButtonRow>
               <Button
@@ -153,13 +172,15 @@ export const UpdateNotice = () => {
           Є нова версія застосунку
         </Text>
         <Text variant="caption" color="primaryText">
-          {step.kind === 'waiting'
-            ? 'Спершу дочекайтеся, поки все збережеться в хмарі. Оновлення почнеться саме.'
-            : step.kind === 'failed'
-              ? 'Не вдалося завантажити оновлення. Застосунок працює як раніше, усі записи на місці. Перевірте інтернет і натисніть «Оновити» ще раз.'
-              : step.kind === 'downloading'
-                ? 'Завантажуємо оновлення…'
-                : 'Оновлення займе хвилину. Телефон попросить підтвердити встановлення.'}
+          {stuck
+            ? 'Хмара зараз не приймає зміни, тому чекати можна довго. Оновлення не стирає записи на телефоні, можна оновити зараз.'
+            : step.kind === 'waiting'
+              ? 'Спершу дочекайтеся, поки все збережеться в хмарі. Оновлення почнеться саме.'
+              : step.kind === 'failed'
+                ? 'Не вдалося завантажити оновлення. Застосунок працює як раніше, усі записи на місці. Перевірте інтернет і натисніть «Оновити» ще раз.'
+                : step.kind === 'downloading'
+                  ? 'Завантажуємо оновлення…'
+                  : 'Оновлення займе хвилину. Телефон попросить підтвердити встановлення.'}
         </Text>
       </Banner>
 
@@ -178,7 +199,7 @@ export const UpdateNotice = () => {
             Storage.setItemSync(EXPLAINED_KEY, 'yes');
             setExplained(true);
             setStep({ kind: 'downloading', progress: null });
-            void install(release, setStep);
+            run(release);
           }}
         />
       </BottomSheet>
