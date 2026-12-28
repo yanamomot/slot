@@ -27,9 +27,8 @@ export const MarkPill = ({ label, tone, accessibilityLabel, onPress }: MarkPillP
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      // As small as its label in a card's column too (the reminder calls), not a bar across the card.
+      // No alignSelf: beside a name it sits in the row's middle; a card's column sets its own alignment.
       style={{
-        alignSelf: 'flex-start',
         minHeight: size.control,
         paddingHorizontal: space.md,
         borderRadius: radius.md,

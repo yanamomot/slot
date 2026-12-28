@@ -171,12 +171,15 @@ const VisitCard = () => {
                 <Button label="Не прийшов" variant="outline" onPress={() => data.setAttended(appointment.id, false)} />
               </ButtonRow>
             ) : (
-              <MarkPill
-                label={attended ? 'Прийшов' : 'Не прийшов'}
-                tone={attended ? 'good' : 'bad'}
-                accessibilityLabel={`Змінити позначку: ${patient.name}, ${attended ? 'прийшов' : 'не прийшов'}`}
-                onPress={() => setChangingMark(true)}
-              />
+              // As small as its label, not a bar across the card.
+              <View style={{ alignItems: 'flex-start' }}>
+                <MarkPill
+                  label={attended ? 'Прийшов' : 'Не прийшов'}
+                  tone={attended ? 'good' : 'bad'}
+                  accessibilityLabel={`Змінити позначку: ${patient.name}, ${attended ? 'прийшов' : 'не прийшов'}`}
+                  onPress={() => setChangingMark(true)}
+                />
+              </View>
             )}
           </Card>
         )}

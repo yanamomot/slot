@@ -64,21 +64,25 @@ export const ReminderCard = ({ row, onSetReminder, onChangeMark }: ReminderCardP
             }
           />
           <RoomChip label={serviceLabel(service.name, appointment.addons)} color={room.color} />
-          {reminder === 'confirmed' && (
-            <MarkPill
-              label="Підтвердив"
-              tone="good"
-              accessibilityLabel={`Змінити позначку: ${patient.name}, підтвердив`}
-              onPress={() => onChangeMark(row)}
-            />
-          )}
-          {reminder === 'no_answer' && (
-            <MarkPill
-              label="Не взяв слухавку"
-              tone="warning"
-              accessibilityLabel={`Змінити позначку: ${patient.name}, не взяв слухавку`}
-              onPress={() => onChangeMark(row)}
-            />
+          {reminder !== null && (
+            // As small as its label, not a bar across the column.
+            <View style={{ alignItems: 'flex-start' }}>
+              {reminder === 'confirmed' ? (
+                <MarkPill
+                  label="Підтвердив"
+                  tone="good"
+                  accessibilityLabel={`Змінити позначку: ${patient.name}, підтвердив`}
+                  onPress={() => onChangeMark(row)}
+                />
+              ) : (
+                <MarkPill
+                  label="Не взяв слухавку"
+                  tone="warning"
+                  accessibilityLabel={`Змінити позначку: ${patient.name}, не взяв слухавку`}
+                  onPress={() => onChangeMark(row)}
+                />
+              )}
+            </View>
           )}
         </View>
       </View>
