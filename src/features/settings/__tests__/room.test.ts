@@ -12,6 +12,7 @@ import {
   hoursChanged,
   hoursBlocker,
   hoursFault,
+  closedDayOf,
   newRoomDraft,
   openDay,
   removeBreak,
@@ -19,6 +20,7 @@ import {
   roomDraftOf,
   setBreak,
   setDayOff,
+  setHours,
   withRoom,
   type RoomDraft,
 } from '../room';
@@ -137,6 +139,17 @@ describe('breaks of each day', () => {
     const tuesday = openDay(setDayOff(week, 2), 2);
     expect(tuesday.hours[2]).toEqual(HOURS);
     expect(tuesday.breaks[2]).toEqual([TEA, LUNCH]);
+  });
+
+  it('gives a day made a day off by mistake its own hours and breaks back', () => {
+    const shifted = setHours(week, 1, { start: '08:00', end: '14:00' });
+    const kept = closedDayOf(shifted, 1);
+    expect(kept).toEqual({ hours: { start: '08:00', end: '14:00' }, breaks: [TEA, LUNCH] });
+    const reopened = openDay(setDayOff(shifted, 1), 1, kept);
+    expect(reopened.hours[1]).toEqual({ start: '08:00', end: '14:00' });
+    expect(reopened.breaks[1]).toEqual([TEA, LUNCH]);
+    // Nothing kept for a day that was off already.
+    expect(closedDayOf(week, 7)).toBeUndefined();
   });
 
   it('refuses breaks that overlap, end before they start, or fall outside the hours', () => {

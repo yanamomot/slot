@@ -130,9 +130,19 @@ export const setBreak = (draft: RoomDraft, day: Weekday, index: number, item: Da
 /** A day off: its hours and breaks go. */
 export const setDayOff = (draft: RoomDraft, day: Weekday): RoomDraft => withDay(draft, day, undefined, undefined);
 
-/** A day off made a working day ("+ Години"): the hours and breaks of the working day before it, or the
- * usual hours with no break. */
-export const openDay = (draft: RoomDraft, day: Weekday): RoomDraft => {
+/** What a working day had when «Зробити вихідним» took it, so «+ Години» can give it back. */
+export type ClosedDay = { hours: DayHours; breaks: readonly DayHours[] };
+
+/** The day's hours and breaks as they are now; undefined for a day off. */
+export const closedDayOf = (draft: RoomDraft, day: Weekday): ClosedDay | undefined => {
+  const hours = draft.hours[day];
+  return hours ? { hours, breaks: draft.breaks[day] ?? [] } : undefined;
+};
+
+/** A day off made a working day ("+ Години"): what it had before «Зробити вихідним» on this screen, or
+ * the hours and breaks of the working day before it, or the usual hours with no break. */
+export const openDay = (draft: RoomDraft, day: Weekday, closed?: ClosedDay): RoomDraft => {
+  if (closed) return withDay(draft, day, closed.hours, closed.breaks);
   const before = [...WEEKDAYS].reverse().find((item) => item < day && draft.hours[item]);
   const hours = before === undefined ? undefined : draft.hours[before];
   return hours

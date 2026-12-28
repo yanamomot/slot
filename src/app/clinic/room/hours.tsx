@@ -12,6 +12,7 @@ import { DayBreaks } from '@/features/settings/DayBreaks';
 import {
   addBreak,
   breakFaults,
+  closedDayOf,
   copyDay,
   hoursBlocker,
   hoursFault,
@@ -21,6 +22,7 @@ import {
   setDayOff,
   setHours,
   hoursChanged,
+  type ClosedDay,
   type DayHours,
   type RoomDraft,
 } from '@/features/settings/room';
@@ -66,6 +68,8 @@ const RoomHours = () => {
   const [copyFrom, setCopyFrom] = useState<Weekday | null>(null);
   const [copyOpen, setCopyOpen] = useState(false);
   const [leaveAsked, setLeaveAsked] = useState(false);
+  // What «Зробити вихідним» took from each day, so «+ Години» gives that day its own hours back.
+  const [closedDays, setClosedDays] = useState<Partial<Record<Weekday, ClosedDay>>>({});
   // Only "Готово" keeps what was changed here.
   const leave = () => {
     if (hoursChanged(opened.draft, draft)) setLeaveAsked(true);
@@ -139,7 +143,7 @@ const RoomHours = () => {
                       label="+ Години"
                       variant="soft"
                       accessibilityLabel={`${WEEKDAY_SHORT[day]}: додати години`}
-                      onPress={() => setDraft(openDay(draft, day))}
+                      onPress={() => setDraft(openDay(draft, day, closedDays[day]))}
                     />
                   </>
                 )}
@@ -182,7 +186,10 @@ const RoomHours = () => {
                       label="Зробити вихідним"
                       variant="secondary"
                       accessibilityLabel={`${WEEKDAY_SHORT[day]}: зробити вихідним`}
-                      onPress={() => setDraft(setDayOff(draft, day))}
+                      onPress={() => {
+                        setClosedDays({ ...closedDays, [day]: closedDayOf(draft, day) });
+                        setDraft(setDayOff(draft, day));
+                      }}
                     />
                   </ButtonRow>
                 </>
