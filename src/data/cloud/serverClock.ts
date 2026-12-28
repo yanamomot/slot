@@ -1,8 +1,14 @@
+import DeviceClock from '@modules/device-clock/src/DeviceClockModule';
+
 import { CLOCK_SET_AFTER_MS } from '@/config';
 
 // How far the phone's clock is from the server's, taken from the `Date` header of the cloud's latest
 // answer. Kept in memory only, with the time that has passed since by the phone's steady clock: once the
 // phone's clock is set again, the two part, and the measurement no longer applies.
+
+/** The steady clock: Android's elapsedRealtime, which counts the phone's sleep and is never set by hand.
+ * performance.now() would stand still while the phone sleeps, so a sleep would look like a clock set. */
+const steadyClock = (): number => DeviceClock.elapsedRealtimeMs();
 
 /** Only the database's answers: a stored file may come from the phone's HTTP cache with an old date. */
 const MEASURED_PATH = '/rest/v1/';
@@ -12,7 +18,7 @@ export type ServerClock = {
   skew: number;
   /** The phone's clock at the answer (ms). */
   phoneAt: number;
-  /** The steady clock at the answer (`performance.now()`, ms): it never jumps when the clock is set. */
+  /** The steady clock at the answer (`steadyClock`, ms): it never jumps when the clock is set. */
   steadyAt: number;
 };
 
@@ -38,23 +44,23 @@ export const subscribeServerClock = (listener: () => void): (() => void) => {
 
 /**
  * Phone time minus server time (ms) as it stands now, or null when it is not known: no answer yet, or the
- * phone's clock moved apart from the steady one since (set by hand, or the phone slept and its steady
- * clock stood still), so the old measurement would judge a clock that is no longer there.
+ * phone's clock moved apart from the steady one since (set by hand, or by the network), so the old
+ * measurement would judge a clock that is no longer there. A sleep moves both clocks alike.
  */
 export const skewNow = (
   clock: ServerClock | null,
   phoneNow: number = Date.now(),
-  steadyNow: number = performance.now(),
+  steadyNow: number = steadyClock(),
 ): number | null => {
   if (clock === null) return null;
   const apart = phoneNow - clock.phoneAt - (steadyNow - clock.steadyAt);
   return Math.abs(apart) > CLOCK_SET_AFTER_MS ? null : clock.skew;
 };
 
-/** The least the server's time can be now (ms), by a measurement and the steady clock since: the steady
- * clock stands still while the phone sleeps, so the true time is this or later. It holds after a sleep or a
- * clock set by hand, when `skewNow` no longer does. */
-export const serverTimeAtLeast = (clock: ServerClock, steadyNow: number = performance.now()): number =>
+/** The server's time now (ms), by a measurement and the steady clock since. It holds after a clock set by
+ * hand, when `skewNow` no longer does. The steady clock counts the phone's sleep, so this is the time
+ * itself; "at least" keeps it safe should a phone's steady clock ever lag. */
+export const serverTimeAtLeast = (clock: ServerClock, steadyNow: number = steadyClock()): number =>
   clock.phoneAt - clock.skew + (steadyNow - clock.steadyAt);
 
 /** The server's time now (ms), as the latest answer of the cloud tells it; null when that is not known. */
@@ -79,7 +85,7 @@ export const measureServerClock =
     if (Number.isNaN(serverAt)) console.warn('The cloud answered with an unreadable date', date);
     else {
       const phoneAt = Date.now();
-      setMeasured({ skew: phoneAt - serverAt, phoneAt, steadyAt: performance.now() });
+      setMeasured({ skew: phoneAt - serverAt, phoneAt, steadyAt: steadyClock() });
     }
     return response;
   };

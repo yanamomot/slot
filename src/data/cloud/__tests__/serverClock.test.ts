@@ -79,13 +79,18 @@ describe('skewNow', () => {
     expect(skewNow(clock, clock.phoneAt - CLOCK_SET_AFTER_MS - 1, 500)).toBeNull();
   });
 
+  it('keeps the measurement through a sleep, which moves both clocks alike', () => {
+    const sleep = 8 * 60 * 60 * 1000;
+    expect(skewNow(clock, clock.phoneAt + sleep, clock.steadyAt + sleep)).toBe(AHEAD_MS);
+  });
+
   it('knows nothing without a measurement', () => {
     expect(skewNow(null, 0, 0)).toBeNull();
   });
 });
 
 describe('serverTimeAtLeast', () => {
-  it('adds only the steady time since the answer, which a sleep does not count', () => {
+  it('adds the steady time since the answer', () => {
     const clock = { skew: AHEAD_MS, phoneAt: 1_000_000, steadyAt: 500 };
     expect(serverTimeAtLeast(clock, 500)).toBe(1_000_000 - AHEAD_MS);
     expect(serverTimeAtLeast(clock, 5_500)).toBe(1_005_000 - AHEAD_MS);

@@ -18,10 +18,9 @@ type ClockEvidence = {
  */
 export const isClockWrong = ({ phoneNow, skew, stamp, last }: ClockEvidence): boolean => {
   if (skew !== null) return Math.abs(skew) > CLOCK_WRONG_AFTER_MS;
-  // The phone slept or its clock was set, so the latest answer measures it no more. A clock that answer
-  // found wrong stays wrong until it agrees with the server's time the answer and the steady clock vouch
-  // for (a clock put right), or a new answer judges it again. A clock put right during a long sleep keeps
-  // the warning until that answer: only Android's elapsedRealtime, which counts the sleep, tells it sooner.
+  // The phone's clock was set since, so the latest answer measures it no more. A clock that answer found
+  // wrong stays wrong until it agrees with the server's time the answer and the steady clock vouch for (a
+  // clock put right, offline too, as the steady clock counts the phone's sleep), or a new answer judges it.
   if (
     last !== null &&
     Math.abs(last.skew) > CLOCK_WRONG_AFTER_MS &&
