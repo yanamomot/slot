@@ -9,7 +9,7 @@ import {
   format,
   startOfWeek,
 } from 'date-fns';
-import { uk } from 'date-fns/locale';
+import { uk } from 'date-fns/locale/uk';
 
 import { CLINIC_TIME_ZONE } from '@/config';
 

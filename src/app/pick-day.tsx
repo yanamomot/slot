@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 
 import { useData } from '@/data/store';
 import { DayPickerScreen } from '@/features/day/DayPickerScreen';
-import { isClosedDay } from '@/features/day/dayView';
+import { isDayOffWithoutVisits } from '@/features/day/dayView';
 import { dayKeyOf, isDayKey, type DayKey } from '@/format/date';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 
@@ -18,7 +18,7 @@ const PickDayScreen = () => {
     <DayPickerScreen
       selected={selected}
       today={today}
-      isClosed={(day) => isClosedDay(data, day)}
+      isClosed={(day) => isDayOffWithoutVisits(data, day)}
       pastDisabled={false}
       onPick={(day: DayKey) => router.dismissTo({ pathname: '/', params: { date: day } })}
     />

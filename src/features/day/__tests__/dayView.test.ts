@@ -4,7 +4,14 @@ import * as demo from '@/data/demo';
 import type { Closure } from '@/data/types';
 import { formatTime } from '@/format/date';
 
-import { buildDayView, isClosedDay, nextWorkingDay, roomFilterAfter, type DayView } from '../dayView';
+import {
+  buildDayView,
+  isClosedDay,
+  isDayOffWithoutVisits,
+  nextWorkingDay,
+  roomFilterAfter,
+  type DayView,
+} from '../dayView';
 import { demoId } from '@/data/demoIds';
 
 const data = { ...demo, now: demo.DEMO_NOW };
@@ -191,5 +198,27 @@ describe('closed time (row 11)', () => {
     expect(upcomingTimes(closed(null, null))).toEqual(['closed whole']);
     expect(closed(demoId('room-us'), null).closedWhole).toBe(false);
     expect(closed(demoId('room-us'), demoId('room-us')).closedWhole).toBe(true);
+  });
+});
+
+describe('a day off that has visits (7.4)', () => {
+  const roomIds = new Set(data.rooms.map((room) => room.id));
+  // No room works on any weekday: what a new day off does to every past date of it.
+  const off = { ...data, workingHours: data.workingHours.filter((hours) => !roomIds.has(hours.roomId)) };
+
+  it('stays open in the viewing calendar while it has an active visit, past or to come', () => {
+    expect(isClosedDay(off, '2026-12-14')).toBe(true);
+    expect(isDayOffWithoutVisits(off, '2026-12-14')).toBe(false);
+    expect(isDayOffWithoutVisits(off, '2026-12-16')).toBe(false);
+  });
+
+  it('is struck out once it has no active visit', () => {
+    const cancelled = data.appointments.map((item) => ({ ...item, status: 'cancelled' as const }));
+    expect(isDayOffWithoutVisits({ ...off, appointments: cancelled }, '2026-12-14')).toBe(true);
+    expect(isDayOffWithoutVisits({ ...off, appointments: [] }, '2026-12-14')).toBe(true);
+  });
+
+  it('leaves a working day without visits open', () => {
+    expect(isDayOffWithoutVisits({ ...data, appointments: [] }, '2026-12-19')).toBe(false);
   });
 });

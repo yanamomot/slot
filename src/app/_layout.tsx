@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { TriangleAlert } from '@/ui/icons';
 import { useEffect, useEffectEvent, type ReactNode } from 'react';
-import { Modal, View, useWindowDimensions } from 'react-native';
+import { Modal, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { UNDO_TOAST_SEC } from '@/config';
@@ -270,10 +270,21 @@ const RootLayout = () => (
 
 const CrashScreen = ({ retry }: Pick<ErrorBoundaryProps, 'retry'>) => {
   const { scheme, colors, space } = useTheme();
+  const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg, padding: space.xl }}>
+      {/* Scrolls when a large font leaves no room for all of it. */}
+      <ScrollView
+        contentContainerStyle={{
+          flexGrow: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: space.lg,
+          padding: space.xl,
+          paddingTop: insets.top + space.xl,
+        }}
+      >
         <IconCircle icon={TriangleAlert} size="large" color="warningText" background="warningSoft" />
         <Text variant="title" weight="bold" accessibilityRole="header" style={{ textAlign: 'center' }}>
           Щось пішло не так
@@ -281,7 +292,7 @@ const CrashScreen = ({ retry }: Pick<ErrorBoundaryProps, 'retry'>) => {
         <Text color="textMuted" style={{ textAlign: 'center' }}>
           Збережені записи не губляться. Натисніть «Спробувати ще раз». Якщо не допоможе, напишіть Яні.
         </Text>
-      </View>
+      </ScrollView>
       <BottomBar>
         <Button
           label="Спробувати ще раз"

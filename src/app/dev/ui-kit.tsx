@@ -428,7 +428,7 @@ const UiKitScreen = () => {
             Усе збережено в хмарі
           </Text>
           <Text variant="caption" color="primaryText">
-            Останнє збереження в хмару — щойно
+            Востаннє збережено в хмару щойно
           </Text>
         </Banner>
         <Banner tone="info">

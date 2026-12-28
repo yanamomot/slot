@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ScrollView, View, type ViewInstance } from 'react-native';
 
 import { useData } from '@/data/store';
@@ -14,7 +14,13 @@ import { MarkSheet } from '@/features/day/MarkSheet';
 import { PastToggle } from '@/features/day/PastToggle';
 import { PastVisitCard } from '@/features/day/PastVisitCard';
 import { TimeGroupCard } from '@/features/day/TimeGroupCard';
-import { buildDayView, isClosedDay, roomFilterAfter, type DayRow, type DayView } from '@/features/day/dayView';
+import {
+  buildDayView,
+  isDayOffWithoutVisits,
+  roomFilterAfter,
+  type DayRow,
+  type DayView,
+} from '@/features/day/dayView';
 import { useCalls } from '@/features/calls/CallsProvider';
 import { buildRemindersView } from '@/features/reminders/remindersView';
 import { useHint } from '@/features/hints/useHint';
@@ -76,8 +82,10 @@ const DayScreen = () => {
     setRoomId(roomFilterAfter(roomId, data.justPlaced, data.appointments));
   }
 
-  const view = buildDayView(data, day, roomId);
-  const reminders = view.kind === 'today' ? buildRemindersView(data) : null;
+  // Cached by hand: the hooks below keep the React Compiler from doing it, and the past toggle, the mark
+  // sheet and the toast would build the day again.
+  const view = useMemo(() => buildDayView(data, day, roomId), [data, day, roomId]);
+  const reminders = useMemo(() => (view.kind === 'today' ? buildRemindersView(data) : null), [data, view.kind]);
   const setAttended = (row: DayRow, attended: boolean | null) => data.setAttended(row.appointment.id, attended);
   const filters = [{ id: null, name: 'Усі' }, ...data.rooms.filter((room) => !room.hidden)];
   const hasVisits = view.past.length + view.current.length + view.upcoming.length > 0;
@@ -102,7 +110,7 @@ const DayScreen = () => {
         past={view.kind === 'past'}
         sync={sync.state}
         // With no room yet every day would read as closed; on the first start they are plain days (13.1).
-        isClosed={(item) => !firstRun && isClosedDay(data, item)}
+        isClosed={(item) => !firstRun && isDayOffWithoutVisits(data, item)}
         onSelect={(next) => {
           setRolledParam(null);
           router.setParams({ date: next });
@@ -168,7 +176,7 @@ const DayScreen = () => {
 
             {view.minutesToNext !== null && (
               <Text variant="caption" weight="semibold" color="textMuted" style={{ paddingLeft: space.xs }}>
-                Наступні — через {formatDuration(view.minutesToNext)}
+                Наступні через {formatDuration(view.minutesToNext)}
               </Text>
             )}
 

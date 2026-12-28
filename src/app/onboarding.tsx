@@ -81,7 +81,7 @@ const Onboarding = () => {
         <Text variant="time" accessibilityRole="header">
           Кілька дозволів
         </Text>
-        <Text color="textMuted">Застосунку треба дозволити дві речі. Це потрібно один раз.</Text>
+        <Text color="textMuted">Два дозволи допоможуть не вводити номер вручну. Їх дають один раз.</Text>
         {PERMISSIONS.map(({ key, icon, title, why, later }) => (
           <Card key={key} style={{ padding: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
             <IconCircle icon={icon} />

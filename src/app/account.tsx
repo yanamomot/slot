@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { waitingOf } from '@/data/queue';
 import { useData } from '@/data/store';
 import { useAuth, useSignedInEmail } from '@/features/auth/AuthProvider';
-import { forgetWipeOwed, markWipeOwed } from '@/features/auth/clearPhone';
+import { signOutOwingWipe } from '@/features/auth/clearPhone';
 import { reportError } from '@/features/crashes/reportProblem';
 import { useSync } from '@/features/sync/SyncProvider';
 import { REPORTED, SyncNotice } from '@/features/sync/SyncNotice';
@@ -68,7 +68,7 @@ const CloudBanner = ({
       </Text>
       {lastSyncedAt !== null && (
         <Text variant="caption" color="primaryText">
-          Останнє збереження в хмару — {formatLastSynced(lastSyncedAt, openedAt)}
+          Востаннє збережено в хмару {formatLastSynced(lastSyncedAt, openedAt)}
         </Text>
       )}
     </Banner>
@@ -114,8 +114,7 @@ const Account = () => {
     // The gate of the root layout drops every screen of the app and opens the sign-in screen, which takes
     // the records off the phone (`useClearPhone`) and offers it again if it fails. A mark that cannot be
     // kept throws here, before the session ends, and `fail` says so.
-    markWipeOwed();
-    if (!(await signOut())) forgetWipeOwed();
+    await signOutOwingWipe(signOut);
   };
 
   // Still signed in, with nothing lost: the sheet says so and what to do, so the tap is never ignored.
@@ -171,7 +170,7 @@ const Account = () => {
       <BottomSheet visible={sheet === 'confirm'} onClose={() => setSheet(null)} title="Вийти з акаунта?">
         <SheetBox>
           <Text>
-            Записи залишаться в хмарі, а з цього телефона зникнуть. Щоб знову їх побачити, увійдіть через Google — вони
+            Записи залишаться в хмарі, а з цього телефона зникнуть. Щоб знову їх побачити, увійдіть через Google. Вони
             відновляться.
           </Text>
           {refused > 0 && (

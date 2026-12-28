@@ -6,10 +6,12 @@ import { AppState, View } from 'react-native';
 
 import { apkLink, latestRelease } from '@/data/cloud/releases';
 import type { Release } from '@/data/release';
+import { useData } from '@/data/store';
 import { waitingOf } from '@/data/queue';
 import { reportError } from '@/features/crashes/reportProblem';
 import { useSync } from '@/features/sync/SyncProvider';
 import { waitOutlookOf } from '@/features/sync/syncView';
+import { dayKeyOf, type DayKey } from '@/format/date';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomSheet } from '@/ui/BottomSheet';
@@ -20,7 +22,7 @@ import { SheetBox } from '@/ui/SheetBox';
 import { Text } from '@/ui/Text';
 
 import { deleteDownloadedApks, downloadApk, openInstaller, type DownloadProgress } from './installApk';
-import { isCheckDue, isNewer } from './release';
+import { isCheckDue, isNewer, isPutOff } from './release';
 
 // "Є нова версія застосунку" (13.9) at the top of the day. A new APK waits until no change is waiting
 // for the cloud, so nothing typed on this phone is lost if the install goes wrong; a change the cloud
@@ -64,10 +66,11 @@ const install = async (release: Release, show: (step: Step) => void, cancel: Abo
 
 export const UpdateNotice = () => {
   const { queued, status } = useSync();
+  const { now } = useData();
   const { space } = useTheme();
   const [release, setRelease] = useState<Release | null>(null);
   const [step, setStep] = useState<Step>({ kind: 'offered' });
-  const [later, setLater] = useState(false);
+  const [putOffOn, setPutOffOn] = useState<DayKey | null>(null);
   // The download under way, for "Пізніше" to stop it.
   const download = useRef<AbortController | null>(null);
   // One download at a time: a wait that ends again, or "Оновити зараз" while the link is still coming,
@@ -84,7 +87,7 @@ export const UpdateNotice = () => {
     download.current?.abort();
     // Leaving the wait too, so the update does not start by itself once all is saved.
     setStep({ kind: 'offered' });
-    setLater(true);
+    setPutOffOn(dayKeyOf(now));
   };
 
   // The app can stay in memory for days, so a return to it asks again, though not every time. The day
@@ -115,7 +118,11 @@ export const UpdateNotice = () => {
     const appState = AppState.addEventListener('change', (next) => {
       if (next === 'active') check();
     });
-    return () => appState.remove();
+    return () => {
+      appState.remove();
+      // Gone from the restore screen: its download must not run on beside the next one.
+      download.current?.abort();
+    };
   }, []);
 
   // Held in state: read once from storage, then changed together with it.
@@ -142,7 +149,7 @@ export const UpdateNotice = () => {
   }, [saved, explained]);
   const explaining = step.kind === 'explain' || (saved && !explained);
 
-  if (release === null || later) return null;
+  if (release === null || isPutOff(putOffOn, now)) return null;
 
   return (
     <View style={{ paddingTop: space.lg, paddingHorizontal: space.lg }}>
@@ -173,7 +180,7 @@ export const UpdateNotice = () => {
                 size="large"
                 onPress={() => (waitingOf(queued) > 0 ? setStep({ kind: 'waiting' }) : start(release))}
               />
-              <Button label="Пізніше" variant="outline" size="large" onPress={() => setLater(true)} />
+              <Button label="Пізніше" variant="outline" size="large" onPress={putOff} />
             </ButtonRow>
           )
         }
@@ -187,7 +194,7 @@ export const UpdateNotice = () => {
             : step.kind === 'waiting'
               ? 'Спершу дочекайтеся, поки все збережеться в хмарі. Оновлення почнеться саме.'
               : step.kind === 'failed'
-                ? 'Не вдалося завантажити оновлення. Застосунок працює як раніше, усі записи на місці. Перевірте інтернет і натисніть «Оновити» ще раз.'
+                ? 'Не вдалося завантажити оновлення. Записи не губляться. Перевірте інтернет і натисніть «Оновити» ще раз.'
                 : step.kind === 'downloading'
                   ? 'Завантажуємо оновлення…'
                   : 'Оновлення займе хвилину. Телефон попросить підтвердити встановлення.'}

@@ -43,7 +43,7 @@ export const UndoToast = ({ text, detail, seconds, onUndo, onEnd }: UndoToastPro
     void toastDurationMs(seconds * MS_PER_SECOND).then((duration) => {
       if (gone) return;
       // The bar tells how long "Відмінити" stays, so it runs even with animations turned off.
-      left.value = withTiming(0, { duration, easing: Easing.linear, reduceMotion: ReduceMotion.Never });
+      left.set(withTiming(0, { duration, easing: Easing.linear, reduceMotion: ReduceMotion.Never }));
       timer = setTimeout(() => end(), duration);
     });
     return () => {
@@ -52,7 +52,7 @@ export const UndoToast = ({ text, detail, seconds, onUndo, onEnd }: UndoToastPro
     };
   }, [left, seconds]);
 
-  const bar = useAnimatedStyle(() => ({ transform: [{ scaleX: left.value }] }));
+  const bar = useAnimatedStyle(() => ({ transform: [{ scaleX: left.get() }] }));
 
   return (
     <View

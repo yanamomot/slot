@@ -111,11 +111,17 @@ const RecentCallsScreen = () => {
 
   return (
     <>
-      <ScreenHeader title="Останні дзвінки" subtitle="Натисніть — номер підставиться" onBack={() => router.back()} />
+      <ScreenHeader
+        title="Останні дзвінки"
+        subtitle="Натисніть на дзвінок, щоб підставити номер"
+        onBack={() => router.back()}
+      />
       {/* A week of a clinic's phone is hundreds of calls, so only the rows on screen are drawn. */}
       <FlashList
         ListFooterComponent={ToastSpacer}
         data={recentCalls}
+        // FlashList holds the first row on screen in place by default: a new call would appear above it.
+        maintainVisibleContentPosition={{ disabled: true }}
         keyExtractor={(entry) => entry.id}
         renderItem={({ item: entry }) => {
           const number = formatPhone(entry.phoneE164);
