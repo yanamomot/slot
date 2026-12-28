@@ -100,9 +100,11 @@ const CloseTime = () => {
       : `в ${formatDayAccusative(draft.day)}, ${draft.start}–${draft.end}`;
   const noVisits = !hasVisitsBetween(data.appointments, room?.id ?? null, draft.from, draft.to);
   const openCalendar = (edge: CloseEdge) => router.push({ pathname: '/clinic/close/calendar', params: { edge } });
+  const offered = data.rooms.filter(({ hidden }) => !hidden);
   // "Назад" with a room, a time or dates chosen asks before dropping them.
   const leave = () => {
-    if (isCloseDraftChanged(draft, today)) setLeaving(true);
+    const offeredIds = offered.map(({ id }) => id);
+    if (isCloseDraftChanged(draft, today, offeredIds)) setLeaving(true);
     else router.back();
   };
   useBackPress(leave);
@@ -170,17 +172,15 @@ const CloseTime = () => {
               checkWhenSelected
               onPress={() => update({ room: 'all' })}
             />
-            {data.rooms
-              .filter(({ hidden }) => !hidden)
-              .map((item) => (
-                <FilterChip
-                  key={item.id}
-                  label={item.name}
-                  selected={draft.room === item.id}
-                  checkWhenSelected
-                  onPress={() => update({ room: item.id })}
-                />
-              ))}
+            {offered.map((item) => (
+              <FilterChip
+                key={item.id}
+                label={item.name}
+                selected={draft.room === item.id}
+                checkWhenSelected
+                onPress={() => update({ room: item.id })}
+              />
+            ))}
           </View>
         </View>
         <View accessibilityRole="radiogroup" style={{ gap: space.sm }}>
