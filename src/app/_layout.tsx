@@ -4,7 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { TriangleAlert } from 'lucide-react-native';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { Modal, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -19,7 +19,9 @@ import { startCrashReporting } from '@/features/crashes/crashReporting';
 import { DataProvider, useData } from '@/data/store';
 import { UndoProvider, useUndo } from '@/data/undo';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
+import { clearPhone, forgetWipeOwed, isWipeOwed } from '@/features/auth/clearPhone';
 import { formatPhone } from '@/format/phone';
+import { writeSavedChange } from '@/features/settings/savedChange';
 import { RestoreScreen } from '@/features/sync/RestoreScreen';
 import { SyncProvider, useSync } from '@/features/sync/SyncProvider';
 import { ThemeProvider, useTheme } from '@/theme/theme';
@@ -77,6 +79,54 @@ const SaveFailedSheet = () => {
     >
       <Button label="Спробувати ще раз" variant="primary" size="large" onPress={retrySave} />
       <Button label="Закрити" variant="outline" size="large" onPress={dismissSaveFailed} />
+    </BottomSheet>
+  );
+};
+
+/** The records did not leave the phone after a sign-out (`clearPhone`): tried at once, then offered again
+ * over the sign-in screen, also after a restart, until it goes through. */
+const ClearPhoneSheet = () => {
+  const { state } = useAuth();
+  const { wipeLocal } = useData();
+  const { forget, sendReport } = useSync();
+  const [failed, setFailed] = useState(false);
+  const signedOut = state.kind === 'signedOut';
+  const signedIn = state.kind === 'signedIn';
+  const clear = () => {
+    void clearPhone({
+      wipe: wipeLocal,
+      forgetSession: () => {
+        forget();
+        writeSavedChange(null);
+      },
+    }).then((cleared) => setFailed(!cleared));
+  };
+  const clearIfOwed = useEffectEvent(() => {
+    if (isWipeOwed()) clear();
+  });
+  useEffect(() => {
+    if (signedOut) clearIfOwed();
+  }, [signedOut]);
+  useEffect(() => {
+    if (signedIn) forgetWipeOwed();
+  }, [signedIn]);
+  return (
+    <BottomSheet
+      visible={failed && signedOut}
+      onClose={() => setFailed(false)}
+      title="Не вдалося прибрати записи з телефона"
+      subtitle="Записи ще є на цьому телефоні. Спробуйте ще раз. Якщо не вийде, надішліть звіт Яні."
+    >
+      <Button
+        label="Спробувати ще раз"
+        variant="primary"
+        size="large"
+        onPress={() => {
+          setFailed(false);
+          clear();
+        }}
+      />
+      <Button label="Надіслати звіт" variant="outline" size="large" onPress={sendReport} />
     </BottomSheet>
   );
 };
@@ -228,6 +278,7 @@ const ThemedStack = () => {
       </ToastAreaProvider>
       <ReloadCover />
       <SaveFailedSheet />
+      <ClearPhoneSheet />
       <DialFailedSheet />
     </>
   );
