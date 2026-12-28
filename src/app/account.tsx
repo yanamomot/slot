@@ -89,7 +89,7 @@ const Account = () => {
   const router = useGuardedRouter();
   const { space } = useTheme();
   const { preference, setPreference } = useThemePreference();
-  const [sheet, setSheet] = useState<'confirm' | 'blocked' | null>(null);
+  const [sheet, setSheet] = useState<'confirm' | 'blocked' | 'failed' | null>(null);
   // Changes the cloud refused, as counted when the sign-out was asked for.
   const [refused, setRefused] = useState(0);
   const { signIn, signOut } = useAuth();
@@ -115,14 +115,20 @@ const Account = () => {
       return;
     }
     setSheet(null);
-    // The gate of the root layout drops every screen of the app and opens the sign-in screen, and the
-    // root layout takes the records off the phone (`ClearPhoneSheet`), there to offer it again if it fails.
+    // The gate of the root layout drops every screen of the app and opens the sign-in screen, which takes
+    // the records off the phone (`useClearPhone`) and offers it again if it fails. A mark that cannot be
+    // kept throws here, before the session ends, and `fail` says so.
     markWipeOwed();
     if (!(await signOut())) forgetWipeOwed();
   };
 
+  // Still signed in, with nothing lost: the sheet says so and what to do, so the tap is never ignored.
   const fail = (error: unknown) => {
     reportError('Could not sign out', error);
+    setSheet('failed');
+  };
+  const tryLeave = () => {
+    askToLeave().catch(fail);
   };
 
   return (
@@ -155,14 +161,7 @@ const Account = () => {
         </Card>
       </ToastScrollView>
       <BottomBar>
-        <Button
-          label="Вийти з акаунта"
-          variant="dangerSoft"
-          size="large"
-          onPress={() => {
-            askToLeave().catch(fail);
-          }}
-        />
+        <Button label="Вийти з акаунта" variant="dangerSoft" size="large" onPress={tryLeave} />
       </BottomBar>
 
       <BottomSheet visible={sheet === 'confirm'} onClose={() => setSheet(null)} title="Вийти з акаунта?">
@@ -178,7 +177,7 @@ const Account = () => {
             </Text>
           )}
         </SheetBox>
-        {refused > 0 && <Button label="Надіслати звіт" variant="outline" size="large" onPress={sync.sendReport} />}
+        {refused > 0 && <Button label="Надіслати звіт Яні" variant="outline" size="large" onPress={sync.sendReport} />}
         <Button
           label="Так, вийти з акаунта"
           variant="danger"
@@ -187,7 +186,18 @@ const Account = () => {
             leave().catch(fail);
           }}
         />
-        <Button label="Ні, залишитись" variant="outline" size="large" onPress={() => setSheet(null)} />
+        <Button label="Ні, залишитися" variant="outline" size="large" onPress={() => setSheet(null)} />
+      </BottomSheet>
+
+      <BottomSheet
+        visible={sheet === 'failed'}
+        onClose={() => setSheet(null)}
+        title="Не вдалося вийти з акаунта"
+        subtitle="Ви ще в акаунті, записи на місці. Спробуйте ще раз. Якщо не вийде, надішліть звіт Яні."
+      >
+        <Button label="Спробувати ще раз" variant="primary" size="large" onPress={tryLeave} />
+        <Button label="Надіслати звіт Яні" variant="outline" size="large" onPress={sync.sendReport} />
+        <Button label="Зрозуміло" variant="outline" size="large" onPress={() => setSheet(null)} />
       </BottomSheet>
 
       <BottomSheet visible={sheet === 'blocked'} onClose={() => setSheet(null)} title="Поки що вийти не можна">
@@ -218,7 +228,7 @@ const Account = () => {
                 вона подивиться, і тоді можна буде вийти.
               </Text>
             </SheetBox>
-            <Button label="Надіслати звіт" variant="danger" size="large" onPress={sync.sendReport} />
+            <Button label="Надіслати звіт Яні" variant="danger" size="large" onPress={sync.sendReport} />
           </>
         ) : (
           <SheetBox>

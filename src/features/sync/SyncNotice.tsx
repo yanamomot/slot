@@ -119,7 +119,7 @@ export const SyncNotice = ({ state, onSignIn, onReport }: NoticeProps) => {
       );
     case 'failed':
       return (
-        <Banner tone="danger" action={report('Надіслати звіт')}>
+        <Banner tone="danger" action={report('Надіслати звіт Яні')}>
           <Text weight="bold" color="dangerText">
             {TROUBLE_TITLES.failed.title}
           </Text>

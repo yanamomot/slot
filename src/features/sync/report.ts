@@ -16,7 +16,7 @@ export type ReportSource = {
 };
 
 /**
- * The text of "Надіслати звіт" (13.7, K2), for Yana to sort a change out: the state of the sync and where
+ * The text of "Надіслати звіт Яні" (13.7, K2), for Yana to sort a change out: the state of the sync and where
  * each refused change is. It names no patient: rows by id, errors by their code only (docs: code).
  */
 export const buildReport = (

@@ -4,7 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { TriangleAlert } from '@/ui/icons';
-import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Modal, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -19,9 +19,8 @@ import { startCrashReporting } from '@/features/crashes/crashReporting';
 import { DataProvider, useData } from '@/data/store';
 import { UndoProvider, useUndo } from '@/data/undo';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
-import { clearPhone, forgetWipeOwed, isWipeOwed } from '@/features/auth/clearPhone';
+import { forgetWipeOwed } from '@/features/auth/clearPhone';
 import { formatPhone } from '@/format/phone';
-import { writeSavedChange } from '@/features/settings/savedChange';
 import { RestoreScreen } from '@/features/sync/RestoreScreen';
 import { SyncProvider, useSync } from '@/features/sync/SyncProvider';
 import { ThemeProvider, useTheme } from '@/theme/theme';
@@ -68,70 +67,34 @@ const LocalData = ({ children }: { children: ReactNode }) => {
 
 /** The phone's database refused a change: nothing changed, the screen it came from stays with what she
  * typed, and "Спробувати ще раз" tries the same change again. Refused again, the report is offered: the
- * error log in it says why. Closing gives the change up, and the button says so. */
+ * error log in it says why. Only «Закрити без збереження» gives the change up, and says so. */
 const SaveFailedSheet = () => {
   const { saveFailed, saveFailedAgain, retrySave, dismissSaveFailed } = useData();
   const { sendReport } = useSync();
   return (
     <BottomSheet
       visible={saveFailed}
-      onClose={dismissSaveFailed}
+      // A tap outside or Back would drop the change with no word: only the button below gives it up.
+      onClose={() => undefined}
       title="Не вдалося зберегти на телефоні"
       subtitle="Зміну не збережено. Спробуйте ще раз. Якщо не вийде, надішліть звіт Яні."
     >
       <Button label="Спробувати ще раз" variant="primary" size="large" onPress={retrySave} />
-      {saveFailedAgain && <Button label="Надіслати звіт" variant="outline" size="large" onPress={sendReport} />}
+      {saveFailedAgain && <Button label="Надіслати звіт Яні" variant="outline" size="large" onPress={sendReport} />}
       <Button label="Закрити без збереження" variant="outline" size="large" onPress={dismissSaveFailed} />
     </BottomSheet>
   );
 };
 
-/** The records did not leave the phone after a sign-out (`clearPhone`): tried at once, then offered again
- * over the sign-in screen, also after a restart, until it goes through. */
-const ClearPhoneSheet = () => {
+/** A sign-in again: the records are hers to use, so a wipe still owed from the last sign-out is dropped.
+ * The wipe itself, and the offer to try it again, are on the sign-in screen (`useClearPhone`). */
+const ForgetWipeOnSignIn = () => {
   const { state } = useAuth();
-  const { wipeLocal } = useData();
-  const { forget, sendReport } = useSync();
-  const [failed, setFailed] = useState(false);
-  const signedOut = state.kind === 'signedOut';
   const signedIn = state.kind === 'signedIn';
-  const clear = () => {
-    void clearPhone({
-      wipe: wipeLocal,
-      forgetSession: () => {
-        forget();
-        writeSavedChange(null);
-      },
-    }).then((cleared) => setFailed(!cleared));
-  };
-  const clearIfOwed = useEffectEvent(() => {
-    if (isWipeOwed()) clear();
-  });
-  useEffect(() => {
-    if (signedOut) clearIfOwed();
-  }, [signedOut]);
   useEffect(() => {
     if (signedIn) forgetWipeOwed();
   }, [signedIn]);
-  return (
-    <BottomSheet
-      visible={failed && signedOut}
-      onClose={() => setFailed(false)}
-      title="Не вдалося прибрати записи з телефона"
-      subtitle="Записи ще є на цьому телефоні. Спробуйте ще раз. Якщо не вийде, надішліть звіт Яні."
-    >
-      <Button
-        label="Спробувати ще раз"
-        variant="primary"
-        size="large"
-        onPress={() => {
-          setFailed(false);
-          clear();
-        }}
-      />
-      <Button label="Надіслати звіт" variant="outline" size="large" onPress={sendReport} />
-    </BottomSheet>
-  );
+  return null;
 };
 
 /** Signed in and past the permissions (`inApp`), and with the records on the phone too (`app`). */
@@ -281,7 +244,7 @@ const ThemedStack = () => {
       </ToastAreaProvider>
       <ReloadCover />
       <SaveFailedSheet />
-      <ClearPhoneSheet />
+      <ForgetWipeOnSignIn />
       <DialFailedSheet />
     </>
   );

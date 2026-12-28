@@ -38,7 +38,7 @@ type Sync = {
   state: SyncState;
   /** Syncs now, unless the sync is off (signed out, or a dev build with it switched off). */
   syncNow: () => void;
-  /** "Надіслати звіт": the state of the sync through the phone's share sheet; a mail app gets it as a
+  /** "Надіслати звіт Яні": the state of the sync through the phone's share sheet; a mail app gets it as a
    * letter to Yana, with her address and the subject already in. */
   sendReport: () => void;
   /** After a sign-out the records left the phone, and so does the time of the last sync. */
