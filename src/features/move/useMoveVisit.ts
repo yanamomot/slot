@@ -1,6 +1,6 @@
 import { useData } from '@/data/store';
 import { useUndo } from '@/data/undo';
-import type { Slot } from '@/features/booking/slots';
+import type { Slot } from '@/data/slots';
 import { visitRow } from '@/features/day/dayView';
 import { dayKeyOf, formatShortDate, isoAt } from '@/format/date';
 import { surnameOf } from '@/format/text';

@@ -5,7 +5,7 @@ import { lookup } from '@/data/lookup';
 import { useData } from '@/data/store';
 import { FreeTimes } from '@/features/booking/FreeTimes';
 import { NoFreeTimeCard } from '@/features/booking/NoFreeTimeCard';
-import { hoursOf } from '@/features/booking/slots';
+import { hoursOf } from '@/data/slots';
 import { WeekStrip } from '@/features/day/WeekStrip';
 import { announceNewTime } from '@/features/settings/TimeChange';
 import { useChange } from '@/features/settings/change';

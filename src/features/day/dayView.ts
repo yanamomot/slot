@@ -1,7 +1,7 @@
 import { lookup } from '@/data/lookup';
 import type { Appointment, ClockTime, Closure, DailyBreak, Patient, Room, Service, WorkingHours } from '@/data/types';
 import { appointmentsOfDay, hasStarted, isOver, startOf } from '@/data/visit';
-import { closuresOf, hoursOf } from '@/features/booking/slots';
+import { closuresOf, hoursOf } from '@/data/slots';
 import { NEAREST_FREE_SEARCH_DAYS } from '@/config';
 import { addDaysToKey, dayKeyOf, isoWeekdayOf, MS_PER_MINUTE, momentOf, type DayKey } from '@/format/date';
 

@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 
 import { useData } from '@/data/store';
-import { hoursOf } from '@/features/booking/slots';
+import { hoursOf } from '@/data/slots';
 import { DayPickerScreen } from '@/features/day/DayPickerScreen';
 import { isClosedDay } from '@/features/day/dayView';
 import { closeEdgeOf, useCloseDraft } from '@/features/settings/closeDraft';

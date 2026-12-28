@@ -1,6 +1,6 @@
 import type { AddonPick, Appointment } from '@/data/types';
 import { sameAddons } from '@/features/booking/addons';
-import type { Slot } from '@/features/booking/slots';
+import type { Slot } from '@/data/slots';
 import { isoAt } from '@/format/date';
 
 /** Whether a move to this time would change nothing: the visit is there already. */

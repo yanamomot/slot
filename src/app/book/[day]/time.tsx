@@ -11,7 +11,7 @@ import { knownPatient } from '@/features/booking/person';
 import { proceduresOf, useTakeTime } from '@/features/booking/flow';
 import { NoFreeTimeCard } from '@/features/booking/NoFreeTimeCard';
 import { pickStateOf, staleText, type TimePick } from '@/features/booking/pick';
-import { hoursOf } from '@/features/booking/slots';
+import { hoursOf } from '@/data/slots';
 import { FreeTimes } from '@/features/booking/FreeTimes';
 import { SuggestionCard } from '@/features/booking/SuggestionCard';
 import {

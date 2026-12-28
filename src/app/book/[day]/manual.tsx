@@ -8,7 +8,7 @@ import { knownPatient } from '@/features/booking/person';
 import { acceptedOver } from '@/features/booking/pick';
 import { proceduresOf, useTakeTime } from '@/features/booking/flow';
 import { ManualTimeScreen } from '@/features/booking/ManualTimeScreen';
-import { addMinutesToClock, isClockTime } from '@/features/booking/slots';
+import { addMinutesToClock, isClockTime } from '@/data/slots';
 import { manualSaveLabel } from '@/features/booking/timeStep';
 
 // "Інший час вручну" of a new booking (4.2).

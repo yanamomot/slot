@@ -9,7 +9,7 @@ import type { Resolution } from './conflicts';
 
 /** What a visit a settings change moves becomes: "Чт, 17 грудня 08:30", "буде скасовано". `planned`: not
  * saved yet, so a cancel reads "буде скасовано". */
-export const newTimeText = (from: string, action: Resolution['action'], planned: boolean): string => {
+const newTimeText = (from: string, action: Resolution['action'], planned: boolean): string => {
   const day = dayKeyOf(from);
   return action.kind === 'move'
     ? `${action.slot.day === day ? formatWeekdayShort(day) : formatShortDate(action.slot.day)} ${action.slot.time}`

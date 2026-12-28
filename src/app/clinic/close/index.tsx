@@ -7,7 +7,7 @@ import { lookup } from '@/data/lookup';
 import { useData } from '@/data/store';
 import { useUndo } from '@/data/undo';
 import type { Appointment, Closure } from '@/data/types';
-import { hoursOf } from '@/features/booking/slots';
+import { hoursOf } from '@/data/slots';
 import { WeekStrip } from '@/features/day/WeekStrip';
 import { isClosedDay } from '@/features/day/dayView';
 import { AffectedVisits } from '@/features/settings/AffectedVisits';

@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
+import { hoursOf } from '@/data/slots';
 import type { ClockTime } from '@/data/types';
 import { formatMinutes, formatShortDate } from '@/format/date';
 import { joinWithDots, lowerFirst } from '@/format/text';
@@ -18,7 +19,6 @@ import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
 
 import { initialManualTime, manualTimeView, type ManualData, type PatientSpan } from './manualTime';
-import { hoursOf } from './slots';
 
 export type ManualTimeScreenProps = {
   /** The records without whatever must not stand in the way (the visit being moved or corrected). */

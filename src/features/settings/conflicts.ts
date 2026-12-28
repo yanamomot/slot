@@ -17,7 +17,7 @@ import {
   type ClockSpan,
   type NoFreeReason,
   type Slot,
-} from '@/features/booking/slots';
+} from '@/data/slots';
 import { dayKeyOf, formatTime, isoAt, momentOf, type DayKey } from '@/format/date';
 
 // What a change of the settings does to the visits already booked (specification, "Зміни

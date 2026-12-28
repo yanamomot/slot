@@ -1,6 +1,6 @@
 import { NEW_ROOM_BREAK, NEW_ROOM_HOURS } from '@/config';
 import { lookup } from '@/data/lookup';
-import { addMinutesToClock, minutesOf } from '@/features/booking/slots';
+import { addMinutesToClock, minutesOf } from '@/data/slots';
 import type { ClinicState, ClockTime, Room, Weekday } from '@/data/types';
 import type { RoomColorKey } from '@/theme/tokens';
 

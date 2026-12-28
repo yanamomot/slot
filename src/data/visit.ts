@@ -7,8 +7,7 @@ import type { AddonPick, Appointment, Service } from './types';
 export const startOf = ({ startsAt }: Appointment): number => new Date(startsAt).getTime();
 
 /** When a visit is over, in ms. */
-export const endOf = (appointment: Appointment): number =>
-  startOf(appointment) + appointment.durationMin * MS_PER_MINUTE;
+const endOf = (appointment: Appointment): number => startOf(appointment) + appointment.durationMin * MS_PER_MINUTE;
 
 /** Whether a visit's time is over. */
 export const isOver = (appointment: Appointment, nowMs: number): boolean => endOf(appointment) <= nowMs;

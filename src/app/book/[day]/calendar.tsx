@@ -2,7 +2,7 @@ import { Redirect, useLocalSearchParams } from 'expo-router';
 
 import { useData } from '@/data/store';
 import { useBookingDraft } from '@/features/booking/draft';
-import { hoursOf } from '@/features/booking/slots';
+import { hoursOf } from '@/data/slots';
 import { DayPickerScreen } from '@/features/day/DayPickerScreen';
 import { dayKeyOf } from '@/format/date';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
