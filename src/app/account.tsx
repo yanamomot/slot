@@ -9,7 +9,7 @@ import { forgetWipeOwed, markWipeOwed } from '@/features/auth/clearPhone';
 import { reportError } from '@/features/crashes/reportProblem';
 import { useSync } from '@/features/sync/SyncProvider';
 import { TROUBLE_TITLES } from '@/features/sync/SyncNotice';
-import { formatLastSynced, type SyncState } from '@/features/sync/syncView';
+import { formatLastSynced, waitOutlookOf, type SyncState } from '@/features/sync/syncView';
 import { countChanges, pluralUk } from '@/format/plural';
 import { joinWithDots } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
@@ -95,6 +95,8 @@ const Account = () => {
   const { signIn, signOut } = useAuth();
   const { countQueued } = useData();
   const sync = useSync();
+  // Whether waiting sends the changes: no internet passes, a cloud that refuses them now does not.
+  const wait = waitOutlookOf(sync.status, sync.queued);
   const email = useSignedInEmail();
 
   const askToLeave = async () => {
@@ -209,7 +211,7 @@ const Account = () => {
               }}
             />
           </>
-        ) : sync.state.kind === 'failed' ? (
+        ) : wait.kind === 'refused' ? (
           // Waiting cannot help either: the cloud answers the changes with an error until Yana looks.
           <>
             <SheetBox>
@@ -225,14 +227,14 @@ const Account = () => {
             <Text>
               {[
                 'Спершу дочекайтеся, поки все збережеться в хмарі. Потім можна буде вийти.',
-                ...(sync.state.kind === 'offline' ? [waitingSentence(sync.state.pending)] : []),
+                ...(wait.kind === 'offline' ? [waitingSentence(wait.waiting)] : []),
               ].join('\n\n')}
             </Text>
           </SheetBox>
         )}
         <Button
           label="Зрозуміло"
-          variant={sync.state.kind === 'relogin' || sync.state.kind === 'failed' ? 'outline' : 'primary'}
+          variant={sync.state.kind === 'relogin' || wait.kind === 'refused' ? 'outline' : 'primary'}
           size="large"
           onPress={() => setSheet(null)}
         />

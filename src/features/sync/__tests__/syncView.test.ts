@@ -4,7 +4,7 @@ import { SYNC_STUCK_REPORT_MS } from '@/config';
 import { reportProblem } from '@/features/crashes/reportProblem';
 
 import type { SyncStatus } from '../runner';
-import { formatLastSynced, headerLineOf, reportLongOutage, syncStateOf } from '../syncView';
+import { formatLastSynced, headerLineOf, reportLongOutage, syncStateOf, waitOutlookOf } from '../syncView';
 
 jest.mock('@/features/crashes/reportProblem', () => ({ reportProblem: jest.fn() }));
 
@@ -55,6 +55,22 @@ describe('syncStateOf', () => {
       'relogin',
     );
     expect(syncStateOf({ status: status(null), queued: queued(1, 1), relogin: false, now: NOW }).kind).toBe('failed');
+  });
+});
+
+describe('waitOutlookOf', () => {
+  it('waits for the internet when a change was refused earlier: the new ones still go', () => {
+    const refusedBefore = queued(3, 1);
+    expect(syncStateOf({ status: status('offline', NOW), queued: refusedBefore, relogin: false, now: NOW }).kind).toBe(
+      'failed',
+    );
+    expect(waitOutlookOf(status('offline', NOW), refusedBefore)).toEqual({ kind: 'offline', waiting: 2 });
+  });
+
+  it('gives up on waiting only while the cloud refuses the changes now', () => {
+    expect(waitOutlookOf(status('failed', NOW), queued(2))).toEqual({ kind: 'refused' });
+    expect(waitOutlookOf(status('cloudDown', NOW), queued(2, 1))).toEqual({ kind: 'other' });
+    expect(waitOutlookOf(status(null), queued(2, 1))).toEqual({ kind: 'other' });
   });
 });
 
