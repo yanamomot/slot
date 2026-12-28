@@ -67,18 +67,21 @@ const LocalData = ({ children }: { children: ReactNode }) => {
 };
 
 /** The phone's database refused a change: nothing changed, the screen it came from stays with what she
- * typed, and "Спробувати ще раз" tries the same change again. */
+ * typed, and "Спробувати ще раз" tries the same change again. Refused again, the report is offered: the
+ * error log in it says why. Closing gives the change up, and the button says so. */
 const SaveFailedSheet = () => {
-  const { saveFailed, retrySave, dismissSaveFailed } = useData();
+  const { saveFailed, saveFailedAgain, retrySave, dismissSaveFailed } = useData();
+  const { sendReport } = useSync();
   return (
     <BottomSheet
       visible={saveFailed}
       onClose={dismissSaveFailed}
       title="Не вдалося зберегти на телефоні"
-      subtitle="Спробуйте ще раз."
+      subtitle="Зміну не збережено. Спробуйте ще раз. Якщо не вийде, надішліть звіт Яні."
     >
       <Button label="Спробувати ще раз" variant="primary" size="large" onPress={retrySave} />
-      <Button label="Закрити" variant="outline" size="large" onPress={dismissSaveFailed} />
+      {saveFailedAgain && <Button label="Надіслати звіт" variant="outline" size="large" onPress={sendReport} />}
+      <Button label="Закрити без збереження" variant="outline" size="large" onPress={dismissSaveFailed} />
     </BottomSheet>
   );
 };
@@ -311,7 +314,7 @@ const CrashScreen = ({ retry }: Pick<ErrorBoundaryProps, 'retry'>) => {
           Щось пішло не так
         </Text>
         <Text color="textMuted" style={{ textAlign: 'center' }}>
-          Збережені записи не губляться. Якщо не допомагає, напишіть Яні.
+          Збережені записи не губляться. Натисніть «Спробувати ще раз». Якщо не допоможе, напишіть Яні.
         </Text>
       </View>
       <BottomBar>

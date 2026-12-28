@@ -119,6 +119,8 @@ type DataContextValue = {
   /** The database refused a change: «Не вдалося зберегти на телефоні» is on screen until she picks.
    * The change waits: "Спробувати ще раз" tries it again, "Закрити" gives it up (the screen stays). */
   saveFailed: boolean;
+  /** The change was refused again after "Спробувати ще раз": the sheet offers the report too. */
+  saveFailedAgain: boolean;
   retrySave: () => void;
   dismissSaveFailed: () => void;
   /** Dev only: puts the demo data back with its demo day on the clock's day (the pinned 15 December in
@@ -156,6 +158,7 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
   const [data, setData] = useState<StoredData>(initial);
   const current = useRef(initial);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [saveFailedAgain, setSaveFailedAgain] = useState(false);
   // The changes waiting for her answer to «Не вдалося зберегти на телефоні»: each resolves to "again".
   const failedWaiting = useRef<((again: boolean) => void)[]>([]);
   const [restored, setRestored] = useState(initiallyRestored);
@@ -168,10 +171,11 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
 
   /** Waits for her answer to «Не вдалося зберегти на телефоні», outside the write queue, so the sync and
    * the other writes go on while the sheet is open. */
-  const askAgain = () =>
+  const askAgain = (refusals: number) =>
     new Promise<boolean>((resolve) => {
       failedWaiting.current.push(resolve);
       setSaveFailed(true);
+      setSaveFailedAgain(refusals > 1);
     });
   const answerFailure = (again: boolean) => {
     const waiting = failedWaiting.current;
@@ -264,6 +268,7 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     newId,
     updatePatient: async (patient) => (await commit(patientUpdated(patient))) !== null,
     saveFailed,
+    saveFailedAgain,
     retrySave: () => answerFailure(true),
     dismissSaveFailed: () => answerFailure(false),
     resetDemo: async (empty = false) => {
