@@ -111,7 +111,7 @@ type Reading = Omit<Snapshot, 'recentCalls'> & { recentCalls: readonly CallLogEn
 
 const readCalls = async (): Promise<Reading> => {
   const granted = await PermissionsAndroid.check(CALL_LOG);
-  const line = PhoneCalls.currentCall();
+  const line = await PhoneCalls.currentCall();
   return {
     activeCall: fromNative(line),
     lineKey: lineKeyOf(line),
@@ -168,16 +168,28 @@ export const CallsProvider = ({ children }: { children: ReactNode }) => {
   const { lineKey, ...onScreen } = snapshot;
   useEffect(() => {
     if (lineKey === null) return;
+    let checking = false;
+    let stopped = false;
     const timer = setInterval(() => {
-      try {
-        if (lineKeyOf(PhoneCalls.currentCall()) !== lineKey) refresh(setSnapshot);
-      } catch (error) {
-        // A throw in a timer would close the app; the check simply runs again on the next tick, and the
-        // failure is reported once, not every few seconds.
-        reportErrorOnce('Could not check the call on the line', error);
-      }
+      // A slow check is not stacked on by the next tick.
+      if (checking) return;
+      checking = true;
+      PhoneCalls.currentCall()
+        .then(
+          (line) => {
+            if (!stopped && lineKeyOf(line) !== lineKey) refresh(setSnapshot);
+          },
+          // The check simply runs again on the next tick; the failure is reported once, not every few seconds.
+          (error: unknown) => reportErrorOnce('Could not check the call on the line', error),
+        )
+        .finally(() => {
+          checking = false;
+        });
     }, CALL_END_CHECK_MS);
-    return () => clearInterval(timer);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
   }, [lineKey]);
 
   const demo = __DEV__ && pinned !== null && demoCalls !== null ? demoCalls(dayKeyOf(now)) : null;

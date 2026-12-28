@@ -11,9 +11,10 @@ const input = (value: SQLiteBindValue): SQLInputValue => {
   return value;
 };
 
-/** An in-memory SQLite of Node behind the app's `LocalDb`, for tests of the SQL of the data layer. */
-export const nodeDb = (): LocalDb & { close: () => void } => {
-  const db = new DatabaseSync(':memory:');
+/** A SQLite of Node behind the app's `LocalDb`, for tests of the SQL of the data layer: in memory, or in
+ * a file for what only a file shows (the write-ahead log). */
+export const nodeDb = (path = ':memory:'): LocalDb & { close: () => void } => {
+  const db = new DatabaseSync(path);
   const params = (values: SQLiteBindValue[]) => values.map(input);
   return {
     execAsync: async (source) => {

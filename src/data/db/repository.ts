@@ -287,7 +287,7 @@ export const refusedChanges = async (db: LocalDb): Promise<RefusedChange[]> => {
 /** Takes the records off the phone after a sign-out (docs: behavior, reliability): the cloud keeps
  * them, and the next sign-in restores them. Refuses while changes wait for the cloud. A row the cloud
  * refused stays, still queued, because only the phone has it. VACUUM drops the freed pages, so the file
- * keeps no trace of the rest. */
+ * keeps no trace of the rest, and the checkpoint empties the write-ahead log, which still holds them. */
 export const wipeAll = async (db: LocalDb) => {
   await db.withTransactionAsync(async () => {
     const waiting = waitingOf(await countQueued(db));
@@ -300,4 +300,5 @@ export const wipeAll = async (db: LocalDb) => {
     }
   });
   await db.execAsync('VACUUM');
+  await db.execAsync('PRAGMA wal_checkpoint(TRUNCATE)');
 };

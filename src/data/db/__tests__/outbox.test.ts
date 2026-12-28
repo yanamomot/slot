@@ -1,3 +1,8 @@
+/// <reference types="node" />
+import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { demoData } from '@/data/demo';
@@ -193,5 +198,27 @@ describe('the outbox', () => {
 
     expect(await loadAll(db)).toEqual({ ...EMPTY_DATA, appointments: [visit] });
     expect(await entries()).toEqual([{ table_name: 'appointments', row_id: first.id, seq: 1 }]);
+  });
+});
+
+describe('the wipe on a database file', () => {
+  it('leaves no wiped record in the write-ahead log', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'slot-wipe-'));
+    const path = join(dir, 'slot.db');
+    const db = nodeDb(path);
+    try {
+      await db.execAsync('PRAGMA journal_mode = WAL');
+      await migrate(db);
+      await saveChanges(db, EMPTY_DATA, demoData);
+      await db.runAsync('DELETE FROM outbox', []);
+      expect(statSync(`${path}-wal`).size).toBeGreaterThan(0);
+
+      await wipeAll(db);
+
+      expect(statSync(`${path}-wal`).size).toBe(0);
+    } finally {
+      db.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

@@ -80,8 +80,9 @@ class PhoneCallsModule : Module() {
       rows
     }
 
-    /** The call ringing or in progress, if the screening service saw its number. */
-    Function("currentCall") {
+    /** The call ringing or in progress, if the screening service saw its number. Async: it may read the
+     * call log to drop a call that has ended, which is disk work the JS thread must not wait on. */
+    AsyncFunction("currentCall") {
       CurrentCall.now(context)?.let { mapOf("phone" to it.phone, "startedAtMs" to it.startedAtMs.toDouble()) }
     }
 
