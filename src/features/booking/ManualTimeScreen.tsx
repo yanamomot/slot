@@ -6,6 +6,7 @@ import type { ClockTime } from '@/data/types';
 import { formatMinutes, formatShortDate } from '@/format/date';
 import { joinWithDots, lowerFirst } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useAnnounce } from '@/hooks/useAnnounce';
 import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
@@ -75,6 +76,8 @@ export const ManualTimeScreen = ({
     now,
   });
   const refusal = refusalOf?.(start) ?? null;
+  // Said when it appears: the reason mounts together with its text, which a live region does not say.
+  useAnnounce(refusal);
 
   return (
     <View style={{ flex: 1 }}>

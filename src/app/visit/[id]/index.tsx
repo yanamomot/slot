@@ -73,7 +73,7 @@ const VisitCard = () => {
       ? null
       : day < today
         ? 'Запис минулого дня не можна перенести чи скасувати.'
-        : 'Пацієнт уже прийшов, тому запис не можна перенести чи скасувати. Якщо це помилка, натисніть «Прийшов ▾» і виберіть «Прибрати позначку».';
+        : 'Пацієнт уже прийшов, тому запис не можна перенести чи скасувати. Якщо це помилка, натисніть позначку «Прийшов» і виберіть «Прибрати позначку».';
 
   const cancel = () =>
     once(async () => {
@@ -171,14 +171,12 @@ const VisitCard = () => {
                 <Button label="Не прийшов" variant="outline" onPress={() => data.setAttended(appointment.id, false)} />
               </ButtonRow>
             ) : (
-              <View style={{ alignItems: 'flex-start' }}>
-                <MarkPill
-                  label={attended ? 'Прийшов' : 'Не прийшов'}
-                  tone={attended ? 'good' : 'bad'}
-                  accessibilityLabel={`Змінити позначку: ${patient.name}, ${attended ? 'прийшов' : 'не прийшов'}`}
-                  onPress={() => setChangingMark(true)}
-                />
-              </View>
+              <MarkPill
+                label={attended ? 'Прийшов' : 'Не прийшов'}
+                tone={attended ? 'good' : 'bad'}
+                accessibilityLabel={`Змінити позначку: ${patient.name}, ${attended ? 'прийшов' : 'не прийшов'}`}
+                onPress={() => setChangingMark(true)}
+              />
             )}
           </Card>
         )}

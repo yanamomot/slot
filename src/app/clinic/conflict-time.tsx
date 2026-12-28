@@ -7,6 +7,7 @@ import { FreeTimes } from '@/features/booking/FreeTimes';
 import { NoFreeTimeCard } from '@/features/booking/NoFreeTimeCard';
 import { hoursOf } from '@/features/booking/slots';
 import { WeekStrip } from '@/features/day/WeekStrip';
+import { announceNewTime } from '@/features/settings/TimeChange';
 import { useChange } from '@/features/settings/change';
 import { choiceTimes } from '@/features/settings/conflicts';
 import { dayKeyOf } from '@/format/date';
@@ -66,7 +67,9 @@ const ConflictTime = () => {
             times={times}
             selected={action?.kind === 'move' && action.slot.day === day ? action.slot.time : null}
             onPick={(time) => {
-              resolve({ appointmentId: appointment.id, action: { kind: 'move', slot: { day, time } } });
+              const move = { kind: 'move', slot: { day, time } } as const;
+              resolve({ appointmentId: appointment.id, action: move });
+              announceNewTime(appointment.startsAt, move);
               router.back();
             }}
           />

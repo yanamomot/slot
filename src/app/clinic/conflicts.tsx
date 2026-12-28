@@ -7,7 +7,7 @@ import { byId, lookupIn } from '@/data/lookup';
 import { useData } from '@/data/store';
 import { resolvedText, useChange } from '@/features/settings/change';
 import { keptAction, undecidedIds, withResolutions, type Resolution } from '@/features/settings/conflicts';
-import { TimeChange } from '@/features/settings/TimeChange';
+import { announceNewTime, TimeChange } from '@/features/settings/TimeChange';
 import { useClinicSave } from '@/features/settings/useClinicSave';
 import { ToastSpacer } from '@/features/undo/ToastScroll';
 import { dayKeyOf } from '@/format/date';
@@ -102,18 +102,17 @@ const Conflicts = () => {
                   label="Не скасовувати"
                   accessibilityLabel={`Не скасовувати: ${patient.name}`}
                   variant="outline"
-                  onPress={() =>
-                    resolve({
-                      appointmentId: appointment.id,
-                      action: keptAction(
-                        after,
-                        resolutions,
-                        appointment,
-                        beforeCancel[appointment.id] ?? { kind: 'undecided' },
-                        data.now,
-                      ),
-                    })
-                  }
+                  onPress={() => {
+                    const kept = keptAction(
+                      after,
+                      resolutions,
+                      appointment,
+                      beforeCancel[appointment.id] ?? { kind: 'undecided' },
+                      data.now,
+                    );
+                    resolve({ appointmentId: appointment.id, action: kept });
+                    announceNewTime(appointment.startsAt, kept);
+                  }}
                 />
               ) : (
                 <Button
@@ -123,6 +122,7 @@ const Conflicts = () => {
                   onPress={() => {
                     setBeforeCancel((current) => ({ ...current, [appointment.id]: action ?? { kind: 'undecided' } }));
                     resolve({ appointmentId: appointment.id, action: { kind: 'cancel' } });
+                    announceNewTime(appointment.startsAt, { kind: 'cancel' });
                   }}
                 />
               )}
