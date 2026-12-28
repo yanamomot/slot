@@ -18,8 +18,9 @@ export type RoomHeaderProps = {
 };
 
 /** A room on «Послуги й кабінети» (9.1): its name and hours open the room's form, «+ послуга» adds a
- * service to it. When a word or a time would break beside the actions (a large phone font), the actions
- * move under the text, as in `ClosureRow`. */
+ * service to it. «Змінити кабінет» stays under the hours, so beside «+ послуга» they keep the width of two
+ * lines at the normal font. When a word or a time would break beside «+ послуга» (a large phone font), it
+ * moves under the text, as in `ClosureRow`. */
 export const RoomHeader = ({ name, line, hidden, onOpen, onAddService }: RoomHeaderProps) => {
   const { size, space } = useTheme();
   // Remembered per text, so the row does not flip back and forth once it has stacked.
@@ -42,11 +43,11 @@ export const RoomHeader = ({ name, line, hidden, onOpen, onAddService }: RoomHea
         accessibilityLabel={`Змінити кабінет: ${name}, ${line}`}
         onPress={onOpen}
         style={[
-          { minHeight: size.control, gap: space.md },
-          stacked ? { alignSelf: 'stretch' } : { flex: 1, flexDirection: 'row', alignItems: 'center' },
+          { minHeight: size.control, justifyContent: 'center', gap: space.xs },
+          stacked ? { alignSelf: 'stretch' } : { flex: 1 },
         ]}
       >
-        <View style={stacked ? undefined : { flex: 1 }}>
+        <View>
           <Text weight="bold" onTextLayout={onTextLayout}>
             {name}
           </Text>
