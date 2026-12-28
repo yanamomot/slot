@@ -1,5 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { Redirect } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { byId, lookupIn } from '@/data/lookup';
@@ -12,13 +13,14 @@ import { TimeChange } from '@/features/settings/TimeChange';
 import { ToastSpacer } from '@/features/undo/ToastScroll';
 import { serviceLabel } from '@/format/addons';
 import { formatPhone } from '@/format/phone';
-import { countAppointments } from '@/format/plural';
 import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
+import { BottomSheet } from '@/ui/BottomSheet';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
+import { CheckOption } from '@/ui/CheckOption';
 import { Check, Phone } from '@/ui/icons';
 import { MediumListGap } from '@/ui/ListGap';
 import { NameRow } from '@/ui/NameRow';
@@ -26,22 +28,25 @@ import { RoomChip } from '@/ui/RoomChip';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
 
-// Whom to call after "Перенести записи" is saved: every moved or cancelled visit with its number. Leaving
-// goes back to the list the change was started from and only then offers "Відмінити", so its time does
-// not run out while she is calling. The list stays until then, also when Android closes the app.
+// Whom to call after "Перенести записи" is saved: every moved or cancelled visit with its number and a
+// mark "Подзвонили". "Готово" goes back to the list the change was started from and only then offers
+// "Відмінити", so its time does not run out while she is calling. The list stays until then, also when
+// Android closes the app. It cannot be opened again, so "Назад" asks before closing it.
 const Notify = () => {
   const router = useGuardedRouter();
   const data = useData();
   const { offerUndo } = useUndo();
-  const { saved, dismiss } = useChange();
+  const { saved, dismiss, markCalled } = useChange();
   const { space } = useTheme();
+  const [closing, setClosing] = useState(false);
   const done = () => {
     if (!saved) return;
     offerUndo({ ...saved.offer, undo: () => data.revertClinic(saved.revert) });
     dismiss();
     router.dismissTo(saved.returnTo);
   };
-  useBackPress(done);
+  const ask = () => setClosing(true);
+  useBackPress(ask);
   if (!saved) {
     return <Redirect href="/settings" />;
   }
@@ -65,12 +70,16 @@ const Notify = () => {
     ];
   });
 
+  const called = new Set(saved.called);
+  const calledCount = rows.filter(({ before }) => called.has(before.id)).length;
+
   return (
     <View style={{ flex: 1 }}>
-      <ScreenHeader title="Попередьте пацієнтів" subtitle={countAppointments(rows.length)} onBack={done} />
+      <ScreenHeader title="Попередьте пацієнтів" subtitle={`Подзвонили ${calledCount} з ${rows.length}`} onBack={ask} />
       {/* A long closure moves a hundred visits or more: only the cards on screen are drawn. */}
       <FlashList
         data={rows}
+        extraData={saved.called}
         keyExtractor={({ before }) => before.id}
         renderItem={({ item: { before, appointment, patient, service, room } }) => (
           <Card style={{ padding: space.lg, gap: space.sm }}>
@@ -84,6 +93,12 @@ const Notify = () => {
               icon={Phone}
               onPress={() => dial(patient.phoneE164)}
             />
+            <CheckOption
+              label="Подзвонили"
+              accessibilityLabel={`Подзвонили: ${patient.name}`}
+              checked={called.has(before.id)}
+              onPress={() => markCalled(before.id)}
+            />
           </Card>
         )}
         ItemSeparatorComponent={MediumListGap}
@@ -93,6 +108,15 @@ const Notify = () => {
       <BottomBar>
         <Button label="Готово" icon={Check} size="large" onPress={done} />
       </BottomBar>
+      <BottomSheet
+        visible={closing}
+        onClose={() => setClosing(false)}
+        title="Закрити список дзвінків?"
+        subtitle="Він більше не відкриється."
+      >
+        <Button label="Так, закрити" variant="danger" size="large" onPress={done} />
+        <Button label="Ні, залишити" variant="outline" size="large" onPress={() => setClosing(false)} />
+      </BottomSheet>
     </View>
   );
 };

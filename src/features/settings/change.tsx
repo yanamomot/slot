@@ -6,7 +6,7 @@ import type { DayKey } from '@/format/date';
 import { countAppointments } from '@/format/plural';
 
 import { proposeResolutions, type Resolution } from './conflicts';
-import { readSavedChange, writeSavedChange, type SavedChange } from './savedChange';
+import { readSavedChange, toggleCalled, writeSavedChange, type SavedChange } from './savedChange';
 
 // A change of the settings that leaves visits outside the schedule, held between the editor and the
 // screen that moves those visits (9.5, 10.6, 11.4), like the state of a two-page form.
@@ -37,7 +37,9 @@ type ChangeValue = {
   browse: (day: DayKey) => void;
   /** Kept on the phone until `dismiss`, so a restart of the app does not lose whom to call. */
   saved: SavedChange | null;
-  finish: (saved: SavedChange) => void;
+  finish: (saved: Omit<SavedChange, 'called'>) => void;
+  /** "Подзвонили" on a card of the list of whom to call; kept with the list. */
+  markCalled: (visitId: string) => void;
   /** "Готово" on the list of whom to call. */
   dismiss: () => void;
 };
@@ -66,7 +68,14 @@ export const ChangeProvider = ({ children }: { children: ReactNode }) => {
     choiceDay,
     browse: setChoiceDay,
     saved,
-    finish: (next) => {
+    finish: (finished) => {
+      const next = { ...finished, called: [] };
+      writeSavedChange(next);
+      setSaved(next);
+    },
+    markCalled: (visitId) => {
+      if (!saved) throw new Error('No list of whom to call');
+      const next = toggleCalled(saved, visitId);
       writeSavedChange(next);
       setSaved(next);
     },
