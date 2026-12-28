@@ -141,7 +141,7 @@ const VisitCard = () => {
             )}
           </ButtonRow>
         </View>
-        {!active && (
+        {(!active || attended === false) && (
           <Button
             label="Записати знову"
             size="large"
