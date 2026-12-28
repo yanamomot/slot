@@ -11,6 +11,7 @@ import { hoursOf } from '@/features/booking/slots';
 import { WeekStrip } from '@/features/day/WeekStrip';
 import { isClosedDay } from '@/features/day/dayView';
 import { AffectedVisits } from '@/features/settings/AffectedVisits';
+import { ClosureRow } from '@/features/settings/ClosureRow';
 import { useChange } from '@/features/settings/change';
 import { isCloseDraftChanged, useCloseDraft, type CloseEdge } from '@/features/settings/closeDraft';
 import {
@@ -272,27 +273,14 @@ const CloseTime = () => {
               УЖЕ ЗАКРИТО
             </Text>
             {closures.map((closure) => (
-              <Card
+              <ClosureRow
                 key={closure.id}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: space.md,
-                  paddingVertical: space.xs,
-                  paddingHorizontal: space.lg,
+                line={closureLine(closure, data.rooms)}
+                onReopen={() => {
+                  setReopening(closure);
+                  setReopenAsked(true);
                 }}
-              >
-                <Text style={{ flex: 1 }}>{closureLine(closure, data.rooms)}</Text>
-                <Button
-                  label="Відкрити знову"
-                  accessibilityLabel={`Відкрити знову: ${closureLine(closure, data.rooms)}`}
-                  variant="soft"
-                  onPress={() => {
-                    setReopening(closure);
-                    setReopenAsked(true);
-                  }}
-                />
-              </Card>
+              />
             ))}
           </View>
         )}

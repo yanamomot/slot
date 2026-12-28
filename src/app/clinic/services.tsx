@@ -49,20 +49,32 @@ const ServicesScreen = () => {
           );
           return (
             <View key={room.id} style={{ gap: space.sm }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingTop: space.xs }}>
+              {/* «+ послуга» goes under the room when they do not fit in one line (a large phone font):
+                  flexBasis 'auto' measures the room's name and hours at their full width first. */}
+              <View
+                style={{
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  gap: space.md,
+                  paddingTop: space.xs,
+                }}
+              >
                 <Tappable
                   accessibilityRole="button"
                   accessibilityLabel={`Змінити кабінет: ${room.name}, ${room.hidden ? 'Приховано' : summary.hours}`}
                   onPress={() => router.push({ pathname: '/clinic/room/[id]', params: { id: room.id } })}
                   style={{
-                    flex: 1,
+                    flexGrow: 1,
+                    flexShrink: 1,
+                    flexBasis: 'auto',
                     minHeight: size.control,
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: space.md,
                   }}
                 >
-                  <View style={{ flex: 1 }}>
+                  <View style={{ flexGrow: 1, flexShrink: 1 }}>
                     <Text weight="bold">{room.name}</Text>
                     <Text variant="caption" weight={room.hidden ? 'bold' : undefined} color="textMuted">
                       {room.hidden ? 'Приховано' : summary.hours}

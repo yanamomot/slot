@@ -81,11 +81,6 @@ export const DayHeader = ({
               Записати на минулий день не можна
             </Text>
           )}
-          {bookNote !== null && (
-            <Text variant="caption" weight="semibold" color="textMuted" accessibilityLiveRegion="polite">
-              {bookNote}
-            </Text>
-          )}
           <SyncLine state={sync} />
         </View>
         {!past && (
@@ -102,6 +97,13 @@ export const DayHeader = ({
           </View>
         )}
       </View>
+      {bookNote !== null && (
+        // A line of its own under the button: beside it, a large phone font would stretch the long note
+        // over many lines of the header, which does not scroll.
+        <Text variant="caption" weight="semibold" color="textMuted" accessibilityLiveRegion="polite">
+          {bookNote}
+        </Text>
+      )}
     </View>
   );
 };
