@@ -1,11 +1,12 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
 import type { ClinicChange } from '@/data/clinicChange';
+import { useData } from '@/data/store';
 import type { Appointment, ClinicState } from '@/data/types';
 import type { DayKey } from '@/format/date';
 import { countAppointments } from '@/format/plural';
 
-import { choicesChanged, proposeResolutions, type Resolution, type SaveEnding } from './conflicts';
+import { choicesChanged, currentChoices, proposeResolutions, type Resolution, type SaveEnding } from './conflicts';
 import { readSavedChange, toggleCalled, writeSavedChange, type SavedChange } from './savedChange';
 
 // A change of the settings that leaves visits outside the schedule, held between the editor and the
@@ -15,10 +16,10 @@ export type PendingChange = {
   /** The settings change, without the moves of the visits. */
   apply: ClinicChange;
   conflicts: readonly Appointment[];
-  /** Under the title: "2 записи накладаються". */
-  subtitle: string;
+  /** Under the title, for the visits now on the list: "2 записи накладаються". */
+  subtitle: (count: number) => string;
   /** The main button: "Перенести й зберегти". */
-  saveLabel: string;
+  saveLabel: (count: number) => string;
   /** How the button ends when every visit is cancelled instead: "Скасувати записи й закрити". */
   saveEnding: SaveEnding;
   /** The end of the toast after the visits: "тривалість змінено". */
@@ -27,8 +28,11 @@ export type PendingChange = {
   returnTo: '/settings' | '/clinic/services';
 };
 
+/** A change being resolved, with the moment its list was opened. */
+type OpenedChange = PendingChange & { since: string };
+
 type ChangeValue = {
-  change: PendingChange | null;
+  change: OpenedChange | null;
   resolutions: readonly Resolution[];
   /** Whether she chose anything other than the proposed times. */
   changed: boolean;
@@ -52,7 +56,7 @@ const ChangeContext = createContext<ChangeValue | null>(null);
 
 export const ChangeProvider = ({ children }: { children: ReactNode }) => {
   const [held, setHeld] = useState<{
-    change: PendingChange;
+    change: OpenedChange;
     proposed: readonly Resolution[];
     resolutions: readonly Resolution[];
   } | null>(null);
@@ -64,17 +68,14 @@ export const ChangeProvider = ({ children }: { children: ReactNode }) => {
     changed: held !== null && choicesChanged(held.proposed, held.resolutions),
     start: (change, clinic, now) => {
       const proposed = proposeResolutions(change.apply(clinic), change.conflicts, now);
-      setHeld({ change, proposed, resolutions: proposed });
+      setHeld({ change: { ...change, since: now }, proposed, resolutions: proposed });
     },
     resolve: (resolution) =>
       setHeld((current) => {
         if (!current) throw new Error('No change to resolve');
-        return {
-          ...current,
-          resolutions: current.resolutions.map((item) =>
-            item.appointmentId === resolution.appointmentId ? resolution : item,
-          ),
-        };
+        // A visit that came onto the list later has no choice held for it yet.
+        const others = current.resolutions.filter((item) => item.appointmentId !== resolution.appointmentId);
+        return { ...current, resolutions: [...others, resolution] };
       }),
     choiceDay,
     browse: setChoiceDay,
@@ -102,6 +103,13 @@ export const useChange = (): ChangeValue => {
     throw new Error('useChange must be used inside <ChangeProvider>');
   }
   return value;
+};
+
+/** The list of "Перенести записи" as the records are now; null with no change held. */
+export const useConflictList = () => {
+  const { change, resolutions } = useChange();
+  const { clinic, now } = useData();
+  return change && currentChoices(clinic, change.apply, resolutions, change.since, now);
 };
 
 /** "2 записи перенесено, 1 запис скасовано": what the save did to the visits, for the toast. */

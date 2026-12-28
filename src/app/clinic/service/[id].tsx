@@ -5,20 +5,13 @@ import { KeyboardAvoidingView, View } from 'react-native';
 
 import { NEW_SERVICE_DURATION_MIN, PRICE_MAX_DIGITS, SERVICE_MAX_HOURS, WHEEL_STEP_MIN } from '@/config';
 import { changesFrom, type ClinicChange } from '@/data/clinicChange';
-import { lookup } from '@/data/lookup';
 import { useData } from '@/data/store';
 import { useUndo } from '@/data/undo';
 import type { Service } from '@/data/types';
 import { useChange } from '@/features/settings/change';
 import { comingVisits, conflictsOf } from '@/features/settings/conflicts';
 import { addonDraftsOf, addonsOfDrafts, type AddonDraft } from '@/features/settings/addonDraft';
-import {
-  asksAboutBooked,
-  serviceBlocker,
-  withAddons,
-  withLengthForBooked,
-  withService,
-} from '@/features/settings/service';
+import { asksAboutBooked, serviceBlocker, withAddons, lengthForBooked, withService } from '@/features/settings/service';
 import { ServiceAddons } from '@/features/settings/ServiceAddons';
 import { useClinicSave } from '@/features/settings/useClinicSave';
 import { formatDuration, MINUTES_PER_HOUR } from '@/format/date';
@@ -106,14 +99,7 @@ const ServiceEdit = () => {
   const asTyped = (): ClinicChange =>
     changesFrom(base, withAddons(withService(base, edited()), serviceId, addonsOfDrafts(addons, serviceId)));
   /** The change for the booked visits too: each of them takes the new length. */
-  const forBooked = (): ClinicChange => {
-    const typed = asTyped();
-    const visitIds = new Set(coming.map(({ id: visitId }) => visitId));
-    return (current) => {
-      const next = typed(current);
-      return withLengthForBooked(next, lookup(next.services, serviceId, 'service'), visitIds);
-    };
-  };
+  const forBooked = (): ClinicChange => lengthForBooked(asTyped(), serviceId, data.now);
   const overlapping = sheet === 'duration' ? conflictsOf(data.clinic, forBooked()(data.clinic), data.now) : [];
 
   /** Leaves the screen only once the change is saved; otherwise «Не вдалося зберегти на телефоні» shows over it. */
@@ -140,8 +126,9 @@ const ServiceEdit = () => {
         apply,
         conflicts: overlapping,
         returnTo: '/clinic/services',
-        subtitle: `${countAppointments(overlapping.length)} ${pluralUk(overlapping.length, ['накладається', 'накладаються', 'накладаються'])}`,
-        saveLabel: 'Перенести й зберегти',
+        subtitle: (count) =>
+          `${countAppointments(count)} ${pluralUk(count, ['накладається', 'накладаються', 'накладаються'])}`,
+        saveLabel: () => 'Перенести й зберегти',
         saveEnding: 'зберегти',
         done: 'тривалість змінено',
       },

@@ -117,8 +117,9 @@ const CloseTime = () => {
           apply,
           conflicts: under,
           returnTo: '/settings',
-          subtitle: `${countAppointments(under.length)} ${pluralUk(under.length, ['потрапляє', 'потрапляють', 'потрапляють'])} під закриття`,
-          saveLabel: moveLabel(under.length),
+          subtitle: (count) =>
+            `${countAppointments(count)} ${pluralUk(count, ['потрапляє', 'потрапляють', 'потрапляють'])} під закриття`,
+          saveLabel: moveLabel,
           saveEnding: 'закрити',
           done: `${who} закрито`,
         },

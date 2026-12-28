@@ -1,7 +1,10 @@
 import { totalsOf } from '@/data/addons';
+import type { ClinicChange } from '@/data/clinicChange';
+import { lookup } from '@/data/lookup';
 import type { ClinicState, Service, ServiceAddon } from '@/data/types';
 
 import { addonNameMissing, type AddonDraft } from './addonDraft';
+import { comingVisits } from './conflicts';
 
 // Saving a procedure (9.2–9.4). Booked visits keep their own room, length and price: a new price or room
 // is for new visits only, and a new length reaches the booked ones only when asked (withLengthForBooked).
@@ -73,3 +76,13 @@ export const withAddons = (clinic: ClinicState, serviceId: string, addons: reado
     ],
   };
 };
+
+/** The procedure as typed, with its new length for every visit still to come at the moment it is applied,
+ * one that arrived after she asked included. */
+export const lengthForBooked =
+  (typed: ClinicChange, serviceId: string, now: string): ClinicChange =>
+  (current) => {
+    const next = typed(current);
+    const coming = comingVisits(next, now, (item) => item.serviceId === serviceId);
+    return withLengthForBooked(next, lookup(next.services, serviceId, 'service'), new Set(coming.map(({ id }) => id)));
+  };

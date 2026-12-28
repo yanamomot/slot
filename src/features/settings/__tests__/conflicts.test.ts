@@ -9,6 +9,7 @@ import {
   cancelAllLabel,
   choicesChanged,
   conflictsOf,
+  currentChoices,
   keptAction,
   outcomeOf,
   proposeResolutions,
@@ -297,5 +298,52 @@ describe('cancelAllLabel', () => {
 
   it('is null while some visit is not cancelled', () => {
     expect(cancelAllLabel([cancel('a'), { appointmentId: 'b', action: { kind: 'undecided' } }], 'зберегти')).toBeNull();
+  });
+});
+
+describe('currentChoices (the list left open while sync brings changes)', () => {
+  const closeWednesday = (clinic: ClinicState): ClinicState => ({
+    ...clinic,
+    closures: [...clinic.closures, { id: 'c1', roomId: null, kind: 'days', from: WEDNESDAY, to: WEDNESDAY }],
+  });
+  const a = visit('a', `${WEDNESDAY}T09:00:00+02:00`);
+  const b = visit('b', `${WEDNESDAY}T10:00:00+02:00`);
+  const chosen: Resolution[] = [
+    { appointmentId: 'a', action: { kind: 'move', slot: { day: THURSDAY, time: '08:00' } } },
+    { appointmentId: 'b', action: { kind: 'cancel' } },
+  ];
+  const listOf = (visits: Appointment[], now = NOW) => currentChoices(state(visits), closeWednesday, chosen, NOW, now);
+
+  it('adds a visit that arrives in the closed time, for her to decide, and keeps the other choices', () => {
+    const late = visit('late', `${WEDNESDAY}T11:00:00+02:00`);
+    const list = listOf([a, b, late]);
+    expect(ids(list.conflicts)).toEqual(['a', 'b', 'late']);
+    expect(list.resolutions).toEqual([
+      ...chosen,
+      { appointmentId: 'late', action: { kind: 'undecided', added: true } },
+    ]);
+  });
+
+  it('drops a visit that was removed, cancelled or moved out of the closed time', () => {
+    expect(ids(listOf([a]).conflicts)).toEqual(['a']);
+    expect(listOf([a, { ...b, status: 'cancelled' }]).resolutions).toEqual(chosen.slice(0, 1));
+    expect(listOf([{ ...a, startsAt: `${THURSDAY}T12:00:00+02:00` }, b]).resolutions).toEqual(chosen.slice(1));
+  });
+
+  it('keeps her choice for a visit that comes back', () => {
+    expect(listOf([b]).resolutions).toEqual(chosen.slice(1));
+    expect(listOf([a, b]).resolutions).toEqual(chosen);
+  });
+
+  it('keeps a visit that started while the list was open', () => {
+    expect(ids(listOf([a, b], `${WEDNESDAY}T09:30:00+02:00`).conflicts)).toEqual(['a', 'b']);
+  });
+
+  it('asks again for a chosen time that another visit took meanwhile', () => {
+    const taker = visit('taker', `${THURSDAY}T08:00:00+02:00`);
+    expect(listOf([a, b, taker]).resolutions[0]).toEqual({
+      appointmentId: 'a',
+      action: { kind: 'undecided', stale: { reason: 'taken', time: '08:00' } },
+    });
   });
 });

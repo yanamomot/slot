@@ -1,3 +1,4 @@
+import type { ClinicChange } from '@/data/clinicChange';
 import type { Appointment, ClinicState } from '@/data/types';
 import { appointmentsOfDay, hasStarted, isOver, startOf } from '@/data/visit';
 import type { PickState } from '@/features/booking/pick';
@@ -28,11 +29,11 @@ import { dayKeyOf, formatTime, isoAt, momentOf, type DayKey } from '@/format/dat
 export type StaleTime = { reason: Exclude<PickState, 'free'>; time: string };
 
 /** What happens to one conflicting visit: a new time, or it is cancelled. "Undecided": no free time was
- * found, or (`stale`) the time chosen for it cannot be saved any more, and she has not chosen yet; nothing
- * is saved until she does. */
+ * found, or (`stale`) the time chosen for it cannot be saved any more, or (`added`) it came onto the list
+ * while the list was open, and she has not chosen yet; nothing is saved until she does. */
 export type Resolution = {
   appointmentId: string;
-  action: { kind: 'move'; slot: Slot } | { kind: 'cancel' } | { kind: 'undecided'; stale?: StaleTime };
+  action: { kind: 'move'; slot: Slot } | { kind: 'cancel' } | { kind: 'undecided'; stale?: StaleTime; added?: true };
 };
 
 export const undecidedIds = (resolutions: readonly Resolution[]): string[] =>
@@ -289,6 +290,27 @@ export const recheckedResolutions = (
       ? { appointmentId, action: { kind: 'undecided', stale: { reason, time: action.slot.time } } }
       : resolution;
   });
+};
+
+/** The list as the records are now, for one left open while sync brings changes: the visits the change
+ * would leave outside the schedule today, each with what she chose for it. One that was not there when she
+ * opened the list waits for her choice, so nothing is moved that she has not seen; one that is gone or fits
+ * again drops out, its choice kept by the caller in case it comes back. `since`: when the list was opened,
+ * so a visit that starts while she calls stays on it. `after` is the state after the change. */
+export const currentChoices = (
+  clinic: ClinicState,
+  apply: ClinicChange,
+  chosen: readonly Resolution[],
+  since: string,
+  now: string,
+): { after: ClinicState; conflicts: Appointment[]; resolutions: Resolution[] } => {
+  const after = apply(clinic);
+  const conflicts = conflictsOf(clinic, after, since);
+  const byId = new Map(chosen.map((item) => [item.appointmentId, item]));
+  const listed = conflicts.map(
+    ({ id }): Resolution => byId.get(id) ?? { appointmentId: id, action: { kind: 'undecided', added: true } },
+  );
+  return { after, conflicts, resolutions: recheckedResolutions(after, listed, now) };
 };
 
 /** "Не скасовувати" on a visit she chose to cancel: the time it had before, if that is still free, else no

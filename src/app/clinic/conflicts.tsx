@@ -5,11 +5,11 @@ import { View } from 'react-native';
 
 import { byId, lookupIn } from '@/data/lookup';
 import { useData } from '@/data/store';
-import { resolvedText, useChange } from '@/features/settings/change';
+import { useUndo } from '@/data/undo';
+import { resolvedText, useChange, useConflictList } from '@/features/settings/change';
 import {
   cancelAllLabel,
   keptAction,
-  recheckedResolutions,
   undecidedIds,
   withResolutions,
   type Resolution,
@@ -23,6 +23,7 @@ import { countAppointments } from '@/format/plural';
 import { capitalize } from '@/format/text';
 import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
+import { useSingleFlight } from '@/hooks/useSingleFlight';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
@@ -41,11 +42,19 @@ import { Text } from '@/ui/Text';
 // "Перенести записи" (9.5, 10.6, 11.4): the visits a change of the settings leaves outside the
 // schedule, each with the nearest free time; she can pick another time or cancel a visit, then saves
 // the change and the moves at once and gets the list of whom to call, then "Відмінити" for all of it.
-// She may keep it open while she calls, so a chosen time that went by or was taken since is asked again.
+// She may keep it open while she calls, so the list follows the records: a visit that sync brings into the
+// time joins it, one that no longer conflicts leaves, and a chosen time that went by or was taken since is
+// asked again.
 const Conflicts = () => {
   const router = useGuardedRouter();
   const data = useData();
-  const { change, resolutions, changed, resolve, browse, finish } = useChange();
+  const { change, changed, resolve, browse, finish } = useChange();
+  const live = useConflictList();
+  const { offerUndo } = useUndo();
+  // The list as it was when the save began: the saved records have no conflicts left to show while the
+  // screen leaves.
+  const [saving, setSaving] = useState<typeof live>(null);
+  const once = useSingleFlight();
   const saveOnce = useClinicSave('leave');
   const { space } = useTheme();
   // What each visit had before she chose to cancel it, for "Не скасовувати".
@@ -57,19 +66,19 @@ const Conflicts = () => {
     else router.back();
   };
   useBackPress(leave);
-  if (!change) {
+  const list = saving ?? live;
+  if (!change || !list) {
     return <Redirect href="/settings" />;
   }
 
   // A long closure lists a hundred visits or more: each lookup goes through a map, not a search of all
   // records.
-  const after = change.apply(data.clinic);
+  const { after, conflicts, resolutions: settled } = list;
   const patientsById = byId(data.patients);
   const servicesById = byId(after.services);
   const roomsById = byId(after.rooms);
-  const settled = recheckedResolutions(after, resolutions, data.now);
   const actions = new Map(settled.map(({ appointmentId, action }) => [appointmentId, action]));
-  const rows = change.conflicts.map((appointment) => ({
+  const rows = conflicts.map((appointment) => ({
     appointment,
     patient: lookupIn(patientsById, appointment.patientId, 'patient'),
     service: lookupIn(servicesById, appointment.serviceId, 'service'),
@@ -77,34 +86,59 @@ const Conflicts = () => {
     action: actions.get(appointment.id),
   }));
   const undecided = undecidedIds(settled).length;
-  const save = async () => {
-    await saveOnce(
-      (current) => withResolutions(change.apply(current), settled),
-      (revert) => {
-        finish({
-          visits: change.conflicts,
-          offer: { text: capitalize([...resolvedText(settled), change.done].join(', ')), detail: null },
-          revert,
-          returnTo: change.returnTo,
-        });
-        router.replace('/clinic/notify');
-      },
-    );
-  };
+  const none = rows.length === 0;
+  const saveLabel = none ? capitalize(change.saveEnding) : change.saveLabel(rows.length);
+  const save = () =>
+    once(async () => {
+      setSaving(list);
+      let done = false;
+      await saveOnce(
+        (current) => withResolutions(change.apply(current), settled),
+        (revert) => {
+          done = true;
+          // Every visit left the list: no one to call, so it ends as a change with no conflicts does.
+          if (none) {
+            offerUndo({ text: capitalize(change.done), detail: null, undo: () => data.revertClinic(revert) });
+            router.dismissTo(change.returnTo);
+            return;
+          }
+          finish({
+            visits: conflicts,
+            offer: { text: capitalize([...resolvedText(settled), change.done].join(', ')), detail: null },
+            revert,
+            returnTo: change.returnTo,
+          });
+          router.replace('/clinic/notify');
+        },
+      );
+      if (!done) setSaving(null);
+      return done;
+    });
 
   return (
     <View style={{ flex: 1 }}>
-      <ScreenHeader title="Перенести записи" subtitle={change.subtitle} onBack={leave} />
+      <ScreenHeader
+        title="Перенести записи"
+        subtitle={none ? undefined : change.subtitle(rows.length)}
+        onBack={leave}
+      />
       {/* Only the cards on screen are drawn. */}
       <FlashList
         data={rows}
         extraData={beforeCancel}
+        // FlashList holds the first card on screen in place by default: a new visit would appear above it.
+        maintainVisibleContentPosition={{ disabled: true }}
         keyExtractor={({ appointment }) => appointment.id}
         renderItem={({ item: { appointment, patient, service, room, action } }) => (
           <Card style={{ padding: space.lg, gap: space.sm }}>
             <NameRow name={patient.name} />
             <RoomChip label={service.name} color={room.color} />
             <TimeChange from={appointment.startsAt} action={action ?? { kind: 'undecided' }} planned />
+            {action?.kind === 'undecided' && action.added && (
+              <Text variant="caption" weight="bold" color="warningText">
+                Новий запис у списку
+              </Text>
+            )}
             {action?.kind === 'undecided' && action.stale && (
               <Text variant="caption" weight="bold" color="warningText">
                 {staleText(action.stale.reason, action.stale.time)}
@@ -156,16 +190,20 @@ const Conflicts = () => {
         ItemSeparatorComponent={MediumListGap}
         ListHeaderComponent={
           <Text color="textMuted" style={{ paddingBottom: space.md }}>
-            Застосунок підібрав найближчий вільний час. Для кожного можна вибрати інший час або скасувати запис.
+            {none
+              ? 'Записів, які треба перенести, не залишилося.'
+              : 'Застосунок підібрав найближчий вільний час. Для кожного можна вибрати інший час або скасувати запис.'}
           </Text>
         }
         ListFooterComponent={
           <View style={{ paddingTop: space.md }}>
-            <Banner tone="warning">
-              <Text color="warningText">
-                Не забудьте попередити пацієнтів. Після збереження покажемо, кому подзвонити.
-              </Text>
-            </Banner>
+            {!none && (
+              <Banner tone="warning">
+                <Text color="warningText">
+                  Не забудьте попередити пацієнтів. Після збереження покажемо, кому подзвонити.
+                </Text>
+              </Banner>
+            )}
             <ToastSpacer />
           </View>
         }
@@ -178,7 +216,7 @@ const Conflicts = () => {
           />
         )}
         <Button
-          label={cancelAllLabel(settled, change.saveEnding) ?? change.saveLabel}
+          label={cancelAllLabel(settled, change.saveEnding) ?? saveLabel}
           icon={Check}
           size="large"
           disabled={undecided > 0}

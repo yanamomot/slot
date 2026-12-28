@@ -3,7 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import { appointments, closures, dailyBreaks, rooms, services, workingHours } from '@/data/demo';
 import type { ClinicState, ServiceAddon } from '@/data/types';
 
-import { serviceBlocker, withAddons, withLengthForBooked, withService } from '../service';
+import { lengthForBooked, serviceBlocker, withAddons, withLengthForBooked, withService } from '../service';
 import { demoId } from '@/data/demoIds';
 
 const clinic: ClinicState = { rooms, services, serviceAddons: [], workingHours, dailyBreaks, closures, appointments };
@@ -113,5 +113,39 @@ describe('serviceBlocker', () => {
 
   it('lets a complete procedure through', () => {
     expect(serviceBlocker(form)).toBeNull();
+  });
+});
+
+describe('lengthForBooked', () => {
+  it('gives the new length to every coming visit there is at the save, one that arrived meanwhile too', () => {
+    const [sample] = appointments;
+    if (!sample) throw new Error('No demo visit');
+    const arrived = {
+      ...sample,
+      id: 'apt-arrived',
+      serviceId: demoId('svc-gastro'),
+      addons: [],
+      startsAt: '2026-12-17T09:00:00+02:00',
+      durationMin: 30,
+      status: 'active' as const,
+    };
+    const past = { ...arrived, id: 'apt-past', startsAt: '2026-12-14T09:00:00+02:00' };
+    const gastro = services.find(({ id }) => id === demoId('svc-gastro'));
+    if (!gastro) throw new Error('No demo service');
+    const change = lengthForBooked(
+      (current) => withService(current, { ...gastro, durationMin: 45 }),
+      gastro.id,
+      '2026-12-15T10:00:00+02:00',
+    );
+    const saved = change({
+      rooms,
+      services,
+      serviceAddons: [],
+      workingHours,
+      dailyBreaks,
+      closures,
+      appointments: [arrived, past],
+    });
+    expect(saved.appointments.map(({ durationMin }) => durationMin)).toEqual([45, 30]);
   });
 });

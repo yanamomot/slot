@@ -8,8 +8,9 @@ import { NoFreeTimeCard } from '@/features/booking/NoFreeTimeCard';
 import { hoursOf } from '@/features/booking/slots';
 import { WeekStrip } from '@/features/day/WeekStrip';
 import { announceNewTime } from '@/features/settings/TimeChange';
-import { useChange } from '@/features/settings/change';
-import { choiceNoFreeReason, choiceTimes, recheckedResolutions } from '@/features/settings/conflicts';
+import { useChange, useConflictList } from '@/features/settings/change';
+import { choiceNoFreeReason, choiceTimes } from '@/features/settings/conflicts';
+import { useLeaveWhenGone } from '@/features/settings/useLeaveWhenGone';
 import { dayKeyOf } from '@/format/date';
 import { shortNameOf } from '@/format/text';
 import { useBottomSpace } from '@/hooks/useBottomSpace';
@@ -24,21 +25,23 @@ const ConflictTime = () => {
   const router = useGuardedRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
-  const { change, resolutions, resolve, choiceDay: day, browse } = useChange();
+  const { resolve, choiceDay: day, browse } = useChange();
+  const list = useConflictList();
   const { space } = useTheme();
   const toastSpace = useToastSpace();
   const bottomSpace = useBottomSpace();
-  const appointment = change?.conflicts.find((item) => item.id === id);
+  const appointment = list?.conflicts.find((item) => item.id === id);
   const today = dayKeyOf(data.now);
-  if (!change || !appointment || !day) {
+  useLeaveWhenGone(list !== null && !appointment);
+  if (!list || !day) {
     return <Redirect href="/settings" />;
   }
+  if (!appointment) return null;
 
-  const after = change.apply(data.clinic);
+  // A time of the list that went by or was taken meanwhile holds nothing here either.
+  const { after, resolutions: settled } = list;
   const patient = lookup(data.patients, appointment.patientId, 'patient');
   const room = lookup(after.rooms, appointment.roomId, 'room');
-  // A time of the list that went by or was taken meanwhile holds nothing here either.
-  const settled = recheckedResolutions(after, resolutions, data.now);
   const action = settled.find(({ appointmentId }) => appointmentId === id)?.action;
   const times = choiceTimes(after, settled, appointment, day, data.now);
 
@@ -65,7 +68,7 @@ const ConflictTime = () => {
           <NoFreeTimeCard
             day={day}
             roomName={room.name}
-            reason={choiceNoFreeReason(after, resolutions, appointment, day, data.now)}
+            reason={choiceNoFreeReason(after, settled, appointment, day, data.now)}
           />
         ) : (
           <FreeTimes
