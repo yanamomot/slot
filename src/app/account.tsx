@@ -5,8 +5,8 @@ import { ScrollView, View } from 'react-native';
 import { waitingOf } from '@/data/queue';
 import { useData } from '@/data/store';
 import { useAuth, useSignedInEmail } from '@/features/auth/AuthProvider';
+import { forgetWipeOwed, markWipeOwed } from '@/features/auth/clearPhone';
 import { reportError } from '@/features/crashes/reportProblem';
-import { writeSavedChange } from '@/features/settings/savedChange';
 import { useSync } from '@/features/sync/SyncProvider';
 import { TROUBLE_TITLES } from '@/features/sync/SyncNotice';
 import { formatLastSynced, type SyncState } from '@/features/sync/syncView';
@@ -92,7 +92,7 @@ const Account = () => {
   // Changes the cloud refused, as counted when the sign-out was asked for.
   const [refused, setRefused] = useState(0);
   const { signIn, signOut } = useAuth();
-  const { countQueued, wipeLocal } = useData();
+  const { countQueued } = useData();
   const sync = useSync();
   const email = useSignedInEmail();
 
@@ -114,15 +114,14 @@ const Account = () => {
       return;
     }
     setSheet(null);
-    // The gate of the root layout drops every screen of the app and opens the sign-in screen.
-    if (!(await signOut())) return;
-    await wipeLocal();
-    sync.forget();
-    writeSavedChange(null);
+    // The gate of the root layout drops every screen of the app and opens the sign-in screen, and the
+    // root layout takes the records off the phone (`ClearPhoneSheet`), there to offer it again if it fails.
+    markWipeOwed();
+    if (!(await signOut())) forgetWipeOwed();
   };
 
   const fail = (error: unknown) => {
-    reportError('Could not sign out and take the records off the phone', error);
+    reportError('Could not sign out', error);
   };
 
   return (
@@ -180,7 +179,7 @@ const Account = () => {
         </SheetBox>
         {refused > 0 && <Button label="Надіслати звіт" variant="outline" size="large" onPress={sync.sendReport} />}
         <Button
-          label="Так, вийти"
+          label="Так, вийти з акаунта"
           variant="danger"
           size="large"
           onPress={() => {
@@ -209,6 +208,17 @@ const Account = () => {
               }}
             />
           </>
+        ) : sync.state.kind === 'failed' ? (
+          // Waiting cannot help either: the cloud answers the changes with an error until Yana looks.
+          <>
+            <SheetBox>
+              <Text>
+                Хмара не приймає зміни, тому чекати не допоможе. Записи на телефоні не губляться. Надішліть звіт Яні —
+                вона подивиться, і тоді можна буде вийти.
+              </Text>
+            </SheetBox>
+            <Button label="Надіслати звіт" variant="danger" size="large" onPress={sync.sendReport} />
+          </>
         ) : (
           <SheetBox>
             <Text>
@@ -221,7 +231,7 @@ const Account = () => {
         )}
         <Button
           label="Зрозуміло"
-          variant={sync.state.kind === 'relogin' ? 'outline' : 'primary'}
+          variant={sync.state.kind === 'relogin' || sync.state.kind === 'failed' ? 'outline' : 'primary'}
           size="large"
           onPress={() => setSheet(null)}
         />

@@ -30,15 +30,16 @@ export type Saved = { before: StoredData; after: StoredData };
 
 /**
  * Tries a change until the database takes it, asking her after every refusal whether to try again
- * («Не вдалося зберегти на телефоні»). Resolves to what was saved, or null once she gives it up.
+ * («Не вдалося зберегти на телефоні»), with how many times it was refused so far: after a second one the
+ * sheet offers the report. Resolves to what was saved, or null once she gives it up.
  */
 export const saveUntilTaken = async (
   attempt: () => Promise<Saved | null>,
-  askAgain: () => Promise<boolean>,
+  askAgain: (refusals: number) => Promise<boolean>,
 ): Promise<Saved | null> => {
-  for (;;) {
+  for (let refusals = 1; ; refusals += 1) {
     const saved = await attempt();
     if (saved !== null) return saved;
-    if (!(await askAgain())) return null;
+    if (!(await askAgain(refusals))) return null;
   }
 };

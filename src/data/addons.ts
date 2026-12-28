@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { AppError } from './appError';
 import type { AddonPick, Service, ServiceAddon } from './types';
 
 // The add-ons a visit keeps (docs: the add-ons design, the snapshot): stored as JSON text on the phone
@@ -22,10 +23,10 @@ export const parseAddonPicks = (text: string): AddonPick[] => {
   try {
     value = JSON.parse(text);
   } catch (error: unknown) {
-    throw new Error(`The add-ons are not JSON: ${text}`, { cause: error });
+    throw new AppError('bad-local-row', `The add-ons are not JSON: ${text}`, { cause: error });
   }
   const parsed = ADDON_PICKS.safeParse(value);
-  if (!parsed.success) throw new Error(`Bad add-ons ${text}: ${z.prettifyError(parsed.error)}`);
+  if (!parsed.success) throw new AppError('bad-local-row', `Bad add-ons ${text}: ${z.prettifyError(parsed.error)}`);
   return parsed.data;
 };
 

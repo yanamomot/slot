@@ -1,27 +1,60 @@
+import { CLOCK_SET_AFTER_MS } from '@/config';
+
 // How far the phone's clock is from the server's, taken from the `Date` header of the cloud's latest
-// answer. Kept in memory only: the clock can be set again at any time, so an old measurement is dropped.
+// answer. Kept in memory only, with the time that has passed since by the phone's steady clock: once the
+// phone's clock is set again, the two part, and the measurement no longer applies.
 
 /** Only the database's answers: a stored file may come from the phone's HTTP cache with an old date. */
 const MEASURED_PATH = '/rest/v1/';
 
-/** Phone time minus server time (ms), or null before any answer of the cloud. */
-let skew: number | null = null;
+export type ServerClock = {
+  /** Phone time minus server time (ms) at the answer. */
+  skew: number;
+  /** The phone's clock at the answer (ms). */
+  phoneAt: number;
+  /** The steady clock at the answer (`performance.now()`, ms): it never jumps when the clock is set. */
+  steadyAt: number;
+};
+
+let measured: ServerClock | null = null;
 const listeners = new Set<() => void>();
 
-const setSkew = (next: number | null) => {
-  skew = next;
+const setMeasured = (next: ServerClock | null) => {
+  measured = next;
   for (const listener of listeners) listener();
 };
 
-export const serverClockSkew = (): number | null => skew;
+/** The latest measurement, or null before any answer of the cloud; the same object until a new one. */
+export const serverClock = (): ServerClock | null => measured;
 
-export const forgetServerClock = () => setSkew(null);
+export const forgetServerClock = () => setMeasured(null);
 
 export const subscribeServerClock = (listener: () => void): (() => void) => {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
   };
+};
+
+/**
+ * Phone time minus server time (ms) as it stands now, or null when it is not known: no answer yet, or the
+ * phone's clock moved apart from the steady one since (set by hand, or the phone slept and its steady
+ * clock stood still), so the old measurement would judge a clock that is no longer there.
+ */
+export const skewNow = (
+  clock: ServerClock | null,
+  phoneNow: number = Date.now(),
+  steadyNow: number = performance.now(),
+): number | null => {
+  if (clock === null) return null;
+  const apart = phoneNow - clock.phoneAt - (steadyNow - clock.steadyAt);
+  return Math.abs(apart) > CLOCK_SET_AFTER_MS ? null : clock.skew;
+};
+
+/** The server's time now (ms), as the latest answer of the cloud tells it; null when that is not known. */
+export const serverNow = (): number | null => {
+  const skew = skewNow(measured);
+  return skew === null ? null : Date.now() - skew;
 };
 
 const urlOf = (input: Parameters<typeof fetch>[0]): string => {
@@ -36,8 +69,11 @@ export const measureServerClock =
     const response = await fetchImpl(input, init);
     const date = urlOf(input).includes(MEASURED_PATH) ? response.headers.get('date') : null;
     if (date === null) return response;
-    const serverNow = Date.parse(date);
-    if (Number.isNaN(serverNow)) console.warn('The cloud answered with an unreadable date', date);
-    else setSkew(Date.now() - serverNow);
+    const serverAt = Date.parse(date);
+    if (Number.isNaN(serverAt)) console.warn('The cloud answered with an unreadable date', date);
+    else {
+      const phoneAt = Date.now();
+      setMeasured({ skew: phoneAt - serverAt, phoneAt, steadyAt: performance.now() });
+    }
     return response;
   };

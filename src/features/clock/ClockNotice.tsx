@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react
 import { View } from 'react-native';
 
 import { useClock } from '@/data/clock';
-import { serverClockSkew, subscribeServerClock } from '@/data/cloud/serverClock';
+import { serverClock, skewNow, subscribeServerClock } from '@/data/cloud/serverClock';
 import { useData } from '@/data/store';
 import { reportError } from '@/features/crashes/reportProblem';
 import { useSync } from '@/features/sync/SyncProvider';
@@ -20,7 +20,7 @@ export const ClockNotice = () => {
   const { newestServerStamp } = useData();
   const { status } = useSync();
   const { space } = useTheme();
-  const skew = useSyncExternalStore(subscribeServerClock, serverClockSkew);
+  const measured = useSyncExternalStore(subscribeServerClock, serverClock);
   const [stamp, setStamp] = useState<number | null>(null);
 
   // The server's stamps reach the phone only with a sync (or go with the records at a sign-out).
@@ -31,7 +31,9 @@ export const ClockNotice = () => {
   });
   useEffect(() => readStamp(), [status.lastSyncedAt]);
 
-  if (!isClockWrong({ phoneNow: Date.parse(phoneNow), skew, stamp })) return null;
+  // Judged again at each new minute and each return to the app (`useClock`): a clock set in the phone's
+  // settings meanwhile drops the old measurement, so the warning goes without waiting for the cloud.
+  if (!isClockWrong({ phoneNow: Date.parse(phoneNow), skew: skewNow(measured), stamp })) return null;
 
   return (
     <View style={{ paddingTop: space.lg, paddingHorizontal: space.lg }}>

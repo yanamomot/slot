@@ -119,6 +119,8 @@ type DataContextValue = {
   /** The database refused a change: «Не вдалося зберегти на телефоні» is on screen until she picks.
    * The change waits: "Спробувати ще раз" tries it again, "Закрити" gives it up (the screen stays). */
   saveFailed: boolean;
+  /** The change was refused again after "Спробувати ще раз": the sheet offers the report too. */
+  saveFailedAgain: boolean;
   retrySave: () => void;
   dismissSaveFailed: () => void;
   /** Dev only: puts the demo data back with its demo day on the clock's day (the pinned 15 December in
@@ -156,6 +158,7 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
   const [data, setData] = useState<StoredData>(initial);
   const current = useRef(initial);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [saveFailedAgain, setSaveFailedAgain] = useState(false);
   // The changes waiting for her answer to «Не вдалося зберегти на телефоні»: each resolves to "again".
   const failedWaiting = useRef<((again: boolean) => void)[]>([]);
   const [restored, setRestored] = useState(initiallyRestored);
@@ -168,10 +171,11 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
 
   /** Waits for her answer to «Не вдалося зберегти на телефоні», outside the write queue, so the sync and
    * the other writes go on while the sheet is open. */
-  const askAgain = () =>
+  const askAgain = (refusals: number) =>
     new Promise<boolean>((resolve) => {
       failedWaiting.current.push(resolve);
       setSaveFailed(true);
+      setSaveFailedAgain(refusals > 1);
     });
   const answerFailure = (again: boolean) => {
     const waiting = failedWaiting.current;
@@ -189,10 +193,12 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
       const saved = await queueWrite(async () => {
         const before = current.current;
         const after = await commitChange(before, change, (from, to) => saveChanges(db, from, to));
-        return after === null ? null : { before, after };
+        if (after === null) return null;
+        // Inside the queue: the next write starts from this one whatever the timing of the promises.
+        current.current = after;
+        return { before, after };
       });
       if (saved !== null) {
-        current.current = saved.after;
         setData(saved.after);
         setSavedCount((count) => count + 1);
       }
@@ -262,6 +268,7 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     newId,
     updatePatient: async (patient) => (await commit(patientUpdated(patient))) !== null,
     saveFailed,
+    saveFailedAgain,
     retrySave: () => answerFailure(true),
     dismissSaveFailed: () => answerFailure(false),
     resetDemo: async (empty = false) => {
@@ -293,8 +300,10 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     countQueued: () => queueWrite(() => countQueued(db)),
     newestServerStamp: () => queueWrite(() => newestStamp(db)),
     refusedChanges: () => queueWrite(() => refusedChanges(db)),
-    wipeLocal: () =>
-      afterSyncs(() =>
+    wipeLocal: () => {
+      // An offer of the session that ends must not come back over the next one's records.
+      dismissUndo();
+      return afterSyncs(() =>
         queueWrite(async () => {
           await wipeAll(db);
           current.current = EMPTY_DATA;
@@ -302,7 +311,8 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
           setRestored(false);
           setJustAdded(new Set());
         }),
-      ),
+      );
+    },
   };
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 
+import { AppError } from '@/data/appError';
 import type { SyncOutcome } from '@/data/cloud/sync';
 
 import { SYNC_FULL_RELOAD_AFTER_MS } from '@/config';
@@ -182,8 +183,9 @@ describe('needsFullReload', () => {
   it('shows a sync that threw as not saved, and keeps when the trouble began', async () => {
     const seen: SyncStatus[] = [];
     const onError = jest.fn();
+    const thrown = new AppError('queued-row-missing', 'Queued patients p1 is not in the local database');
     const failing = createSyncRunner({
-      sync: () => Promise.reject(new Error('disk full')),
+      sync: () => Promise.reject(thrown),
       lastSyncedAt: 100,
       problemSince: 50,
       onStatus: (status) => seen.push(status),
@@ -197,11 +199,11 @@ describe('needsFullReload', () => {
     expect(seen.at(-1)).toEqual({
       running: false,
       problem: 'failed',
-      detail: 'the sync stopped on an error',
+      detail: 'the sync stopped on an error: queued-row-missing',
       problemSince: 50,
       lastSyncedAt: 100,
     });
-    expect(onError).toHaveBeenCalledWith(new Error('disk full'));
+    expect(onError).toHaveBeenCalledWith(thrown);
     failing.stop();
   });
 });

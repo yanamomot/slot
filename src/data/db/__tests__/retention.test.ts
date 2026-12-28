@@ -128,6 +128,18 @@ describe('applyRetention', () => {
       expect(await db.getAllAsync('SELECT table_name, row_id FROM outbox ORDER BY row_id', [])).toHaveLength(2);
     });
 
+    it('takes a refused row outside the window with its refusal, and keeps a refused one inside it', async () => {
+      await visit('old-refused', 'p', PAST_VISIT);
+      await visit('future-refused', 'p', FUTURE_VISIT);
+      await queue('appointments', 'old-refused');
+      await queue('appointments', 'future-refused');
+      await db.runAsync("UPDATE outbox SET rejected = '23503: missing service'", []);
+
+      expect(await applyRetention(db, NOW)).toBe(1);
+      expect(await ids('appointments')).toEqual(['future-refused']);
+      expect(await db.getAllAsync('SELECT row_id FROM outbox', [])).toEqual([{ row_id: 'future-refused' }]);
+    });
+
     it('takes the window from the settings, not from the code', async () => {
       await db.runAsync("UPDATE settings SET value = '24' WHERE key = 'retention_months'", []);
       await visit('old', 'p', PAST_VISIT);

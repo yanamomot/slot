@@ -1,5 +1,6 @@
 import { SYNC_FULL_RELOAD_AFTER_MS } from '@/config';
 import type { SyncOutcome } from '@/data/cloud/sync';
+import { kindOf } from '@/features/crashes/reportProblem';
 
 /** What keeps the cloud behind the phone, as the screens name it (docs: messages, K2): no internet,
  * the sign-in is over, the cloud refused a change, the cloud is down or paused. */
@@ -101,8 +102,9 @@ export const createSyncRunner = ({
       outcome = await sync(status.lastSyncedAt);
     } catch (error: unknown) {
       onError(error instanceof Error ? error : new Error('A sync failed', { cause: error }));
-      // The records are on the phone and stay usable; only the cloud falls behind.
-      outcome = { kind: 'invalid', message: 'the sync stopped on an error' };
+      // The records are on the phone and stay usable; only the cloud falls behind. The report names the
+      // cause by its code, safe to send: a full disk, a broken row and a bug read apart.
+      outcome = { kind: 'invalid', message: `the sync stopped on an error: ${kindOf(error)}` };
     }
     if (stopped) return;
     const problem = problemOf(outcome);
