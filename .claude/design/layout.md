@@ -35,6 +35,11 @@ long. Nothing is cut, shrunk or broken inside a word.
 - A name with an action is a `NameRow`: the action goes under the name when
   a word would break (`design/ui/name-row.md`).
 - Two buttons are a `ButtonRow`: they stack when a label does not fit.
+- A short text with a button beside it (the week's dates, a room in 9.1) is a
+  wrapping row: the text keeps `flexBasis: 'auto'`, so the button goes under it
+  when both do not fit. A longer line (a closure in 11.1) stacks only when a
+  word would break, as `NameRow` does (`ClosureRow`). A long note under a
+  button gets a line of its own (the day header).
 - Check every screen at `font_scale 1.3` and the UI kit section "Long text".
   Known limit: one word wider than the whole card line at 1.3
   ("Костянтинопольська") still breaks; shrinking the font was ruled out.
