@@ -17,7 +17,7 @@ A new or wiped phone first runs the bundle inside the APK. Until production APK 
 
 ## One writer
 
-The cloud has one writer, the clinic's phone. Do not edit rows in the dashboard or add a second phone to the same project: a pull reads the tables one after another and can skip a row written meanwhile (`src/data/cloud/pull.ts`).
+The cloud has one writer, the clinic's phone. Do not edit rows in the dashboard or add a second phone to the same project: a pull reads by version with a small overlap, so a row another client writes while a pull runs can be skipped (`src/data/cloud/pull.ts`).
 
 ## «Щось пішло не так» on every start
 
