@@ -97,7 +97,7 @@ const CloseTime = () => {
   const when =
     draft.mode === 'days'
       ? rangeText(draft.from, draft.to)
-      : `в ${formatDayAccusative(draft.day)}, ${draft.start}–${draft.end}`;
+      : `у ${formatDayAccusative(draft.day)}, ${draft.start}–${draft.end}`;
   const noVisits = !hasVisitsBetween(data.appointments, room?.id ?? null, draft.from, draft.to);
   const openCalendar = (edge: CloseEdge) => router.push({ pathname: '/clinic/close/calendar', params: { edge } });
   // "Назад" with a room, a time or dates chosen asks before dropping them.
