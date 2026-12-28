@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { ScrollView, View, type ViewInstance } from 'react-native';
 
 import { useData } from '@/data/store';
+import { BookingNote } from '@/features/day/BookingNote';
 import { BreakRow, ClosureRow } from '@/features/day/BreakRow';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { ClockNotice } from '@/features/clock/ClockNotice';
@@ -78,6 +79,8 @@ const DayScreen = () => {
   // Nothing to book and nothing booked: the first start (13.1). Visits left after every procedure was
   // hidden still show, under a grey "+ Записати".
   const firstRun = !canBook && view.total === 0;
+  // Why «Записати» is not there or grey; the first start says it in its own words (13.1).
+  const bookingBlock = view.kind === 'past' ? 'past' : !canBook && !firstRun ? 'noServices' : null;
   const filterRoom = data.rooms.find((room) => room.id === roomId);
   const bookRef = useRef<ViewInstance>(null);
   // A day gone by has no "+ Записати", so the hint waits for another day.
@@ -90,7 +93,6 @@ const DayScreen = () => {
         today={today}
         subtitle={firstRun && view.kind === 'today' ? 'Сьогодні' : subtitleOf(view)}
         past={view.kind === 'past'}
-        noServices={!canBook && !firstRun && view.kind !== 'past'}
         sync={sync.state}
         // With no room yet every day would read as closed; on the first start they are plain days (13.1).
         isClosed={(item) => !firstRun && isClosedDay(data, item)}
@@ -103,6 +105,7 @@ const DayScreen = () => {
       />
       {/* Only the header stays put: at a large font the notices and chips would leave the visits no room. */}
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: space.md + toastSpace }}>
+        {bookingBlock && <BookingNote block={bookingBlock} />}
         <ClockNotice />
         {sync.state.kind !== 'saved' && (
           <View style={{ paddingTop: space.lg, paddingHorizontal: space.lg }}>

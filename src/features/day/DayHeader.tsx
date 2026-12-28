@@ -18,11 +18,8 @@ export type DayHeaderProps = {
   today: DayKey;
   /** "Сьогодні · 9 записів" */
   subtitle: string;
-  /** A day gone by: no booking on it, so "Записати" is not there and a line says why. */
+  /** A day gone by: no booking on it, so "Записати" is not there (`BookingNote` says why). */
   past: boolean;
-  /** "+ Записати" is grey because no service can be booked: a line says so, and a button under it opens
-   * the services. False when it is not, or the screen says it elsewhere. */
-  noServices: boolean;
   /** What the cloud has of the records: the line under the subtitle (13.5–13.8). */
   sync: SyncState;
   isClosed: (day: DayKey) => boolean;
@@ -39,7 +36,6 @@ export const DayHeader = ({
   today,
   subtitle,
   past,
-  noServices,
   sync,
   isClosed,
   onSelect,
@@ -77,11 +73,6 @@ export const DayHeader = ({
           <Text variant="caption" color="textMuted">
             {subtitle}
           </Text>
-          {past && (
-            <Text variant="caption" weight="semibold" color="textMuted">
-              Записати на минулий день не можна. Виберіть сьогодні або пізніший день.
-            </Text>
-          )}
           <SyncLine state={sync} />
         </View>
         {!past && (
@@ -98,16 +89,6 @@ export const DayHeader = ({
           </View>
         )}
       </View>
-      {noServices && (
-        // Lines of their own under the button: beside it, a large phone font would stretch the note over
-        // many lines of the header, which does not scroll.
-        <>
-          <Text variant="caption" weight="semibold" color="textMuted" accessibilityLiveRegion="polite">
-            Немає послуг для запису
-          </Text>
-          <Button label="Відкрити налаштування" variant="soft" onPress={() => router.push('/clinic/services')} />
-        </>
-      )}
     </View>
   );
 };
