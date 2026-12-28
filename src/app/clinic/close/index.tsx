@@ -27,6 +27,7 @@ import {
 import { conflictsOf } from '@/features/settings/conflicts';
 import { TimeBox } from '@/features/settings/TimeBox';
 import { TimeSheet } from '@/features/settings/TimeSheet';
+import { useClinicSave } from '@/features/settings/useClinicSave';
 import { dayKeyOf, formatDayAccusative, formatShortDate } from '@/format/date';
 import { countAppointments, pluralUk } from '@/format/plural';
 import { capitalize } from '@/format/text';
@@ -56,6 +57,8 @@ const CloseTime = () => {
   const data = useData();
   const { offerUndo } = useUndo();
   const { start } = useChange();
+  const saveClosure = useClinicSave('leave');
+  const saveReopen = useClinicSave('stay');
   const { draft, update } = useCloseDraft();
   const { colors, radius, space } = useTheme();
   const toastSpace = useToastSpace();
@@ -105,10 +108,10 @@ const CloseTime = () => {
       router.push('/clinic/conflicts');
       return;
     }
-    const revert = await data.changeClinic(apply);
-    if (!revert) return;
-    offerUndo({ text: `${capitalize(who)} закрито`, detail: when, undo: () => data.revertClinic(revert) });
-    router.dismissTo('/settings');
+    await saveClosure(apply, (revert) => {
+      offerUndo({ text: `${capitalize(who)} закрито`, detail: when, undo: () => data.revertClinic(revert) });
+      router.dismissTo('/settings');
+    });
   };
   const closedRooms = (closure: Closure) =>
     roomsText(closure.roomId === null ? null : lookup(data.rooms, closure.roomId, 'room'));
@@ -116,13 +119,13 @@ const CloseTime = () => {
     setReopenAsked(false);
     const before = data.clinic;
     const without = { ...before, closures: before.closures.filter(({ id }) => id !== closure.id) };
-    const revert = await data.changeClinic(changesFrom(before, without));
-    if (!revert) return;
-    offerUndo({
-      text: `${capitalize(closedRooms(closure))} відкрито`,
-      detail: closureWhen(closure),
-      undo: () => data.revertClinic(revert),
-    });
+    await saveReopen(changesFrom(before, without), (revert) =>
+      offerUndo({
+        text: `${capitalize(closedRooms(closure))} відкрито`,
+        detail: closureWhen(closure),
+        undo: () => data.revertClinic(revert),
+      }),
+    );
   };
   const closures = comingClosures(data.closures, today);
 

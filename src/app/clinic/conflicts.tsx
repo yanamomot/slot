@@ -7,6 +7,7 @@ import { useData } from '@/data/store';
 import { resolvedText, useChange } from '@/features/settings/change';
 import { undecidedIds, withResolutions } from '@/features/settings/conflicts';
 import { TimeChange } from '@/features/settings/TimeChange';
+import { useClinicSave } from '@/features/settings/useClinicSave';
 import { dayKeyOf } from '@/format/date';
 import { countAppointments } from '@/format/plural';
 import { capitalize } from '@/format/text';
@@ -31,6 +32,7 @@ const Conflicts = () => {
   const router = useGuardedRouter();
   const data = useData();
   const { change, resolutions, resolve, browse, finish } = useChange();
+  const saveOnce = useClinicSave('leave');
   const { space } = useTheme();
   const toastSpace = useToastSpace();
   if (!change) {
@@ -40,15 +42,18 @@ const Conflicts = () => {
   const after = change.apply(data.clinic);
   const undecided = undecidedIds(resolutions).length;
   const save = async () => {
-    const revert = await data.changeClinic((current) => withResolutions(change.apply(current), resolutions));
-    if (!revert) return;
-    finish({
-      visits: change.conflicts,
-      offer: { text: capitalize([...resolvedText(resolutions), change.done].join(', ')), detail: null },
-      revert,
-      returnTo: change.returnTo,
-    });
-    router.replace('/clinic/notify');
+    await saveOnce(
+      (current) => withResolutions(change.apply(current), resolutions),
+      (revert) => {
+        finish({
+          visits: change.conflicts,
+          offer: { text: capitalize([...resolvedText(resolutions), change.done].join(', ')), detail: null },
+          revert,
+          returnTo: change.returnTo,
+        });
+        router.replace('/clinic/notify');
+      },
+    );
   };
 
   return (

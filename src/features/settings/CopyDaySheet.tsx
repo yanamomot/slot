@@ -6,6 +6,7 @@ import { WEEKDAYS, type Weekday } from '@/data/types';
 import { BottomSheet } from '@/ui/BottomSheet';
 import { Button } from '@/ui/Button';
 import { CheckOption } from '@/ui/CheckOption';
+import { DisabledReason } from '@/ui/DisabledReason';
 import { Grid } from '@/ui/Grid';
 import { Text } from '@/ui/Text';
 
@@ -31,6 +32,8 @@ export const CopyDaySheet = ({ visible, draft, from, onCopy, onClose }: CopyDayS
   const hours = draft.hours[from];
   const breaks = draft.breaks[from] ?? [];
   const picked = days.filter((day) => copyAllowed(draft, day, what));
+  // Why "Копіювати" is grey: nothing to take, or no day to take it to.
+  const blocker = !what.hours && !what.breaks ? 'Виберіть, що копіювати' : picked.length === 0 ? 'Виберіть дні' : null;
   const toggle = (day: Weekday) => setDays(days.includes(day) ? days.filter((item) => item !== day) : [...days, day]);
   const close = () => {
     setDays([]);
@@ -71,15 +74,16 @@ export const CopyDaySheet = ({ visible, draft, from, onCopy, onClose }: CopyDayS
       />
       {!what.hours && WEEKDAYS.some((day) => day !== from && !copyAllowed(draft, day, what)) && (
         <Text variant="caption" color="textMuted">
-          Перерви без годин можна копіювати лише на робочі дні.
+          Якщо копіювати лише перерви, вибрати можна тільки робочі дні.
         </Text>
       )}
+      {blocker !== null && <DisabledReason reason={blocker} />}
       <Button
         label="Копіювати"
         icon={Copy}
         size="large"
         disabledOn="surface"
-        disabled={picked.length === 0 || (!what.hours && !what.breaks)}
+        disabled={blocker !== null}
         onPress={() => {
           onCopy(picked, what);
           // The sheet closes over the result, which is not on screen to be read.

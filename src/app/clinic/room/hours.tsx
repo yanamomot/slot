@@ -6,14 +6,15 @@ import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useData } from '@/data/store';
 import type { Weekday } from '@/data/types';
 import { WEEKDAYS } from '@/data/types';
-import { WEEKDAY_SHORT } from '@/features/settings/hoursText';
+import { WEEKDAY_NAME, WEEKDAY_SHORT } from '@/features/settings/hoursText';
 import { CopyDaySheet } from '@/features/settings/CopyDaySheet';
 import { DayBreaks } from '@/features/settings/DayBreaks';
 import {
   addBreak,
   breakFaults,
   copyDay,
-  hoursValid,
+  hoursBlocker,
+  hoursFault,
   openDay,
   removeBreak,
   setBreak,
@@ -26,6 +27,7 @@ import {
 import { useRoomDraft } from '@/features/settings/roomDraft';
 import { TimeBox } from '@/features/settings/TimeBox';
 import { TimeSheet } from '@/features/settings/TimeSheet';
+import { useAnnounce } from '@/hooks/useAnnounce';
 import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
@@ -33,15 +35,19 @@ import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
 import { ButtonRow } from '@/ui/ButtonRow';
 import { Card } from '@/ui/Card';
+import { DisabledReason } from '@/ui/DisabledReason';
 import { LeaveSheet } from '@/ui/LeaveSheet';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
 
 type Editing = { day: Weekday; edge: keyof DayHours; breakIndex: number | null };
 
-// The working hours of a room (10.2, 10.4), under the title of the room screen: each weekday's hours or
-// a day off, and the breaks of each working day. Saved into the room's draft; the room screen saves them
-// with the room and asks first (10.5).
+/** Under a day whose hours end before they start. */
+const HOURS_FAULT = 'Кінець роботи має бути пізніше за початок.';
+
+// The working hours of a room (10.2, 10.4): each weekday's hours or a day off, and the breaks of each
+// working day. "Готово" puts them into the room's form; the room screen saves them with the room and
+// asks first (10.5), and says until then that they are not saved.
 const RoomHours = () => {
   const router = useGuardedRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -59,7 +65,7 @@ const RoomHours = () => {
   const [copyFrom, setCopyFrom] = useState<Weekday | null>(null);
   const [copyOpen, setCopyOpen] = useState(false);
   const [leaveAsked, setLeaveAsked] = useState(false);
-  // Only "Зберегти години" keeps what was changed here.
+  // Only "Готово" keeps what was changed here.
   const leave = () => {
     if (hoursChanged(opened.draft, draft)) setLeaveAsked(true);
     else router.back();
@@ -82,15 +88,23 @@ const RoomHours = () => {
         : setBreak(draft, editing.day, editing.breakIndex, next),
     );
   };
-  const edgeName = (edge: keyof DayHours) => (edge === 'start' ? 'з' : 'до');
+  const blocker = hoursBlocker(draft);
+  // The red frame and the text under a day are seen; TalkBack is told which day, as the wheels close.
+  const firstFault = WEEKDAYS.find((day) => hoursFault(draft, day));
+  useAnnounce(firstFault === undefined ? null : `${WEEKDAY_NAME[firstFault]}: ${HOURS_FAULT}`);
+  const name = opened.draft.name.trim();
 
   return (
     <View style={{ flex: 1 }}>
-      <ScreenHeader title={id === 'new' ? 'Новий кабінет' : 'Змінити кабінет'} onBack={leave} />
+      <ScreenHeader
+        title="Години роботи"
+        subtitle={name === '' ? (id === 'new' ? 'Новий кабінет' : undefined) : name}
+        onBack={leave}
+      />
       <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.sm }}>
         {WEEKDAYS.map((day) => {
           const hours = draft.hours[day];
-          const invalid = hours !== undefined && hours.start >= hours.end;
+          const invalid = hoursFault(draft, day);
           const added = addBreak(draft, day);
           return (
             <Card key={day} style={{ padding: space.md, gap: space.md }}>
@@ -129,6 +143,11 @@ const RoomHours = () => {
                   </>
                 )}
               </View>
+              {invalid && (
+                <Text variant="caption" color="dangerText">
+                  {HOURS_FAULT}
+                </Text>
+              )}
               {hours && (
                 <>
                   <DayBreaks
@@ -158,6 +177,12 @@ const RoomHours = () => {
                         setCopyOpen(true);
                       }}
                     />
+                    <Button
+                      label="Зробити вихідним"
+                      variant="secondary"
+                      accessibilityLabel={`${WEEKDAY_SHORT[day]}: зробити вихідним`}
+                      onPress={() => setDraft(setDayOff(draft, day))}
+                    />
                   </ButtonRow>
                 </>
               )}
@@ -166,11 +191,12 @@ const RoomHours = () => {
         })}
       </ScrollView>
       <BottomBar>
+        {blocker !== null && <DisabledReason reason={blocker} />}
         <Button
-          label="Зберегти години"
+          label="Готово"
           icon={Check}
           size="large"
-          disabled={!hoursValid(draft)}
+          disabled={blocker !== null}
           onPress={() => {
             update(id, { base: opened.base, draft: { ...opened.draft, hours: draft.hours, breaks: draft.breaks } });
             router.back();
@@ -179,7 +205,7 @@ const RoomHours = () => {
       </BottomBar>
       <LeaveSheet
         visible={leaveAsked}
-        subtitle="Зміни кабінету не збережені."
+        subtitle="Зміни годин не збережені."
         onLeave={() => {
           setLeaveAsked(false);
           router.back();
@@ -200,22 +226,10 @@ const RoomHours = () => {
       {editing && edited && (
         <TimeSheet
           visible={sheetOpen}
-          title={`${WEEKDAY_SHORT[editing.day]}${editing.breakIndex === null ? '' : ' перерва'} ${edgeName(editing.edge)}`}
+          title={`${WEEKDAY_NAME[editing.day]}, ${editing.edge === 'start' ? 'початок' : 'кінець'} ${editing.breakIndex === null ? 'роботи' : 'перерви'}`}
           value={edited[editing.edge]}
           onChange={change}
           onClose={() => setSheetOpen(false)}
-          extra={
-            editing.breakIndex === null && (
-              <Button
-                label="Зробити вихідним"
-                variant="muted"
-                onPress={() => {
-                  setDraft(setDayOff(draft, editing.day));
-                  setSheetOpen(false);
-                }}
-              />
-            )
-          }
         />
       )}
     </View>
