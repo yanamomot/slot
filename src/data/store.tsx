@@ -189,10 +189,12 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
       const saved = await queueWrite(async () => {
         const before = current.current;
         const after = await commitChange(before, change, (from, to) => saveChanges(db, from, to));
-        return after === null ? null : { before, after };
+        if (after === null) return null;
+        // Inside the queue: the next write starts from this one whatever the timing of the promises.
+        current.current = after;
+        return { before, after };
       });
       if (saved !== null) {
-        current.current = saved.after;
         setData(saved.after);
         setSavedCount((count) => count + 1);
       }
@@ -293,8 +295,10 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     countQueued: () => queueWrite(() => countQueued(db)),
     newestServerStamp: () => queueWrite(() => newestStamp(db)),
     refusedChanges: () => queueWrite(() => refusedChanges(db)),
-    wipeLocal: () =>
-      afterSyncs(() =>
+    wipeLocal: () => {
+      // An offer of the session that ends must not come back over the next one's records.
+      dismissUndo();
+      return afterSyncs(() =>
         queueWrite(async () => {
           await wipeAll(db);
           current.current = EMPTY_DATA;
@@ -302,7 +306,8 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
           setRestored(false);
           setJustAdded(new Set());
         }),
-      ),
+      );
+    },
   };
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
