@@ -9,15 +9,17 @@ import { queueWrite, TABLES, type Table } from './repository';
 // The phone's half of the sliding window (docs: data rules): the same rules the server runs each night
 // (supabase/migrations/*_retention.sql), because a row the server deletes for good leaves no trace to
 // pull. The months come from the settings the cloud sent, never from the code. Nothing goes into the
-// outbox, and a row still queued for the cloud is never touched: it exists nowhere else yet.
+// outbox, and a row still waiting for the cloud is never touched: it exists nowhere else yet. A row the
+// cloud refused is taken with its outbox entry once it is outside the window: the cloud would delete it
+// anyway, and kept, it would be refused on every sync for good (a visit whose service the cloud purged).
 // The phone's clock may be wrong, and a delete here is not undone by a pull, so "now" is never later than
 // the newest stamp the server has given a row of this phone.
 
 const LAST_CLEANUP = 'last_cleanup';
 
-/** Not queued for the cloud: the rows a cleanup may take. */
-const unqueued = (table: string) =>
-  `NOT EXISTS (SELECT 1 FROM outbox WHERE table_name = '${table}' AND row_id = ${table}.id)`;
+/** Not waiting for the cloud (never queued, or refused by it): the rows a cleanup may take. */
+const notWaiting = (table: string) =>
+  `NOT EXISTS (SELECT 1 FROM outbox WHERE table_name = '${table}' AND row_id = ${table}.id AND rejected IS NULL)`;
 
 /** The moments a rule compares with, each bound where its `?` stands. */
 type Limits = { cutoff: string; cutoffDay: string; trace: string };
@@ -154,8 +156,17 @@ export const deleteExpired = async (db: LocalDb, now: Date): Promise<number | nu
   const limits = limitsAt(new Date(Math.min(now.getTime(), stamp)), months);
   let deleted = 0;
   for (const { table, where, params } of RULES) {
-    const { changes } = await db.runAsync(`DELETE FROM ${table} WHERE ${where} AND ${unqueued(table)}`, params(limits));
+    const { changes } = await db.runAsync(
+      `DELETE FROM ${table} WHERE ${where} AND ${notWaiting(table)}`,
+      params(limits),
+    );
     deleted += changes;
+    // The refusals of the rows just taken: nothing is left to send.
+    await db.runAsync(
+      `DELETE FROM outbox WHERE table_name = ? AND rejected IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM ${table} WHERE id = outbox.row_id)`,
+      [table],
+    );
   }
   return deleted;
 };
