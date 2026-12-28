@@ -1,6 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { Phone } from '@/ui/icons';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { CALL_LOG_DAYS } from '@/config';
@@ -9,7 +9,7 @@ import { useCalls } from '@/features/calls/CallsProvider';
 import { formatCallLine } from '@/features/booking/calls';
 import { CallRow } from '@/features/booking/CallRow';
 import { useBookingDraft } from '@/features/booking/draft';
-import { patientsOnPhone } from '@/features/booking/person';
+import { peopleByPhone } from '@/features/booking/person';
 import { reportError } from '@/features/crashes/reportProblem';
 import { formatPhone } from '@/format/phone';
 import { countPeople, pluralUk } from '@/format/plural';
@@ -33,6 +33,8 @@ const RecentCallsScreen = () => {
   const { space } = useTheme();
   const bottomSpace = useBottomSpace();
   const [askFailed, setAskFailed] = useState(false);
+  // Counted once, not by going through all patients for every row that scrolls into view.
+  const peopleOn = useMemo(() => peopleByPhone(patients), [patients]);
 
   // The first reading of the phone takes a moment: neither "no access" nor an empty list before it.
   if (callLogAccess === null) {
@@ -117,7 +119,7 @@ const RecentCallsScreen = () => {
         keyExtractor={(entry) => entry.id}
         renderItem={({ item: entry }) => {
           const number = formatPhone(entry.phoneE164);
-          const people = patientsOnPhone(patients, entry.phoneE164).length;
+          const people = peopleOn.get(entry.phoneE164) ?? 0;
           const name =
             entry.contactName === null
               ? null
