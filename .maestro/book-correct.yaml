@@ -17,7 +17,7 @@ tags: [booking]
 - tapOn: 'Записати'
 - assertVisible: 'Записано!'
 - tapOn: 'Щось не так.*'
-- assertVisible: 'Які процедури.*'
+- assertVisible: 'Які послуги.*'
 - back
 - back
 - assertVisible: 'Сьогодні.*10 записів'

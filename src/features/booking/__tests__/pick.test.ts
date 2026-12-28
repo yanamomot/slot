@@ -4,7 +4,7 @@ import { appointments, DEMO_NOW, services } from '@/data/demo';
 import { demoId } from '@/data/demoIds';
 import type { Appointment } from '@/data/types';
 
-import { acceptedOver, firstStalePick, pickStateOf } from '../pick';
+import { acceptedOver, firstStalePick, pickStateOf, timeStepId } from '../pick';
 
 const TODAY = '2026-12-15';
 const gastro = services.find(({ id }) => id === demoId('svc-gastro'));
@@ -50,5 +50,12 @@ describe('a booking before it is saved', () => {
     const picks = { [gastro.id]: pick };
     expect(firstStalePick(appointments, [gastro], picks, null, DEMO_NOW)).toBe(-1);
     expect(firstStalePick([...appointments, taker], [gastro], picks, null, DEMO_NOW)).toBe(0);
+  });
+});
+
+describe('timeStepId', () => {
+  it('names each time step by its service index, the first one opened without an index too', () => {
+    expect(timeStepId('2')).toBe('2');
+    expect(timeStepId(undefined)).toBe('0');
   });
 });

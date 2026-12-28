@@ -7,6 +7,7 @@ import { addDaysToKey, dayKeyOf, isoAt } from '@/format/date';
 
 import {
   conflictsOf,
+  keptAction,
   outcomeOf,
   proposeResolutions,
   scheduleForChoice,
@@ -190,5 +191,28 @@ describe('outcomeOf', () => {
     const a = visit('a', `${THURSDAY}T08:30:00+02:00`);
     expect(outcomeOf(a)).toEqual({ kind: 'move', slot: { day: THURSDAY, time: '08:30' } });
     expect(outcomeOf({ ...a, status: 'cancelled' })).toEqual({ kind: 'cancel' });
+  });
+});
+
+describe('keptAction ("Не скасовувати")', () => {
+  const a = visit('a', `${WEDNESDAY}T10:00:00+02:00`);
+  const b = visit('b', `${WEDNESDAY}T12:00:00+02:00`);
+  const at = (time: string) => ({ kind: 'move' as const, slot: { day: WEDNESDAY, time } });
+
+  it('gives back the time chosen before while it is still free', () => {
+    const resolutions: Resolution[] = [{ appointmentId: 'a', action: { kind: 'cancel' } }];
+    expect(keptAction(state([a, b]), resolutions, a, at('11:00'), NOW)).toEqual(at('11:00'));
+  });
+
+  it('leaves the visit without a time when another one took it meanwhile', () => {
+    const resolutions: Resolution[] = [
+      { appointmentId: 'a', action: { kind: 'cancel' } },
+      { appointmentId: 'b', action: at('11:00') },
+    ];
+    expect(keptAction(state([a, b]), resolutions, a, at('11:00'), NOW)).toEqual({ kind: 'undecided' });
+  });
+
+  it('leaves the visit without a time when it had none', () => {
+    expect(keptAction(state([a]), [], a, { kind: 'undecided' }, NOW)).toEqual({ kind: 'undecided' });
   });
 });

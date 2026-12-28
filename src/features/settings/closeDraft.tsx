@@ -26,6 +26,30 @@ export type CloseEdge = 'day' | 'from' | 'to';
 export const closeEdgeOf = (value: string | undefined): CloseEdge =>
   value === 'from' || value === 'to' ? value : 'day';
 
+/** The form as it opens: no room chosen, part of today. */
+export const newCloseDraft = (today: DayKey): CloseDraft => ({
+  room: null,
+  mode: 'time',
+  day: today,
+  ...NEW_CLOSURE_TIME,
+  from: today,
+  to: today,
+});
+
+/** Whether she changed anything in the form, so leaving it asks first. */
+export const isCloseDraftChanged = (draft: CloseDraft, today: DayKey): boolean => {
+  const fresh = newCloseDraft(today);
+  return (
+    draft.room !== fresh.room ||
+    draft.mode !== fresh.mode ||
+    draft.day !== fresh.day ||
+    draft.start !== fresh.start ||
+    draft.end !== fresh.end ||
+    draft.from !== fresh.from ||
+    draft.to !== fresh.to
+  );
+};
+
 type CloseDraftValue = {
   draft: CloseDraft;
   update: (change: Partial<CloseDraft>) => void;
@@ -34,14 +58,7 @@ type CloseDraftValue = {
 const CloseDraftContext = createContext<CloseDraftValue | null>(null);
 
 export const CloseDraftProvider = ({ today, children }: { today: DayKey; children: ReactNode }) => {
-  const [draft, setDraft] = useState<CloseDraft>({
-    room: null,
-    mode: 'time',
-    day: today,
-    ...NEW_CLOSURE_TIME,
-    from: today,
-    to: today,
-  });
+  const [draft, setDraft] = useState<CloseDraft>(() => newCloseDraft(today));
   const value: CloseDraftValue = { draft, update: (change) => setDraft((current) => ({ ...current, ...change })) };
   return <CloseDraftContext.Provider value={value}>{children}</CloseDraftContext.Provider>;
 };

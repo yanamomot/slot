@@ -23,6 +23,7 @@ import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { BottomSheet } from '@/ui/BottomSheet';
 import { Button } from '@/ui/Button';
+import { DisabledReason } from '@/ui/DisabledReason';
 import { CheckOption } from '@/ui/CheckOption';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { SheetBox } from '@/ui/SheetBox';
@@ -111,6 +112,7 @@ const VisitAddons = () => {
           Стане:{' '}
           <Text weight="bold">{joinWithDots(formatMinutes(total.durationMin), formatPrice(total.priceKop))}</Text>
         </Text>
+        {sameAddons(picks, appointment.addons) && <DisabledReason reason="Змін немає" />}
         <Button
           label="Зберегти"
           icon={Check}

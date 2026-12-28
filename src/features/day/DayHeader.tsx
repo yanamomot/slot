@@ -18,8 +18,10 @@ export type DayHeaderProps = {
   today: DayKey;
   /** "Сьогодні · 9 записів" */
   subtitle: string;
-  /** A day gone by: only looked at, so "Перегляд" stands where "Записати" is. */
+  /** A day gone by: no booking on it, so "Записати" is not there and a line says why. */
   past: boolean;
+  /** Why "+ Записати" is grey, under the subtitle; null when it is not or the screen says it elsewhere. */
+  bookNote: string | null;
   /** What the cloud has of the records: the line under the subtitle (13.5–13.8). */
   sync: SyncState;
   isClosed: (day: DayKey) => boolean;
@@ -36,6 +38,7 @@ export const DayHeader = ({
   today,
   subtitle,
   past,
+  bookNote,
   sync,
   isClosed,
   onSelect,
@@ -43,7 +46,7 @@ export const DayHeader = ({
   bookRef,
 }: DayHeaderProps) => {
   const router = useGuardedRouter();
-  const { colors, size, radius, space } = useTheme();
+  const { colors, size, space } = useTheme();
   const insets = useSafeAreaInsets();
   return (
     <View
@@ -73,23 +76,19 @@ export const DayHeader = ({
           <Text variant="caption" color="textMuted">
             {subtitle}
           </Text>
+          {past && (
+            <Text variant="caption" weight="semibold" color="textMuted">
+              Записати на минулий день не можна
+            </Text>
+          )}
+          {bookNote !== null && (
+            <Text variant="caption" weight="semibold" color="textMuted" accessibilityLiveRegion="polite">
+              {bookNote}
+            </Text>
+          )}
           <SyncLine state={sync} />
         </View>
-        {past ? (
-          <View
-            style={{
-              minHeight: size.control,
-              paddingHorizontal: space.md,
-              borderRadius: radius.md,
-              backgroundColor: colors.surfaceMuted,
-              justifyContent: 'center',
-            }}
-          >
-            <Text variant="caption" weight="semibold" color="textMuted">
-              Перегляд
-            </Text>
-          </View>
-        ) : (
+        {!past && (
           // Opens step 1 of a new visit on this day.
           <View ref={bookRef} collapsable={false}>
             <Button

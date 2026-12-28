@@ -22,7 +22,7 @@ steps in `src/features/booking/flow.ts`.
 - A picked time that passed or was taken since is not saved: the step says so
   and nothing is chosen until she picks again (`features/booking/pick.ts`).
 - Texts never need the patient's gender or a case of a service name: "вже має
-  запис", "після першої процедури" (data has neither).
+  запис", "після першої послуги" (data has neither).
 - "Записати ще когось" keeps the number and asks who it is (3.3 list).
 - "Записано!" (`done.tsx`) puts the phrase to say right under its title. It
   leaves the group with `dismissTo`; the hardware back does the same.

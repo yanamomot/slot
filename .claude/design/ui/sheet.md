@@ -9,7 +9,7 @@ UI kit: `/dev/ui-kit`, sections "ScreenHeader, BottomSheet, SheetBox" and "Progr
 <ProgressBar done={2} total={7} accessibilityLabel="Підтвердили" />
 <BottomSheet visible={open} onClose={close} title="Пацієнт прийшов?" subtitle={details}>
   <Button label="Прийшов" size="large" onPress={onYes} />
-  <Button label="Залишити як є" variant="muted" onPress={close} />
+  <Button label="Повернутись" variant="muted" onPress={close} />
 </BottomSheet>
 <BottomSheet visible={open} onClose={close} title="Скасувати запис?">
   <SheetBox>…who, when, what…</SheetBox>

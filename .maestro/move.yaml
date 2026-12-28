@@ -10,9 +10,9 @@ tags: [visit]
 - tapOn: 'Перенести'
 - runFlow:
     when:
-      visible: 'Далі — вибрати дату'
+      visible: 'Далі — дата й час'
     commands:
-      - tapOn: 'Далі — вибрати дату'
+      - tapOn: 'Далі — дата й час'
 - tapOn: '12:45'
 - tapOn: 'Перенести'
 - assertVisible: 'Вівторок, 15.*'
