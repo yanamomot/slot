@@ -26,7 +26,7 @@ export const FirstRun = ({ hasRoom, onOpenSettings }: FirstRunProps) => {
         записувати пацієнтів.
       </Text>
       <Button
-        label={hasRoom ? 'Відкрити налаштування' : 'Додати кабінет'}
+        label={hasRoom ? 'Відкрити налаштування' : 'Новий кабінет'}
         size="large"
         onPress={onOpenSettings}
         style={{ marginTop: space.sm }}

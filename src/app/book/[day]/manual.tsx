@@ -51,7 +51,7 @@ const ManualTime = () => {
       patientId={patientId}
       patientName={draft.name}
       picked={picked}
-      question={next ? undefined : 'Записати все одно?'}
+      question={next ? 'Взяти цей час все одно?' : 'Записати все одно?'}
       saveLabel={(start) => manualSaveLabel(start, next?.name)}
       saveIcon={next ? undefined : Check}
       onSave={(start) => {

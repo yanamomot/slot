@@ -20,8 +20,9 @@ export type DayHeaderProps = {
   subtitle: string;
   /** A day gone by: no booking on it, so "Записати" is not there and a line says why. */
   past: boolean;
-  /** Why "+ Записати" is grey, under the subtitle; null when it is not or the screen says it elsewhere. */
-  bookNote: string | null;
+  /** "+ Записати" is grey because no service can be booked: a line says so, and a button under it opens
+   * the services. False when it is not, or the screen says it elsewhere. */
+  noServices: boolean;
   /** What the cloud has of the records: the line under the subtitle (13.5–13.8). */
   sync: SyncState;
   isClosed: (day: DayKey) => boolean;
@@ -38,7 +39,7 @@ export const DayHeader = ({
   today,
   subtitle,
   past,
-  bookNote,
+  noServices,
   sync,
   isClosed,
   onSelect,
@@ -78,12 +79,12 @@ export const DayHeader = ({
           </Text>
           {past && (
             <Text variant="caption" weight="semibold" color="textMuted">
-              Записати на минулий день не можна
+              Записати на минулий день не можна. Виберіть сьогодні або пізніший день.
             </Text>
           )}
-          {bookNote !== null && (
+          {noServices && (
             <Text variant="caption" weight="semibold" color="textMuted" accessibilityLiveRegion="polite">
-              {bookNote}
+              Немає послуг для запису
             </Text>
           )}
           <SyncLine state={sync} />
@@ -102,6 +103,9 @@ export const DayHeader = ({
           </View>
         )}
       </View>
+      {noServices && (
+        <Button label="Відкрити налаштування" variant="soft" onPress={() => router.push('/clinic/services')} />
+      )}
     </View>
   );
 };

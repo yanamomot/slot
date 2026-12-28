@@ -31,9 +31,9 @@ export type ManualTimeScreenProps = {
   patientName: string;
   /** The other procedures of this booking with a time on this day. */
   picked: readonly PatientSpan[];
-  /** The question under the warnings: "Записати все одно?"; none when the button only goes on to the
-   * next service. */
-  question?: string;
+  /** The question under the warnings: "Записати все одно?", or "Взяти цей час все одно?" when the button
+   * goes on to the next service, since the time is not asked about again at the save. */
+  question: string;
   saveLabel: (start: ClockTime) => string;
   /** Only a button that saves carries an icon. */
   saveIcon?: LucideIcon;

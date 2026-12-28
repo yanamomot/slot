@@ -90,11 +90,7 @@ const DayScreen = () => {
         today={today}
         subtitle={firstRun && view.kind === 'today' ? 'Сьогодні' : subtitleOf(view)}
         past={view.kind === 'past'}
-        bookNote={
-          canBook || firstRun || view.kind === 'past'
-            ? null
-            : 'Немає послуг для запису. Відкрийте Налаштування → Послуги й кабінети'
-        }
+        noServices={!canBook && !firstRun && view.kind !== 'past'}
         sync={sync.state}
         // With no room yet every day would read as closed; on the first start they are plain days (13.1).
         isClosed={(item) => !firstRun && isClosedDay(data, item)}
