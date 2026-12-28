@@ -479,10 +479,10 @@ const UiKitScreen = () => {
         <Card style={{ padding: space.lg, gap: space.lg }}>
           <TextField label="Пацієнт" value={name} onChangeText={setName} placeholder="Введіть, як звати пацієнта" />
           <TextField label="Пацієнт" value="Коваль Ірина" onChangeText={noop} note="✓ Уже є в записах" />
-          <TextField label="Номер телефону" value="099 911 00 06" onChangeText={noop} phone prefilled />
+          <TextField label="Номер телефону" value="099 000 00 13" onChangeText={noop} phone prefilled />
           <TextField
             label="Номер телефону"
-            value="067 214"
+            value="099 000"
             onChangeText={noop}
             phone
             error={phoneProblemText({ ok: false, problem: 'ukrainian_length' })}

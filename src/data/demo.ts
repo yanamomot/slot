@@ -147,12 +147,12 @@ export const serviceAddons: readonly ServiceAddon[] = [
 ];
 
 export const patients: readonly Patient[] = [
-  { id: demoId('pt-koval'), name: 'Коваль Ірина', phoneE164: '+380999110006' },
-  { id: demoId('pt-melnyk'), name: 'Мельник Петро', phoneE164: '+380999110008' },
+  { id: demoId('pt-koval'), name: 'Коваль Ірина', phoneE164: '+380990000013' },
+  { id: demoId('pt-melnyk'), name: 'Мельник Петро', phoneE164: '+380990000014' },
   { id: demoId('pt-shevchuk'), name: 'Шевчук Андрій', phoneE164: '+380990000001' },
   { id: demoId('pt-honchar'), name: 'Гончар Олег', phoneE164: '+380990000002' },
-  { id: demoId('pt-lysenko'), name: 'Лисенко Ганна', phoneE164: '+380999110007' },
-  { id: demoId('pt-bondar'), name: 'Бондар Оксана Іванівна', phoneE164: '+380999110004' },
+  { id: demoId('pt-lysenko'), name: 'Лисенко Ганна', phoneE164: '+380990000015' },
+  { id: demoId('pt-bondar'), name: 'Бондар Оксана Іванівна', phoneE164: '+380990000016' },
   { id: demoId('pt-kravets'), name: 'Кравець Ніна', phoneE164: '+380990000003' },
   { id: demoId('pt-tkachenko'), name: 'Ткаченко Марія', phoneE164: '+380990000004' },
   { id: demoId('pt-ivanenko'), name: 'Іваненко Петро', phoneE164: '+380990000005' },
@@ -165,10 +165,10 @@ export const patients: readonly Patient[] = [
   { id: demoId('pt-boiko'), name: 'Бойко Василь', phoneE164: '+380990000011' },
   { id: demoId('pt-romanenko'), name: 'Романенко Юлія', phoneE164: '+380990000012' },
   // Step 1 of a new booking (3.2, 3.3): a known caller and two people on one number.
-  { id: demoId('pt-melnyk-taras'), name: 'Мельник Тарас', phoneE164: '+380999110003' },
-  { id: demoId('pt-lysenko-marko'), name: 'Лисенко Марко', phoneE164: '+380999110007' },
+  { id: demoId('pt-melnyk-taras'), name: 'Мельник Тарас', phoneE164: '+380990000017' },
+  { id: demoId('pt-lysenko-marko'), name: 'Лисенко Марко', phoneE164: '+380990000015' },
   // Search (8.1): "Бонд" finds two people.
-  { id: demoId('pt-bondarenko'), name: 'Бондаренко Іван', phoneE164: '+380999110002' },
+  { id: demoId('pt-bondarenko'), name: 'Бондаренко Іван', phoneE164: '+380990000018' },
 ];
 
 const serviceById = new Map(services.map((service) => [service.id, service]));
@@ -511,34 +511,34 @@ export const demoDataOn = (day: DayKey): StoredData => {
 };
 
 // The call on the line when "+ Записати" is pressed (2.2): 01:24 into the call at the demo moment.
-export const demoActiveCall: ActiveCall = { phoneE164: '+380999110006', startedAt: '2026-12-15T10:13:36+02:00' };
+export const demoActiveCall: ActiveCall = { phoneE164: '+380990000013', startedAt: '2026-12-15T10:13:36+02:00' };
 
 // The phone's call log of the last days (3.1), newest first.
 export const recentCalls: readonly CallLogEntry[] = [
   {
     id: 'call-1',
-    phoneE164: '+380999110006',
+    phoneE164: '+380990000013',
     kind: 'incoming',
     at: demoActiveCall.startedAt,
     contactName: 'Коваль Ірина',
   },
-  { id: 'call-2', phoneE164: '+380999110001', kind: 'missed', at: '2026-12-15T09:52:00+02:00', contactName: null },
+  { id: 'call-2', phoneE164: '+380990000019', kind: 'missed', at: '2026-12-15T09:52:00+02:00', contactName: null },
   {
     id: 'call-3',
-    phoneE164: '+380999110003',
+    phoneE164: '+380990000017',
     kind: 'incoming',
     at: '2026-12-15T09:40:00+02:00',
     contactName: 'Мельник Тарас',
   },
-  { id: 'call-4', phoneE164: '+380999110009', kind: 'outgoing', at: '2026-12-15T09:15:00+02:00', contactName: null },
+  { id: 'call-4', phoneE164: '+380990000020', kind: 'outgoing', at: '2026-12-15T09:15:00+02:00', contactName: null },
   {
     id: 'call-5',
-    phoneE164: '+380999110007',
+    phoneE164: '+380990000015',
     kind: 'incoming',
     at: '2026-12-14T17:20:00+02:00',
     contactName: 'Лисенко',
   },
-  { id: 'call-6', phoneE164: '+380999110005', kind: 'missed', at: '2026-12-14T16:05:00+02:00', contactName: null },
+  { id: 'call-6', phoneE164: '+380990000021', kind: 'missed', at: '2026-12-14T16:05:00+02:00', contactName: null },
 ];
 
 /** The demo calls moved to the day of `now`, like the records (`demoDataOn`). */

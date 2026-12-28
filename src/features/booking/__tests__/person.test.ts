@@ -49,11 +49,11 @@ describe('records of a person', () => {
   });
 
   it('finds everyone on one number', () => {
-    expect(patientsOnPhone(patients, '+380999110007').map(({ name }) => name)).toEqual([
+    expect(patientsOnPhone(patients, '+380990000015').map(({ name }) => name)).toEqual([
       'Лисенко Ганна',
       'Лисенко Марко',
     ]);
-    expect(patientsOnPhone(patients, '+380999110009')).toEqual([]);
+    expect(patientsOnPhone(patients, '+380990000020')).toEqual([]);
   });
 });
 
@@ -108,31 +108,31 @@ describe('a number typed by hand (row 3)', () => {
   const empty = { name: '', nameFromNumber: false, anotherPerson: false };
 
   it('fills the name of the person on the number', () => {
-    expect(nameAfterTyping(patients, empty, '099 911 00 06')).toEqual({ name: 'Коваль Ірина', nameFromNumber: true });
+    expect(nameAfterTyping(patients, empty, '099 000 00 13')).toEqual({ name: 'Коваль Ірина', nameFromNumber: true });
   });
 
   it('matches a number written with the country code', () => {
-    expect(nameAfterTyping(patients, empty, '+380999110006').name).toBe('Коваль Ірина');
+    expect(nameAfterTyping(patients, empty, '+380990000013').name).toBe('Коваль Ірина');
   });
 
   it('fills nothing until the number is complete, or when nobody has it', () => {
-    expect(nameAfterTyping(patients, empty, '099 911 00 0')).toEqual({ name: '', nameFromNumber: false });
-    expect(nameAfterTyping(patients, empty, '099 911 00 09')).toEqual({ name: '', nameFromNumber: false });
+    expect(nameAfterTyping(patients, empty, '099 000 05 1')).toEqual({ name: '', nameFromNumber: false });
+    expect(nameAfterTyping(patients, empty, '099 000 00 20')).toEqual({ name: '', nameFromNumber: false });
   });
 
   it('takes the filled name back when the number changes', () => {
     const filled = { name: 'Коваль Ірина', nameFromNumber: true, anotherPerson: false };
-    expect(nameAfterTyping(patients, filled, '099 911 00 0')).toEqual({ name: '', nameFromNumber: false });
+    expect(nameAfterTyping(patients, filled, '099 000 05 1')).toEqual({ name: '', nameFromNumber: false });
   });
 
   it('keeps a name she typed', () => {
     const typed = { name: 'Коваль Іра', nameFromNumber: false, anotherPerson: false };
-    expect(nameAfterTyping(patients, typed, '099 911 00 06')).toEqual({ name: 'Коваль Іра', nameFromNumber: false });
+    expect(nameAfterTyping(patients, typed, '099 000 00 13')).toEqual({ name: 'Коваль Іра', nameFromNumber: false });
   });
 
   it('leaves the name empty when booking another person on the number', () => {
     const another = { ...empty, anotherPerson: true };
-    expect(nameAfterTyping(patients, another, '099 911 00 06').name).toBe('');
+    expect(nameAfterTyping(patients, another, '099 000 00 13').name).toBe('');
   });
 });
 

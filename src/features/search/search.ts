@@ -56,7 +56,7 @@ export const parseQuery = (text: string): SearchQuery => {
   return { kind: digits === '' ? 'none' : 'short' };
 };
 
-/** The number as she writes it: "0999110004" for Ukraine, all digits for a foreign one. */
+/** The number as she writes it: "0990000016" for Ukraine, all digits for a foreign one. */
 const writtenDigits = (phoneE164: string): string =>
   phoneE164.startsWith('+380') ? `0${phoneE164.slice(4)}` : onlyDigits(phoneE164);
 

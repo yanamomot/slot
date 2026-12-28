@@ -32,8 +32,8 @@ describe('searchPatients (8.1)', () => {
   });
 
   it('finds a number by any part of it', () => {
-    expect(names('908 12')).toEqual(['Бондар Оксана Іванівна']);
-    expect(names('0999110007')).toEqual(['Лисенко Ганна', 'Лисенко Марко']);
+    expect(names('000 16')).toEqual(['Бондар Оксана Іванівна']);
+    expect(names('0990000015')).toEqual(['Лисенко Ганна', 'Лисенко Марко']);
   });
 
   it('finds no one for a name that is not there', () => {

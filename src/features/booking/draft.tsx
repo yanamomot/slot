@@ -35,7 +35,7 @@ export type BookingStart =
 export type BookingDraft = TypedName & {
   /** The day picked in the calendar: the booking opens on it. */
   day: DayKey;
-  /** The number as shown in its field ("099 911 00 06"), checked with checkPhone. */
+  /** The number as shown in its field ("099 000 00 13"), checked with checkPhone. */
   phoneText: string;
   source: NumberSource;
   /** Procedures picked on step 2, in the order of the clinic's list. */

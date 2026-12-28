@@ -6,7 +6,7 @@ tags: [booking]
 - runFlow: common/launch.yaml
 - tapOn: 'Пошук'
 - tapOn: 'Прізвище або номер'
-- inputText: '0999110007'
+- inputText: '0990000015'
 - hideKeyboard
 - tapOn: 'Записати: Лисенко Ганна'
 - scrollUntilVisible:
