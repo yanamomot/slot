@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, View } from 'react-native';
 
 import { BOOKING_STEPS, NO_SHOW_WARNING_FROM } from '@/config';
 import { useData } from '@/data/store';
@@ -17,11 +17,11 @@ import {
 } from '@/features/booking/person';
 import { PersonRecordRow } from '@/features/booking/PersonRecordRow';
 import { reportError } from '@/features/crashes/reportProblem';
+import { ToastScrollView } from '@/features/undo/ToastScroll';
 import { checkPhone, phoneProblemText, typePhone } from '@/format/phone';
 import { pluralUk } from '@/format/plural';
 import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
-import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
@@ -45,7 +45,6 @@ const PatientStep = () => {
   const calls = useCalls();
   const { draft, setName, typePhone: setPhoneText, takeNumber, otherPerson } = useBookingDraft();
   const { space } = useTheme();
-  const toastSpace = useToastSpace();
   const [phoneTouched, setPhoneTouched] = useState(false);
   const [contactsFailed, setContactsFailed] = useState(false);
   // Back on step 1 leaves the booking, so what she typed would be gone: it asks first.
@@ -96,12 +95,12 @@ const PatientStep = () => {
   return (
     <KeyboardAvoidingView behavior="height" style={{ flex: 1 }}>
       <ScreenHeader title="Записати" subtitle={`Крок 1 з ${BOOKING_STEPS} · Хто записується`} onBack={leave} />
-      <ScrollView
+      <ToastScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           padding: space.lg,
           paddingTop: space.md,
-          paddingBottom: space.lg + toastSpace,
+          paddingBottom: space.lg,
           gap: space.md,
         }}
       >
@@ -220,7 +219,7 @@ const PatientStep = () => {
             Не вдалося відкрити контакти. Введіть номер вручну.
           </Text>
         )}
-      </ScrollView>
+      </ToastScrollView>
 
       <BottomBar>
         {hint !== null && <DisabledReason reason={hint} />}

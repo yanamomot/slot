@@ -1,6 +1,6 @@
 import { Lock } from '@/ui/icons';
 import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { changesFrom } from '@/data/clinicChange';
 import { lookup } from '@/data/lookup';
@@ -30,12 +30,12 @@ import { conflictsOf } from '@/features/settings/conflicts';
 import { TimeBox } from '@/features/settings/TimeBox';
 import { TimeSheet } from '@/features/settings/TimeSheet';
 import { useClinicSave } from '@/features/settings/useClinicSave';
+import { ToastScrollView } from '@/features/undo/ToastScroll';
 import { dayKeyOf, formatDayAccusative } from '@/format/date';
 import { countAppointments, pluralUk } from '@/format/plural';
 import { capitalize } from '@/format/text';
 import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
-import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { BottomSheet } from '@/ui/BottomSheet';
@@ -63,7 +63,6 @@ const CloseTime = () => {
   const saveReopen = useClinicSave('stay');
   const { draft, update } = useCloseDraft();
   const { space } = useTheme();
-  const toastSpace = useToastSpace();
   const [confirm, setConfirm] = useState(false);
   const [leaving, setLeaving] = useState(false);
   // The closure "Відкрити" asks about; it stays while the sheet fades out.
@@ -153,11 +152,11 @@ const CloseTime = () => {
   return (
     <View style={{ flex: 1 }}>
       <ScreenHeader title="Закрити день або час" onBack={leave} />
-      <ScrollView
+      <ToastScrollView
         contentContainerStyle={{
           padding: space.lg,
           paddingTop: space.md,
-          paddingBottom: space.lg + toastSpace,
+          paddingBottom: space.lg,
           gap: space.md,
         }}
       >
@@ -261,7 +260,7 @@ const CloseTime = () => {
             ))}
           </View>
         )}
-      </ScrollView>
+      </ToastScrollView>
       <BottomBar>
         {blocker !== null && <DisabledReason reason={blocker} />}
         <Button

@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { Check } from '@/ui/icons';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useData } from '@/data/store';
 import { useUndo } from '@/data/undo';
@@ -12,6 +12,7 @@ import { visitRow } from '@/features/day/dayView';
 import { addonsChangeOutcome, type AddonsClash } from '@/features/move/addonsChange';
 import { useMoveDraft } from '@/features/move/draft';
 import { useLeaveVisit } from '@/features/move/useLeaveVisit';
+import { ToastScrollView } from '@/features/undo/ToastScroll';
 import { addonExtra } from '@/format/addons';
 import { dayKeyOf, formatMinutes, formatTime } from '@/format/date';
 import { formatPrice } from '@/format/money';
@@ -19,7 +20,6 @@ import { joinWithDots, lowerFirst, shortNameOf } from '@/format/text';
 import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useSingleFlight } from '@/hooks/useSingleFlight';
-import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { BottomSheet } from '@/ui/BottomSheet';
@@ -41,7 +41,6 @@ const VisitAddons = () => {
   const { startMove } = useMoveDraft();
   const leaveVisit = useLeaveVisit();
   const { space } = useTheme();
-  const toastSpace = useToastSpace();
   const { appointment, patient, service } = visitRow(data, id);
   const [picks, setPicks] = useState<readonly AddonPick[]>(appointment.addons);
   const [clash, setClash] = useState<AddonsClash | null>(null);
@@ -98,11 +97,11 @@ const VisitAddons = () => {
         subtitle={joinWithDots(shortNameOf(patient.name), service.name)}
         onBack={leave}
       />
-      <ScrollView
+      <ToastScrollView
         contentContainerStyle={{
           padding: space.lg,
           paddingTop: space.md,
-          paddingBottom: space.lg + toastSpace,
+          paddingBottom: space.lg,
           gap: space.sm,
         }}
       >
@@ -115,7 +114,7 @@ const VisitAddons = () => {
             onPress={() => setPicks((current) => toggleRow(rows, current, row.id))}
           />
         ))}
-      </ScrollView>
+      </ToastScrollView>
       <BottomBar>
         <Text accessibilityLiveRegion="polite" style={{ textAlign: 'center' }}>
           Стане:{' '}

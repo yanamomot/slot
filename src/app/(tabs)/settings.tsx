@@ -1,7 +1,7 @@
 import { Link } from 'expo-router';
 import { Lock, Stethoscope, UserRound } from '@/ui/icons';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useData } from '@/data/store';
@@ -9,7 +9,7 @@ import { useSignedInEmail } from '@/features/auth/AuthProvider';
 import { useCalls } from '@/features/calls/CallsProvider';
 import { reportError } from '@/features/crashes/reportProblem';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
-import { useToastSpace } from '@/hooks/useToastSpace';
+import { ToastScrollView } from '@/features/undo/ToastScroll';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { Button } from '@/ui/Button';
@@ -27,7 +27,6 @@ const SettingsScreen = () => {
   const email = useSignedInEmail();
   const { callerIdOn, allowCallerId } = useCalls();
   const { colors, size, space } = useTheme();
-  const toastSpace = useToastSpace();
   const insets = useSafeAreaInsets();
   const [askFailed, setAskFailed] = useState(false);
 
@@ -47,11 +46,11 @@ const SettingsScreen = () => {
           Налаштування
         </Text>
       </View>
-      <ScrollView
+      <ToastScrollView
         contentContainerStyle={{
           padding: space.lg,
           paddingTop: space.md,
-          paddingBottom: space.lg + toastSpace,
+          paddingBottom: space.lg,
           gap: space.sm,
         }}
       >
@@ -118,7 +117,7 @@ const SettingsScreen = () => {
             </Tappable>
           </Link>
         )}
-      </ScrollView>
+      </ToastScrollView>
     </View>
   );
 };

@@ -2,7 +2,7 @@ import { isWeekend } from 'date-fns';
 import { Redirect } from 'expo-router';
 import { Calendar, Clock, Cloud, Lock, Phone, Search, Settings, User } from '@/ui/icons';
 import { useRef, useState, type ReactNode } from 'react';
-import { ScrollView, View, type ViewInstance } from 'react-native';
+import { View, type ViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { UNDO_TOAST_SEC } from '@/config';
@@ -51,6 +51,7 @@ import type { AddonDraft } from '@/features/settings/addonDraft';
 import type { RoomDraft } from '@/features/settings/room';
 import { ServiceAddons } from '@/features/settings/ServiceAddons';
 import { ServiceRow } from '@/features/settings/ServiceRow';
+import { ToastScrollView } from '@/features/undo/ToastScroll';
 import { Tappable } from '@/ui/Tappable';
 
 // Development-only UI kit: tokens and every shared block in all its variants, in both themes.
@@ -181,7 +182,7 @@ const UiKitScreen = () => {
   const [hintOpen, setHintOpen] = useState(false);
 
   return (
-    <ScrollView
+    <ToastScrollView
       style={{ backgroundColor: colors.bg }}
       contentContainerStyle={{
         padding: space.lg,
@@ -674,7 +675,7 @@ const UiKitScreen = () => {
           </ButtonRow>
         </Card>
       </Section>
-    </ScrollView>
+    </ToastScrollView>
   );
 };
 

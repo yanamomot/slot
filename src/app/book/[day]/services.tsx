@@ -1,12 +1,12 @@
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { BOOKING_STEPS } from '@/config';
 import { useBookingDraft } from '@/features/booking/draft';
 import { ServicePicker } from '@/features/booking/ServicePicker';
+import { ToastScrollView } from '@/features/undo/ToastScroll';
 import { countProcedures } from '@/format/plural';
 import { joinWithDots } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
-import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
@@ -20,7 +20,6 @@ const ServicesStep = () => {
   const router = useGuardedRouter();
   const { draft, toggleService, toggleAddon } = useBookingDraft();
   const { space } = useTheme();
-  const toastSpace = useToastSpace();
   const count = draft.serviceIds.length;
 
   return (
@@ -30,11 +29,11 @@ const ServicesStep = () => {
         subtitle={joinWithDots(`Крок 2 з ${BOOKING_STEPS}`, draft.name.trim())}
         onBack={() => router.back()}
       />
-      <ScrollView
+      <ToastScrollView
         contentContainerStyle={{
           padding: space.lg,
           paddingTop: space.md,
-          paddingBottom: space.lg + toastSpace,
+          paddingBottom: space.lg,
           gap: space.md,
         }}
       >
@@ -49,7 +48,7 @@ const ServicesStep = () => {
           addonIds={draft.addonIds}
           onToggleAddon={toggleAddon}
         />
-      </ScrollView>
+      </ToastScrollView>
       <BottomBar>
         {count === 0 && <DisabledReason reason="Виберіть хоча б одну послугу" />}
         <Button

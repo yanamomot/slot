@@ -1,17 +1,17 @@
 import { FlashList } from '@shopify/flash-list';
 import { Plus } from '@/ui/icons';
 import { useDeferredValue, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SEARCH_MIN_DIGITS } from '@/config';
 import { useData } from '@/data/store';
 import { parseQuery, searchPatients } from '@/features/search/search';
 import { SearchResultCard } from '@/features/search/SearchResultCard';
+import { ToastScrollView, ToastSpacer } from '@/features/undo/ToastScroll';
 import { dayKeyOf } from '@/format/date';
 import { countPatients, pluralUk } from '@/format/plural';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
-import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
 import { MediumListGap } from '@/ui/ListGap';
@@ -23,7 +23,6 @@ const SearchScreen = () => {
   const router = useGuardedRouter();
   const data = useData();
   const { colors, space } = useTheme();
-  const toastSpace = useToastSpace();
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
 
@@ -99,11 +98,12 @@ const SearchScreen = () => {
           }
           ItemSeparatorComponent={MediumListGap}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ padding: space.lg, paddingBottom: space.lg + toastSpace }}
+          ListFooterComponent={ToastSpacer}
+          contentContainerStyle={{ padding: space.lg }}
         />
       ) : (
         // Scrolls when a large font and the keyboard leave no room for all of it.
-        <ScrollView
+        <ToastScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             flexGrow: 1,
@@ -111,7 +111,7 @@ const SearchScreen = () => {
             justifyContent: 'center',
             gap: space.md,
             padding: space.xl,
-            paddingBottom: space.xl + toastSpace,
+            paddingBottom: space.xl,
           }}
         >
           <Text variant="emphasis" weight="bold" style={{ textAlign: 'center' }}>
@@ -121,7 +121,7 @@ const SearchScreen = () => {
             Перевірте прізвище або номер, або запишіть цю людину як нового пацієнта
           </Text>
           <Button label="Записати нового пацієнта" icon={Plus} size="large" onPress={bookNew} />
-        </ScrollView>
+        </ToastScrollView>
       )}
     </KeyboardAvoidingView>
   );

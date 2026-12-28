@@ -31,7 +31,7 @@ import { dayKeyOf, formatDuration, isDayKey, type DayKey } from '@/format/date';
 import { countAppointments } from '@/format/plural';
 import { joinWithDots } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
-import { useToastSpace } from '@/hooks/useToastSpace';
+import { ToastScrollView } from '@/features/undo/ToastScroll';
 import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
 import { FilterChip } from '@/ui/FilterChip';
@@ -53,7 +53,6 @@ const DayScreen = () => {
   const { signIn } = useAuth();
   const { callerIdOn } = useCalls();
   const { space } = useTheme();
-  const toastSpace = useToastSpace();
   const params = useLocalSearchParams<{ date?: string }>();
   const today = dayKeyOf(data.now);
   const picked: DayKey = params.date !== undefined && isDayKey(params.date) ? params.date : today;
@@ -119,7 +118,7 @@ const DayScreen = () => {
         bookRef={bookRef}
       />
       {/* Only the header stays put: at a large font the notices and chips would leave the visits no room. */}
-      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: space.md + toastSpace }}>
+      <ToastScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: space.md }}>
         {bookingBlock && <BookingNote block={bookingBlock} />}
         <ClockNotice />
         {sync.state.kind !== 'saved' && (
@@ -214,7 +213,7 @@ const DayScreen = () => {
             }
           />
         )}
-      </ScrollView>
+      </ToastScrollView>
 
       <MarkSheet row={markRow} onSetAttended={setAttended} onClose={() => setMarkRow(null)} />
       <Hint

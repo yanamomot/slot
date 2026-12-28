@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { Check } from '@/ui/icons';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { BOOKING_STEPS } from '@/config';
 import { useData } from '@/data/store';
@@ -25,11 +25,11 @@ import {
   type PickedProcedure,
 } from '@/features/booking/timeStep';
 import { WeekStrip } from '@/features/day/WeekStrip';
+import { ToastScrollView } from '@/features/undo/ToastScroll';
 import { dayKeyOf } from '@/format/date';
 import { joinWithDots, lowerFirst } from '@/format/text';
 import { useBottomSpace } from '@/hooks/useBottomSpace';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
-import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
@@ -47,7 +47,6 @@ const TimeStep = () => {
   const { draft, pick, browse } = useBookingDraft();
   const { takeTime, saving } = useTakeTime();
   const { space } = useTheme();
-  const toastSpace = useToastSpace();
   const bottomSpace = useBottomSpace();
   const { index: indexParam } = useLocalSearchParams<{ index?: string }>();
 
@@ -124,12 +123,12 @@ const TimeStep = () => {
         }
         onBack={() => router.back()}
       />
-      <ScrollView
+      <ToastScrollView
         contentContainerStyle={{
           padding: space.lg,
           paddingTop: space.md,
           // With no bar under it, the scroll itself keeps clear of the system navigation.
-          paddingBottom: (hasBar ? space.lg : bottomSpace) + toastSpace,
+          paddingBottom: hasBar ? space.lg : bottomSpace,
           gap: space.md,
         }}
       >
@@ -209,7 +208,7 @@ const TimeStep = () => {
             />
           </>
         )}
-      </ScrollView>
+      </ToastScrollView>
       {hasBar && (
         <BottomBar>
           {!chosen && <DisabledReason reason="Виберіть час" />}

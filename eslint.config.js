@@ -17,6 +17,15 @@ const clinicSaveRules = [
   { selector: "Property[key.name='changeClinic']", message: clinicSaveMessage },
 ];
 
+// A screen's scroll makes room for the "Відмінити" toast through ToastScrollView; a bare vertical ScrollView
+// forgets it, and the last item stays under the toast. A horizontal strip ends long before the toast.
+const scrollRules = [
+  {
+    selector: "JSXOpeningElement[name.name='ScrollView']:not(:has(JSXAttribute[name.name='horizontal']))",
+    message: 'Scroll a screen with ToastScrollView (features/undo/ToastScroll), so the toast never covers its end.',
+  },
+];
+
 // Lucide's main entry lists every icon and Metro bundles all of them: icons come from src/ui/icons.tsx.
 const LUCIDE_ENTRY = {
   name: 'lucide-react-native',
@@ -50,6 +59,18 @@ module.exports = defineConfig([
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/theme/**'],
     rules: { 'no-restricted-syntax': ['error', ...colorRules, ...clinicSaveRules] },
+  },
+  {
+    // The screens and their parts. The crash and restore screens are drawn outside the toast's providers,
+    // and ToastScrollView is the one place a ScrollView is wrapped.
+    files: ['src/app/**/*.{ts,tsx}', 'src/features/**/*.{ts,tsx}'],
+    ignores: [
+      'src/app/_layout.tsx',
+      'src/features/sync/RestoreScreen.tsx',
+      'src/features/undo/ToastScroll.tsx',
+      'src/features/settings/useClinicSave.ts',
+    ],
+    rules: { 'no-restricted-syntax': ['error', ...colorRules, ...clinicSaveRules, ...scrollRules] },
   },
   {
     // Where changeClinic is made and the one hook that wraps it.

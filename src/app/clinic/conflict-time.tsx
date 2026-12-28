@@ -1,5 +1,5 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { lookup } from '@/data/lookup';
 import { useData } from '@/data/store';
@@ -11,11 +11,11 @@ import { announceNewTime } from '@/features/settings/TimeChange';
 import { useChange, useConflictList } from '@/features/settings/change';
 import { choiceNoFreeReason, choiceTimes } from '@/features/settings/conflicts';
 import { useLeaveWhenGone } from '@/features/settings/useLeaveWhenGone';
+import { ToastScrollView } from '@/features/undo/ToastScroll';
 import { dayKeyOf } from '@/format/date';
 import { shortNameOf } from '@/format/text';
 import { useBottomSpace } from '@/hooks/useBottomSpace';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
-import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 
@@ -28,7 +28,6 @@ const ConflictTime = () => {
   const { resolve, choiceDay: day, browse } = useChange();
   const list = useConflictList();
   const { space } = useTheme();
-  const toastSpace = useToastSpace();
   const bottomSpace = useBottomSpace();
   const appointment = list?.conflicts.find((item) => item.id === id);
   const today = dayKeyOf(data.now);
@@ -48,11 +47,11 @@ const ConflictTime = () => {
   return (
     <View style={{ flex: 1 }}>
       <ScreenHeader title="Інший час" subtitle={shortNameOf(patient.name)} onBack={() => router.back()} />
-      <ScrollView
+      <ToastScrollView
         contentContainerStyle={{
           padding: space.lg,
           paddingTop: space.md,
-          paddingBottom: bottomSpace + toastSpace,
+          paddingBottom: bottomSpace,
           gap: space.md,
         }}
       >
@@ -83,7 +82,7 @@ const ConflictTime = () => {
             }}
           />
         )}
-      </ScrollView>
+      </ToastScrollView>
     </View>
   );
 };

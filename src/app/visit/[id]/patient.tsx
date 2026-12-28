@@ -1,16 +1,16 @@
 import { useLocalSearchParams } from 'expo-router';
 import { Check } from '@/ui/icons';
 import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native';
 
 import { useData } from '@/data/store';
 import type { Patient } from '@/data/types';
 import { twinOf } from '@/features/booking/person';
 import { visitRow } from '@/features/day/dayView';
+import { ToastScrollView } from '@/features/undo/ToastScroll';
 import { checkPhone, formatPhone, phoneProblemText, typePhone } from '@/format/phone';
 import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
-import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
@@ -29,7 +29,6 @@ const PatientEdit = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
   const { space } = useTheme();
-  const toastSpace = useToastSpace();
   const { patient } = visitRow(data, id);
   const [name, setName] = useState(patient.name);
   const [phoneText, setPhoneText] = useState(formatPhone(patient.phoneE164));
@@ -73,9 +72,9 @@ const PatientEdit = () => {
   return (
     <KeyboardAvoidingView behavior="height" style={{ flex: 1 }}>
       <ScreenHeader title="Дані пацієнта" onBack={leave} />
-      <ScrollView
+      <ToastScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: space.lg, paddingBottom: space.lg + toastSpace, gap: space.lg }}
+        contentContainerStyle={{ padding: space.lg, paddingBottom: space.lg, gap: space.lg }}
       >
         <TextField
           label="Пацієнт"
@@ -97,7 +96,7 @@ const PatientEdit = () => {
             Зміни з’являться в усіх записах цієї людини.
           </Text>
         </Banner>
-      </ScrollView>
+      </ToastScrollView>
       <BottomBar>
         {reason !== null && <DisabledReason reason={reason} />}
         <Button label="Зберегти" icon={Check} size="large" disabled={!ready} onPress={() => save(false)} />

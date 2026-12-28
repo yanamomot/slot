@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { MOVE_STEPS } from '@/config';
 import { useData } from '@/data/store';
@@ -7,9 +7,9 @@ import { addonRowsOf, toggleRow } from '@/features/booking/addons';
 import { ServicePicker } from '@/features/booking/ServicePicker';
 import { visitRow } from '@/features/day/dayView';
 import { useMoveDraft } from '@/features/move/draft';
+import { ToastScrollView } from '@/features/undo/ToastScroll';
 import { joinWithDots, shortNameOf } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
-import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
@@ -24,7 +24,6 @@ const MoveService = () => {
   const data = useData();
   const { draft, chooseService, setAddons } = useMoveDraft();
   const { space } = useTheme();
-  const toastSpace = useToastSpace();
   const { appointment, patient } = visitRow(data, id);
 
   return (
@@ -34,11 +33,11 @@ const MoveService = () => {
         subtitle={joinWithDots(`Крок 1 з ${MOVE_STEPS}`, shortNameOf(patient.name))}
         onBack={() => router.back()}
       />
-      <ScrollView
+      <ToastScrollView
         contentContainerStyle={{
           padding: space.lg,
           paddingTop: space.md,
-          paddingBottom: space.lg + toastSpace,
+          paddingBottom: space.lg,
           gap: space.md,
         }}
       >
@@ -58,7 +57,7 @@ const MoveService = () => {
             setAddons(toggleRow(addonRowsOf(data.serviceAddons, serviceId, kept), draft.addons, addonId));
           }}
         />
-      </ScrollView>
+      </ToastScrollView>
       <BottomBar>
         <Button
           label="Далі — дата й час"

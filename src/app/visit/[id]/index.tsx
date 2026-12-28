@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { ArrowLeftRight, Phone } from '@/ui/icons';
 import { useRef, useState } from 'react';
-import { ScrollView, View, type ViewInstance } from 'react-native';
+import { View, type ViewInstance } from 'react-native';
 
 import { useData } from '@/data/store';
 import { useUndo } from '@/data/undo';
@@ -21,7 +21,7 @@ import { joinWithDots, surnameOf } from '@/format/text';
 import { useBottomSpace } from '@/hooks/useBottomSpace';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useSingleFlight } from '@/hooks/useSingleFlight';
-import { useToastSpace } from '@/hooks/useToastSpace';
+import { ToastScrollView } from '@/features/undo/ToastScroll';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomSheet } from '@/ui/BottomSheet';
@@ -45,7 +45,6 @@ const VisitCard = () => {
   const data = useData();
   const { offerUndo } = useUndo();
   const { space } = useTheme();
-  const toastSpace = useToastSpace();
   const bottomSpace = useBottomSpace();
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [changingMark, setChangingMark] = useState(false);
@@ -92,7 +91,7 @@ const VisitCard = () => {
   return (
     <View style={{ flex: 1 }}>
       <ScreenHeader title="Запис" onBack={() => router.back()} />
-      <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: bottomSpace + toastSpace, gap: space.md }}>
+      <ToastScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: bottomSpace, gap: space.md }}>
         {!active && (
           <Banner tone="warning">
             <Text weight="bold" color="warningText">
@@ -185,7 +184,7 @@ const VisitCard = () => {
         )}
         {changeable && <Button label="Скасувати запис" variant="dangerSoft" onPress={() => setConfirmCancel(true)} />}
         {lockedReason !== null && <DisabledReason reason={lockedReason} />}
-      </ScrollView>
+      </ToastScrollView>
       <BottomSheet visible={confirmCancel} onClose={() => setConfirmCancel(false)} title="Скасувати запис?">
         <SheetBox>
           <Text variant="emphasis" weight="bold">

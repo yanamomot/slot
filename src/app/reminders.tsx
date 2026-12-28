@@ -1,6 +1,6 @@
 import { Redirect } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useData } from '@/data/store';
@@ -14,7 +14,7 @@ import { formatShortDate } from '@/format/date';
 import { countAppointments } from '@/format/plural';
 import { joinWithDots } from '@/format/text';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
-import { useToastSpace } from '@/hooks/useToastSpace';
+import { ToastScrollView } from '@/features/undo/ToastScroll';
 import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
 import { ProgressBar } from '@/ui/ProgressBar';
@@ -27,7 +27,6 @@ const RemindersScreen = () => {
   const data = useData();
   const { offerUndo } = useUndo();
   const { space } = useTheme();
-  const toastSpace = useToastSpace();
   const insets = useSafeAreaInsets();
   const [markRow, setMarkRow] = useState<DayRow | null>(null);
   // Cached by hand: the hooks around it keep the React Compiler from doing it.
@@ -46,21 +45,21 @@ const RemindersScreen = () => {
       />
       {total === 0 ? (
         // The last visit of the list was moved or cancelled from it: say so, with a way back.
-        <ScrollView
+        <ToastScrollView
           contentContainerStyle={{
             flexGrow: 1,
             alignItems: 'center',
             justifyContent: 'center',
             gap: space.lg,
             padding: space.xl,
-            paddingBottom: insets.bottom + space.xl + toastSpace,
+            paddingBottom: insets.bottom + space.xl,
           }}
         >
           <Text variant="emphasis" weight="bold" style={{ textAlign: 'center' }}>
             Дзвонити вже нікому
           </Text>
           <Button label="До календаря" size="large" onPress={() => router.back()} />
-        </ScrollView>
+        </ToastScrollView>
       ) : (
         <>
           <View style={{ paddingTop: space.md, paddingHorizontal: space.lg, gap: space.sm }}>
@@ -74,11 +73,11 @@ const RemindersScreen = () => {
             </View>
             <ProgressBar done={confirmed} total={total} accessibilityLabel="Підтвердили" />
           </View>
-          <ScrollView
+          <ToastScrollView
             contentContainerStyle={{
               paddingTop: space.md,
               paddingHorizontal: space.lg,
-              paddingBottom: insets.bottom + space.xl + toastSpace,
+              paddingBottom: insets.bottom + space.xl,
               gap: space.sm,
             }}
           >
@@ -90,7 +89,7 @@ const RemindersScreen = () => {
                 onChangeMark={setMarkRow}
               />
             ))}
-          </ScrollView>
+          </ToastScrollView>
         </>
       )}
       <ReminderSheet

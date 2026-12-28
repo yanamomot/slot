@@ -1,15 +1,15 @@
 import { Plus } from '@/ui/icons';
 import { useRef } from 'react';
-import { ScrollView, View, type ViewInstance } from 'react-native';
+import { View, type ViewInstance } from 'react-native';
 
 import { useData } from '@/data/store';
 import { useHint } from '@/features/hints/useHint';
 import { hoursSummary } from '@/features/settings/hoursText';
 import { RoomHeader } from '@/features/settings/RoomHeader';
 import { ServiceRow } from '@/features/settings/ServiceRow';
+import { ToastScrollView } from '@/features/undo/ToastScroll';
 import { useBottomSpace } from '@/hooks/useBottomSpace';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
-import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
 import { Hint } from '@/ui/Hint';
@@ -21,7 +21,6 @@ const ServicesScreen = () => {
   const router = useGuardedRouter();
   const data = useData();
   const { space } = useTheme();
-  const toastSpace = useToastSpace();
   const bottomSpace = useBottomSpace();
   // The hint points at the first procedure, whose row is what «Змінити» opens (14.3).
   const firstService = data.rooms
@@ -33,11 +32,11 @@ const ServicesScreen = () => {
   return (
     <View style={{ flex: 1 }}>
       <ScreenHeader title="Послуги й кабінети" onBack={() => router.back()} />
-      <ScrollView
+      <ToastScrollView
         contentContainerStyle={{
           padding: space.lg,
           paddingTop: space.md,
-          paddingBottom: bottomSpace + toastSpace,
+          paddingBottom: bottomSpace,
           gap: space.sm,
         }}
       >
@@ -86,7 +85,7 @@ const ServicesScreen = () => {
           variant="dashed"
           onPress={() => router.push({ pathname: '/clinic/room/[id]', params: { id: 'new' } })}
         />
-      </ScrollView>
+      </ToastScrollView>
       <Hint
         visible={hint.visible}
         target={firstServiceRef}

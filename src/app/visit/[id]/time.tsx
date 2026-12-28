@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { ArrowLeftRight } from '@/ui/icons';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { MOVE_STEPS } from '@/config';
 import { useData } from '@/data/store';
@@ -16,12 +16,12 @@ import { visitRow } from '@/features/day/dayView';
 import { WeekStrip } from '@/features/day/WeekStrip';
 import { useMoveDraft } from '@/features/move/draft';
 import { useMoveVisit } from '@/features/move/useMoveVisit';
+import { ToastScrollView } from '@/features/undo/ToastScroll';
 import { dayKeyOf, formatAt, formatShortDate, formatTime } from '@/format/date';
 import { formatPrice } from '@/format/money';
 import { joinWithDots, NBSP, shortNameOf } from '@/format/text';
 import { useBottomSpace } from '@/hooks/useBottomSpace';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
-import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
@@ -39,7 +39,6 @@ const MoveTime = () => {
   const data = useData();
   const { draft, browse, pick } = useMoveDraft();
   const { space } = useTheme();
-  const toastSpace = useToastSpace();
   const bottomSpace = useBottomSpace();
   const { move, keeps } = useMoveVisit(id);
 
@@ -92,12 +91,12 @@ const MoveTime = () => {
         subtitle={joinWithDots(`Крок 2 з ${MOVE_STEPS}`, shortNameOf(patient.name))}
         onBack={() => router.back()}
       />
-      <ScrollView
+      <ToastScrollView
         contentContainerStyle={{
           padding: space.lg,
           paddingTop: space.md,
           // With no bar under it, the scroll itself keeps clear of the system navigation.
-          paddingBottom: (hasBar ? space.lg : bottomSpace) + toastSpace,
+          paddingBottom: hasBar ? space.lg : bottomSpace,
           gap: space.md,
         }}
       >
@@ -177,7 +176,7 @@ const MoveTime = () => {
             }
           />
         )}
-      </ScrollView>
+      </ToastScrollView>
       {hasBar && (
         <BottomBar>
           {unchanged ? (
