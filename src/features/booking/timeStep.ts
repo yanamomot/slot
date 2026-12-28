@@ -15,9 +15,11 @@ import {
   addMinutesToClock,
   freeTimes,
   nearestFree,
+  noFreeReason,
   patientVisitsOf,
   spanOfVisit,
   type ClockSpan,
+  type NoFreeReason,
   type ScheduleData,
   type Slot,
 } from './slots';
@@ -33,8 +35,8 @@ export type Suggestion = { kind: 'nearest' | 'after'; slot: Slot };
 export type TimeStepView =
   /** The room has no working hours at all (08-messages). */
   | { kind: 'no_hours' }
-  /** free is empty on a full day (4.3); the suggestion then looks from the next day on. */
-  | { kind: 'times'; free: ClockTime[]; suggestion: Suggestion | null };
+  /** free is empty on a full day (4.3), noFree then says why; the suggestion looks from the next day on. */
+  | { kind: 'times'; free: ClockTime[]; suggestion: Suggestion | null; noFree: NoFreeReason | null };
 
 const spanOf = ({ service, slot }: PickedProcedure): ClockSpan => ({
   start: slot.time,
@@ -60,16 +62,18 @@ export const timeStepView = (
     ...(patientId === null ? [] : patientVisitsOf(data.appointments, patientId, on).map(spanOfVisit)),
   ];
   const free = freeTimes(data, service.roomId, day, service.durationMin, now, busyOn(day));
+  const noFree =
+    free.length > 0 ? null : noFreeReason(data, service.roomId, day, service.durationMin, now, busyOn(day));
 
   if (previous && previous.slot.day === day) {
     const end = spanOf(previous).end;
     const time = free.find((candidate) => candidate >= end);
-    if (time !== undefined) return { kind: 'times', free, suggestion: { kind: 'after', slot: { day, time } } };
+    if (time !== undefined) return { kind: 'times', free, suggestion: { kind: 'after', slot: { day, time } }, noFree };
   }
   // On a full day the nearest free time is looked for after it, otherwise from now on.
   const from = free.length === 0 ? addDaysToKey(day, 1) : dayKeyOf(now);
   const slot = nearestFree(data, service.roomId, service.durationMin, from, now, busyOn);
-  return { kind: 'times', free, suggestion: slot && { kind: 'nearest', slot } };
+  return { kind: 'times', free, suggestion: slot && { kind: 'nearest', slot }, noFree };
 };
 
 /** Visits of the patient to the same procedure that day, in time order: a possible repeat (2.4). */

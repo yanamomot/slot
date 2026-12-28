@@ -10,6 +10,7 @@ import {
   asksBeforeLeaving,
   knownPatient,
   noShowCount,
+  otherPersonChosen,
   patientsOnPhone,
   personRecords,
   type PersonRecord,
@@ -69,13 +70,23 @@ const PatientStep = () => {
   const phoneError = !phone.ok && phoneTouched && draft.phoneText.trim() !== '' ? phoneProblemText(phone) : undefined;
   // Why "Далі" is grey, unless the field already says it.
   const hint = nameMissing
-    ? phone.ok
-      ? 'Введіть ім’я пацієнта, щоб продовжити'
-      : 'Введіть номер та ім’я, щоб продовжити'
+    ? askWho && !draft.otherChosen
+      ? 'Виберіть, кого записуєте'
+      : phone.ok
+        ? 'Введіть ім’я пацієнта, щоб продовжити'
+        : 'Введіть номер та ім’я, щоб продовжити'
     : phone.ok || phoneError !== undefined
       ? null
       : phoneProblemText(phone);
   const ready = phone.ok && !nameMissing;
+
+  const noShowWarning = noShows >= NO_SHOW_WARNING_FROM && (
+    <Banner tone="warning">
+      <Text variant="caption" weight="semibold" color="warningText">
+        {`Уже ${noShows} ${pluralUk(noShows, ['раз', 'рази', 'разів'])} не прийшов. Попросіть підтвердити запис напередодні.`}
+      </Text>
+    </Banner>
+  );
 
   // Over the flow, past visits too: "Назад" returns to this step with what was entered.
   const openRecord = (record: PersonRecord) => {
@@ -123,13 +134,7 @@ const PatientStep = () => {
                 onPress={otherPerson}
               />
             )}
-            {!askWho && noShows >= NO_SHOW_WARNING_FROM && (
-              <Banner tone="warning">
-                <Text variant="caption" weight="semibold" color="warningText">
-                  {`Уже ${noShows} ${pluralUk(noShows, ['раз', 'рази', 'разів'])} не прийшов. Попросіть підтвердити запис напередодні.`}
-                </Text>
-              </Banner>
-            )}
+            {!askWho && noShowWarning}
           </View>
           <TextField
             label="Номер телефону"
@@ -161,9 +166,10 @@ const PatientStep = () => {
               key={OTHER_PERSON}
               label="Інша людина"
               hint="Ввести нове ім’я"
-              selected={!known}
-              onPress={() => setName('')}
+              selected={otherPersonChosen(known !== undefined, draft)}
+              onPress={otherPerson}
             />
+            {noShowWarning}
           </View>
         )}
 
@@ -178,39 +184,37 @@ const PatientStep = () => {
           </Card>
         )}
 
-        {!askWho && (
-          <ButtonRow>
-            <Button
-              label="Останні дзвінки"
-              variant="outline"
-              onPress={() => router.push({ pathname: '/book/[day]/calls', params: { day: draft.day } })}
-            />
-            {/* Android's own contact picker: it lends the app the one number picked, no permission asked. */}
-            <Button
-              label="Контакти"
-              variant="outline"
-              onPress={() => {
-                setContactsFailed(false);
-                calls.pickContact().then(
-                  (picked) => {
-                    if (!picked) return;
-                    const checked = checkPhone(picked.phone);
-                    // A number the app cannot read goes into the field as it is, under its usual error.
-                    if (checked.ok) takeNumber(checked.e164, { kind: 'contact' }, picked.name);
-                    else {
-                      setPhoneText(typePhone(picked.phone));
-                      setPhoneTouched(true);
-                    }
-                  },
-                  (error: unknown) => {
-                    reportError('Could not take the number from the contacts', error);
-                    setContactsFailed(true);
-                  },
-                );
-              }}
-            />
-          </ButtonRow>
-        )}
+        <ButtonRow>
+          <Button
+            label="Останні дзвінки"
+            variant="outline"
+            onPress={() => router.push({ pathname: '/book/[day]/calls', params: { day: draft.day } })}
+          />
+          {/* Android's own contact picker: it lends the app the one number picked, no permission asked. */}
+          <Button
+            label="Контакти"
+            variant="outline"
+            onPress={() => {
+              setContactsFailed(false);
+              calls.pickContact().then(
+                (picked) => {
+                  if (!picked) return;
+                  const checked = checkPhone(picked.phone);
+                  // A number the app cannot read goes into the field as it is, under its usual error.
+                  if (checked.ok) takeNumber(checked.e164, { kind: 'contact' }, picked.name);
+                  else {
+                    setPhoneText(typePhone(picked.phone));
+                    setPhoneTouched(true);
+                  }
+                },
+                (error: unknown) => {
+                  reportError('Could not take the number from the contacts', error);
+                  setContactsFailed(true);
+                },
+              );
+            }}
+          />
+        </ButtonRow>
         {contactsFailed && (
           <Text variant="caption" weight="semibold" color="dangerText">
             Не вдалося відкрити контакти. Введіть номер вручну.

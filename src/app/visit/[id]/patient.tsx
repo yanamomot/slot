@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView } from 'react-native';
 
 import { useData } from '@/data/store';
+import type { Patient } from '@/data/types';
+import { twinOf } from '@/features/booking/person';
 import { visitRow } from '@/features/day/dayView';
 import { checkPhone, formatPhone, phoneProblemText, typePhone } from '@/format/phone';
 import { useBackPress } from '@/hooks/useBackPress';
@@ -12,10 +14,12 @@ import { useToastSpace } from '@/hooks/useToastSpace';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
+import { BottomSheet } from '@/ui/BottomSheet';
 import { Button } from '@/ui/Button';
 import { DisabledReason } from '@/ui/DisabledReason';
 import { LeaveSheet } from '@/ui/LeaveSheet';
 import { ScreenHeader } from '@/ui/ScreenHeader';
+import { SheetBox } from '@/ui/SheetBox';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 
@@ -50,11 +54,20 @@ const PatientEdit = () => {
   };
   useBackPress(leave);
 
-  const save = async () => {
+  // The other record these data belong to, asked about before a second one is made.
+  const [twin, setTwin] = useState<Patient | null>(null);
+  const save = async (anyway: boolean) => {
     if (!phone.ok) {
       throw new Error('Save is enabled only with a checked number');
     }
-    if (await data.updatePatient({ ...patient, name: trimmed, phoneE164: phone.e164 })) router.back();
+    const edited = { ...patient, name: trimmed, phoneE164: phone.e164 };
+    const found = twinOf(data.patients, edited);
+    if (found && !anyway) {
+      setTwin(found);
+      return;
+    }
+    setTwin(null);
+    if (await data.updatePatient(edited)) router.back();
   };
 
   return (
@@ -87,8 +100,23 @@ const PatientEdit = () => {
       </ScrollView>
       <BottomBar>
         {reason !== null && <DisabledReason reason={reason} />}
-        <Button label="Зберегти" icon={Check} size="large" disabled={!ready} onPress={save} />
+        <Button label="Зберегти" icon={Check} size="large" disabled={!ready} onPress={() => save(false)} />
       </BottomBar>
+      <BottomSheet visible={twin !== null} onClose={() => setTwin(null)} title="Такий пацієнт уже є">
+        {twin && (
+          <SheetBox>
+            <Text variant="emphasis" weight="bold">
+              {twin.name}
+            </Text>
+            <Text>{formatPhone(twin.phoneE164)}</Text>
+            <Text variant="caption" color="textMuted">
+              Якщо зберегти, у записах буде дві однакові людини, а візити кожної залишаться окремо.
+            </Text>
+          </SheetBox>
+        )}
+        <Button label="Повернутись" size="large" onPress={() => setTwin(null)} />
+        <Button label="Зберегти все одно" variant="primaryOutline" size="large" onPress={() => save(true)} />
+      </BottomSheet>
       <LeaveSheet
         visible={asking}
         subtitle="Зміни пацієнта не збережені."

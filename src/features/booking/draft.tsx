@@ -7,7 +7,7 @@ import type { DayKey } from '@/format/date';
 import { formatPhone, typePhone } from '@/format/phone';
 
 import { againTicks } from './again';
-import { followPatient, nameAfterTyping, patientsOnPhone, type TypedName } from './person';
+import { followPatient, nameAfterTyping, nameForNumber, type TypedName } from './person';
 import type { TimePick } from './pick';
 
 // The booking being filled in across its steps, like the state of a multi-page form held above its
@@ -52,6 +52,8 @@ export type BookingDraft = TypedName & {
   correcting: Booking | null;
   /** "Записати ще когось": the same number for another person, so step 1 asks who it is. */
   anotherPerson: boolean;
+  /** She chose «Інша людина» for this number. */
+  otherChosen: boolean;
   /** She typed or chose a name, or typed a number, on step 1: leaving the booking asks first. */
   typed: boolean;
 };
@@ -63,7 +65,7 @@ type BookingDraftValue = {
   typePhone: (phoneText: string) => void;
   /** A number from a call or the call log: the name of whoever is on it fills the name field. */
   takeNumber: (phoneE164: string, source: NumberSource, contactName: string | null) => void;
-  /** "Інша людина" on a number with one known person: a relative, asked about as on 3.3. */
+  /** "Інша людина": a relative of those the number is known by, asked about as on 3.3. */
   otherPerson: () => void;
   toggleService: (serviceId: string) => void;
   toggleAddon: (serviceId: string, addonId: string) => void;
@@ -77,10 +79,6 @@ type BookingDraftValue = {
 };
 
 const BookingDraftContext = createContext<BookingDraftValue | null>(null);
-
-/** The name step 1 starts with for a number: the patient on it, or the first of several, or the contact. */
-const nameForNumber = (patients: readonly Patient[], phoneE164: string, contactName: string | null): string =>
-  patientsOnPhone(patients, phoneE164)[0]?.name ?? contactName ?? '';
 
 type BookingDraftProviderProps = { day: DayKey; start: BookingStart | null; children: ReactNode };
 
@@ -133,6 +131,7 @@ export const BookingDraftProvider = ({ day, start, children }: BookingDraftProvi
     booking: null,
     correcting: null,
     anotherPerson: false,
+    otherChosen: false,
     nameFromNumber: false,
     typed: false,
     ...person(),
@@ -172,6 +171,7 @@ export const BookingDraftProvider = ({ day, start, children }: BookingDraftProvi
         ...current,
         ...nameAfterTyping(patients, current, phoneText),
         phoneText,
+        otherChosen: false,
         source: { kind: 'typed' },
         typed: true,
       })),
@@ -181,9 +181,10 @@ export const BookingDraftProvider = ({ day, start, children }: BookingDraftProvi
         phoneText: formatPhone(phoneE164),
         name: nameForNumber(patients, phoneE164, contactName),
         nameFromNumber: false,
+        otherChosen: false,
         source,
       })),
-    otherPerson: () => setDraft((current) => ({ ...current, name: '', anotherPerson: true })),
+    otherPerson: () => setDraft((current) => ({ ...current, name: '', anotherPerson: true, otherChosen: true })),
     toggleService: (serviceId) =>
       setDraft((current) => {
         const picked = new Set(current.serviceIds);

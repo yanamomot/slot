@@ -4,7 +4,7 @@ import * as demo from '@/data/demo';
 import type { Closure } from '@/data/types';
 import { formatTime } from '@/format/date';
 
-import { buildDayView, isClosedDay, nextWorkingDay, type DayView } from '../dayView';
+import { buildDayView, isClosedDay, nextWorkingDay, roomFilterAfter, type DayView } from '../dayView';
 import { demoId } from '@/data/demoIds';
 
 const data = { ...demo, now: demo.DEMO_NOW };
@@ -15,6 +15,25 @@ const upcomingTimes = (view: DayView) =>
     if (item.kind === 'group') return formatTime(item.group.startsAt);
     return item.kind === 'break' ? `break ${item.item.start}` : `closed ${item.item.span?.start ?? 'whole'}`;
   });
+
+describe('the room filter after a booking or a move', () => {
+  const endo = demoId('room-endo');
+  const inEndo = demo.appointments.filter(({ roomId }) => roomId === endo).map(({ id }) => id);
+  const elsewhere = demo.appointments.filter(({ roomId }) => roomId !== endo).map(({ id }) => id);
+
+  it('stays while the saved visits are in the filtered room', () => {
+    expect(roomFilterAfter(endo, new Set(inEndo.slice(0, 2)), demo.appointments)).toBe(endo);
+  });
+
+  it('goes back to «Усі» when a saved visit would be hidden', () => {
+    const placed = new Set([...inEndo.slice(0, 1), ...elsewhere.slice(0, 1)]);
+    expect(roomFilterAfter(endo, placed, demo.appointments)).toBeNull();
+  });
+
+  it('keeps «Усі»', () => {
+    expect(roomFilterAfter(null, new Set(elsewhere), demo.appointments)).toBeNull();
+  });
+});
 
 describe('buildDayView on the demo day at 10:15 (2.1)', () => {
   const view = buildDayView(data, '2026-12-15', null);

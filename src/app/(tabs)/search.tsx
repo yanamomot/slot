@@ -1,6 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { Plus } from '@/ui/icons';
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -27,9 +27,13 @@ const SearchScreen = () => {
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
 
-  // Looking through the whole base lags behind the typing instead of holding the keyboard up.
-  const query = parseQuery(useDeferredValue(text));
-  const results = searchPatients(data, query);
+  // Looking through the whole base lags behind the typing instead of holding the keyboard up. By hand, as
+  // React Compiler does not cache it: the urgent render of each letter would search the old text again.
+  const deferred = useDeferredValue(text);
+  const { query, results } = useMemo(() => {
+    const query = parseQuery(deferred);
+    return { query, results: searchPatients(data, query) };
+  }, [data, deferred]);
   const today = dayKeyOf(data.now);
 
   const book = (patientId: string) =>

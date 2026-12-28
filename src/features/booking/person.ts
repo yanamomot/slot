@@ -35,6 +35,42 @@ export const noShowCount = (appointments: readonly Appointment[], patientId: str
 export const patientsOnPhone = (patients: readonly Patient[], phoneE164: string): Patient[] =>
   patients.filter((patient) => patient.phoneE164 === phoneE164);
 
+/** How many patients each number has, for a list that asks about many numbers. */
+export const peopleByPhone = (patients: readonly Patient[]): ReadonlyMap<string, number> => {
+  const counts = new Map<string, number>();
+  for (const { phoneE164 } of patients) counts.set(phoneE164, (counts.get(phoneE164) ?? 0) + 1);
+  return counts;
+};
+
+/** Another patient with the same name and number: saving these data would make two records of one person,
+ * with their visits split between them. */
+export const twinOf = (patients: readonly Patient[], edited: Patient): Patient | undefined => {
+  const name = normalizeName(edited.name);
+  return patientsOnPhone(patients, edited.phoneE164).find(
+    (patient) => patient.id !== edited.id && normalizeName(patient.name) === name,
+  );
+};
+
+/** The only person on the number; nobody when several share it, so none is booked without her choosing. */
+const soleOnPhone = (patients: readonly Patient[], phoneE164: string): Patient | undefined => {
+  const [first, second] = patientsOnPhone(patients, phoneE164);
+  return second ? undefined : first;
+};
+
+/** The name step 1 starts with for a number: the one patient on it, else the contact's when the records
+ * do not have the number. Empty for a family number: she says who it is. */
+export const nameForNumber = (patients: readonly Patient[], phoneE164: string, contactName: string | null): string =>
+  patientsOnPhone(patients, phoneE164).length > 0
+    ? (soleOnPhone(patients, phoneE164)?.name ?? '')
+    : (contactName ?? '');
+
+/** Whether «Інша людина» is the marked answer to «Кого записуємо?»: she chose it, or typed a name nobody
+ * on the number has. Until then nothing is marked. */
+export const otherPersonChosen = (
+  known: boolean,
+  { name, otherChosen }: { name: string; otherChosen: boolean },
+): boolean => !known && (otherChosen || name.trim() !== '');
+
 /** Who step 1 has in its fields: the name and the number as shown there. */
 export type TypedPerson = { name: string; phoneText: string };
 
@@ -68,7 +104,7 @@ export type TypedName = {
 };
 
 /**
- * Fills the name once a typed number is complete and someone in the records has it (row 3). A name she
+ * Fills the name once a typed number is complete and one person in the records has it (row 3). A name she
  * typed or chose stays, and after "Записати ще когось" the name is left for her to say who it is.
  */
 export const nameAfterTyping = (
@@ -79,7 +115,7 @@ export const nameAfterTyping = (
   const { name, nameFromNumber, anotherPerson } = current;
   if (anotherPerson || (name.trim() !== '' && !nameFromNumber)) return { name, nameFromNumber };
   const phone = checkPhone(phoneText);
-  const found = phone.ok ? patientsOnPhone(patients, phone.e164)[0] : undefined;
+  const found = phone.ok ? soleOnPhone(patients, phone.e164) : undefined;
   return { name: found?.name ?? '', nameFromNumber: found !== undefined };
 };
 

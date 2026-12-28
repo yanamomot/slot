@@ -2,7 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 
 import { DEMO_NOW, appointments, closures, dailyBreaks, workingHours } from '@/data/demo';
 
-import { ceilToStep, freeTimes, hoursOf, nearestFree, overlapsWith, type ScheduleData } from '../slots';
+import { ceilToStep, freeTimes, hoursOf, nearestFree, noFreeReason, overlapsWith, type ScheduleData } from '../slots';
 import { demoId } from '@/data/demoIds';
 
 const data = { appointments, dailyBreaks, workingHours, closures };
@@ -66,6 +66,29 @@ describe('free time', () => {
 
   it('drops the times already gone', () => {
     expect(freeTimes(data, demoId('room-endo'), '2026-12-14', 30, DEMO_NOW)).toEqual([]);
+  });
+});
+
+describe('why a day has no free time (4.3)', () => {
+  const endo = demoId('room-endo');
+  const EVENING = '2026-12-15T23:00:00+02:00';
+
+  it('says the room does not work that day', () => {
+    expect(noFreeReason(data, endo, '2026-12-20', 30, DEMO_NOW)).toBe('closed');
+  });
+
+  it('says the service does not fit the working hours, whatever is booked', () => {
+    expect(noFreeReason(data, endo, '2026-12-17', 1000, DEMO_NOW)).toBe('too_long');
+  });
+
+  it('says today’s free times have passed', () => {
+    expect(noFreeReason(data, endo, TODAY, 30, EVENING)).toBe('passed');
+  });
+
+  it('says all is taken when no time fits between the visits', () => {
+    const all = [{ start: '00:00', end: '23:59' }] as const;
+    expect(noFreeReason(data, endo, TODAY, 30, EVENING, all)).toBe('full');
+    expect(noFreeReason(data, endo, '2026-12-17', 30, DEMO_NOW, all)).toBe('full');
   });
 });
 
