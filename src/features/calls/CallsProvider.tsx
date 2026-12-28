@@ -14,6 +14,7 @@ import { useClock } from '@/data/clock';
 import { demoCallsOn } from '@/data/demo';
 import type { ActiveCall, CallLogEntry } from '@/data/types';
 import { MS_PER_MINUTE, MINUTES_PER_HOUR, HOURS_PER_DAY, clinicIso, dayKeyOf } from '@/format/date';
+import { reportError } from '@/features/crashes/reportProblem';
 import { checkPhone } from '@/format/phone';
 
 import PhoneCalls from '@modules/phone-calls/src/PhoneCallsModule';
@@ -91,7 +92,7 @@ const readRecent = async (granted: boolean): Promise<readonly CallLogEntry[] | n
   try {
     return callLogEntries(await PhoneCalls.readCallLog(Date.now() - CALL_LOG_SPAN_MS));
   } catch (error) {
-    console.error('Could not read the call log; the last list stays', error);
+    reportError('Could not read the call log; the last list stays', error);
     return null;
   }
 };
@@ -120,7 +121,7 @@ const refresh = (setSnapshot: Dispatch<SetStateAction<Snapshot>>) => {
     (reading) => {
       if (reading) setSnapshot((last) => ({ ...reading, recentCalls: reading.recentCalls ?? last.recentCalls }));
     },
-    (error: unknown) => console.error('Could not read the phone calls', error),
+    (error: unknown) => reportError('Could not read the phone calls', error),
   );
 };
 
@@ -153,7 +154,7 @@ export const CallsProvider = ({ children }: { children: ReactNode }) => {
         if (lineKeyOf(PhoneCalls.currentCall()) !== lineKey) refresh(setSnapshot);
       } catch (error) {
         // A throw in a timer would close the app; the check simply runs again on the next tick.
-        console.error('Could not check the call on the line', error);
+        reportError('Could not check the call on the line', error);
       }
     }, CALL_END_CHECK_MS);
     return () => clearInterval(timer);
