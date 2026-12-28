@@ -23,6 +23,9 @@ export const downloadApk = async (
   onProgress: (progress: DownloadProgress) => void,
   cancel: AbortSignal,
 ): Promise<File> => {
+  // An abort before the start never reaches a listener added later.
+  if (cancel.aborted)
+    throw Object.assign(new Error('The download was put off before it started'), { name: 'AbortError' });
   const target = new File(Paths.cache, name);
   const download = new AbortController();
   const giveUp = () => download.abort();

@@ -19,6 +19,10 @@ build_id=${2:-}
   fail "the environment is preview or production, not '$environment'"
 project=$([[ $environment == preview ]] && echo slot-test || echo slot-prod)
 
+# Taken out of the environment at once, so the checks and tools started below never inherit the password.
+db_url=${RELEASE_DB_URL:-}
+unset RELEASE_DB_URL
+
 cd "$(git rev-parse --show-toplevel)"
 changes=$(git status --porcelain --untracked-files=normal)
 [[ -z $changes ]] || fail "the working tree is not clean, commit first:"$'\n'"$changes"
@@ -39,7 +43,6 @@ json_of() {
 }
 
 # An update that reads columns its cloud lacks has every pull refused (docs/release/cloud.md).
-db_url=${RELEASE_DB_URL:-}
 if [[ -z $db_url ]]; then
   [[ -t 0 ]] || fail "type the session pooler URL of $project when asked (run this in your own terminal), or set RELEASE_DB_URL in the shell"
   read -rsp "Session pooler URL of $project: " db_url

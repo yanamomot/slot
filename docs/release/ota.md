@@ -9,7 +9,7 @@ scripts/release-check.sh production    # before update:production
 
 The script stops unless the working tree is clean, typecheck, lint and Jest pass, every file in `supabase/migrations/` is in the channel's cloud (slot-test for `preview`, slot-prod for `production`), and the native fingerprint of the project matches the installed build. It needs a signed-in EAS account.
 
-- The cloud: it asks for the session pooler URL of that project, as `db push` does ([Cloud migrations](cloud.md)); type it in your own terminal, or set `RELEASE_DB_URL` in the shell for one run. A missing migration is listed: push it first.
+- The cloud: it asks for the session pooler URL of that project, as `db push` does ([Cloud migrations](cloud.md)); type it in your own terminal when asked. `RELEASE_DB_URL` in the shell works too, but a value typed into a command line stays in the shell's history, so prefer the prompt; the script removes the variable before it runs anything else. A missing migration is listed: push it first.
 - The build: by default the newest finished Android build of that profile, and the script prints which one it compared with. When the phones run an older build, pass its id from `npx eas-cli build:list --platform android` as a second argument: `scripts/release-check.sh production <build-id>`.
 - When EAS answers without JSON (signed out, no network), the script says so and prints the answer instead of reporting a fingerprint mismatch.
 

@@ -97,4 +97,11 @@ describe('downloadApk', () => {
     await expect(download).rejects.toMatchObject({ name: 'AbortError' });
     expect(mockDeleted).toEqual(['slot-6.apk']);
   });
+
+  it('does not start when "Пізніше" came before it', async () => {
+    mockDownload.options = null;
+    cancel.abort();
+    await expect(start()).rejects.toMatchObject({ name: 'AbortError' });
+    expect(mockDownload.options).toBeNull();
+  });
 });

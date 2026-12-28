@@ -8,8 +8,8 @@ const SCRIPT = resolve(__dirname, '../release-check.sh');
 
 // Stand-ins for npm and npx: they record the call. npx answers as the Supabase CLI lists migrations (the
 // second one in the cloud only when REMOTE_SECOND is set) and as eas-cli does, notes before the JSON, or
-// notes only with NO_JSON.
-const NPM = '#!/bin/sh\necho "npm $*" >> "$CALLS"\n[ "$*" != "$FAILING" ]\n';
+// notes only with NO_JSON. npm marks a call that inherited the database URL: the checks must never see it.
+const NPM = '#!/bin/sh\necho "npm $*${RELEASE_DB_URL:+ with the database URL}" >> "$CALLS"\n[ "$*" != "$FAILING" ]\n';
 const NPX = `#!/bin/sh
 echo "npx $*" >> "$CALLS"
 case "$1 $2" in

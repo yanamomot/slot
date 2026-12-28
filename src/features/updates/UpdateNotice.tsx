@@ -41,8 +41,11 @@ const EXPLAINED_KEY = 'apk-install-explained';
 const install = async (release: Release, show: (step: Step) => void, cancel: AbortSignal) => {
   try {
     const link = await apkLink(release);
+    // "Пізніше" while the link was coming, or as the download ended: the notice already shows "Оновити".
+    if (cancel.aborted) return;
     show({ kind: 'downloading', progress: null });
     const apk = await downloadApk(link, release.apk, (progress) => show({ kind: 'downloading', progress }), cancel);
+    if (cancel.aborted) return;
     await openInstaller(apk);
     // Back out of the installer without installing: "Оновити" is there for another go.
     show({ kind: 'offered' });
@@ -66,9 +69,15 @@ export const UpdateNotice = () => {
   const [later, setLater] = useState(false);
   // The download under way, for "Пізніше" to stop it.
   const download = useRef<AbortController | null>(null);
+  // One download at a time: a wait that ends again, or "Оновити зараз" while the link is still coming,
+  // must not start a second one into the same file.
   const run = (next: Release) => {
-    download.current = new AbortController();
-    void install(next, setStep, download.current.signal);
+    if (download.current !== null) return;
+    const controller = new AbortController();
+    download.current = controller;
+    void install(next, setStep, controller.signal).finally(() => {
+      download.current = null;
+    });
   };
   const putOff = () => {
     download.current?.abort();
