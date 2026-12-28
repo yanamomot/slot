@@ -1,6 +1,6 @@
 import { Check, Clock } from '@/ui/icons';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { waitingOf } from '@/data/queue';
 import { useData } from '@/data/store';
@@ -22,6 +22,7 @@ import { Card } from '@/ui/Card';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { SheetBox } from '@/ui/SheetBox';
 import { Text } from '@/ui/Text';
+import { ToastScrollView } from '@/features/undo/ToastScroll';
 
 const THEMES: readonly { value: ThemePreference; label: string }[] = [
   { value: 'light', label: 'Світла' },
@@ -127,7 +128,7 @@ const Account = () => {
   return (
     <View style={{ flex: 1 }}>
       <ScreenHeader title="Акаунт" onBack={() => router.back()} />
-      <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.md }}>
+      <ToastScrollView contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.md }}>
         <Card style={{ padding: space.lg }}>
           <Text variant="caption" weight="semibold" color="textMuted">
             Ви увійшли через Google
@@ -152,7 +153,7 @@ const Account = () => {
             ))}
           </View>
         </Card>
-      </ScrollView>
+      </ToastScrollView>
       <BottomBar>
         <Button
           label="Вийти з акаунта"

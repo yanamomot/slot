@@ -1,7 +1,7 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { Check, Plus } from '@/ui/icons';
 import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, View } from 'react-native';
 
 import { NEW_SERVICE_DURATION_MIN, PRICE_MAX_DIGITS, SERVICE_MAX_HOURS, WHEEL_STEP_MIN } from '@/config';
 import { changesFrom, type ClinicChange } from '@/data/clinicChange';
@@ -40,6 +40,7 @@ import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { Wheel } from '@/ui/Wheel';
 import { WheelCard } from '@/ui/WheelCard';
+import { ToastScrollView } from '@/features/undo/ToastScroll';
 
 const HOURS = Array.from({ length: SERVICE_MAX_HOURS + 1 }, (_, hour) => String(hour));
 const MINUTES = Array.from({ length: MINUTES_PER_HOUR / WHEEL_STEP_MIN }, (_, step) => String(step * WHEEL_STEP_MIN));
@@ -183,7 +184,7 @@ const ServiceEdit = () => {
   return (
     <KeyboardAvoidingView behavior="height" style={{ flex: 1 }}>
       <ScreenHeader title={existing ? 'Змінити послугу' : 'Нова послуга'} onBack={leave} />
-      <ScrollView
+      <ToastScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.md }}
       >
@@ -267,7 +268,7 @@ const ServiceEdit = () => {
             )}
           </View>
         )}
-      </ScrollView>
+      </ToastScrollView>
       <BottomBar>
         {blocker !== null && <DisabledReason reason={blocker} />}
         <Button label="Зберегти послугу" icon={Check} size="large" disabled={blocker !== null} onPress={save} />

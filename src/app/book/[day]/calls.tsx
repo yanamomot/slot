@@ -1,7 +1,7 @@
 import { FlashList } from '@shopify/flash-list';
 import { Phone } from '@/ui/icons';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { CALL_LOG_DAYS } from '@/config';
 import { useData } from '@/data/store';
@@ -22,6 +22,7 @@ import { IconCircle } from '@/ui/IconCircle';
 import { SmallListGap } from '@/ui/ListGap';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
+import { ToastScrollView, ToastSpacer } from '@/features/undo/ToastScroll';
 
 // "Останні дзвінки" (3.1): the phone's call log of the last days; a tap puts the number into step 1.
 const RecentCallsScreen = () => {
@@ -43,7 +44,7 @@ const RecentCallsScreen = () => {
     return (
       <>
         <ScreenHeader title="Останні дзвінки" subtitle="Потрібен дозвіл" onBack={() => router.back()} />
-        <ScrollView
+        <ToastScrollView
           contentContainerStyle={{
             flexGrow: 1,
             justifyContent: 'center',
@@ -79,7 +80,7 @@ const RecentCallsScreen = () => {
             </Text>
           )}
           <Button label="Ввести номер вручну" variant="outline" size="large" onPress={() => router.back()} />
-        </ScrollView>
+        </ToastScrollView>
       </>
     );
   }
@@ -88,7 +89,7 @@ const RecentCallsScreen = () => {
     return (
       <>
         <ScreenHeader title="Останні дзвінки" onBack={() => router.back()} />
-        <ScrollView
+        <ToastScrollView
           contentContainerStyle={{
             flexGrow: 1,
             justifyContent: 'center',
@@ -101,7 +102,7 @@ const RecentCallsScreen = () => {
             За останні {CALL_LOG_DAYS} {pluralUk(CALL_LOG_DAYS, ['день', 'дні', 'днів'])} дзвінків немає
           </Text>
           <Button label="Ввести номер вручну" variant="outline" size="large" onPress={() => router.back()} />
-        </ScrollView>
+        </ToastScrollView>
       </>
     );
   }
@@ -111,6 +112,7 @@ const RecentCallsScreen = () => {
       <ScreenHeader title="Останні дзвінки" subtitle="Натисніть — номер підставиться" onBack={() => router.back()} />
       {/* A week of a clinic's phone is hundreds of calls, so only the rows on screen are drawn. */}
       <FlashList
+        ListFooterComponent={ToastSpacer}
         data={recentCalls}
         keyExtractor={(entry) => entry.id}
         renderItem={({ item: entry }) => {

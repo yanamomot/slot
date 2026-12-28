@@ -1,6 +1,6 @@
 import { Check, Clock, Phone, type LucideIcon } from '@/ui/icons';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -12,6 +12,7 @@ import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { IconCircle } from '@/ui/IconCircle';
 import { Text } from '@/ui/Text';
+import { ToastScrollView } from '@/features/undo/ToastScroll';
 
 type Permission = 'callLog' | 'callerId';
 
@@ -64,7 +65,7 @@ const Onboarding = () => {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView
+      <ToastScrollView
         contentContainerStyle={{
           paddingTop: insets.top + space.xl,
           paddingHorizontal: space.lg,
@@ -110,7 +111,7 @@ const Onboarding = () => {
         <Text color="textMuted">
           Можна продовжити й без них. Тоді номер треба ввести вручну або вибрати з контактів.
         </Text>
-      </ScrollView>
+      </ToastScrollView>
       <BottomBar>
         <Button label="Продовжити" size="large" onPress={finishWelcome} />
       </BottomBar>

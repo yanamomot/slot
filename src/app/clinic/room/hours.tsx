@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { Check, Copy, Plus } from '@/ui/icons';
 import { useState } from 'react';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { useData } from '@/data/store';
 import type { Weekday } from '@/data/types';
@@ -39,6 +39,7 @@ import { DisabledReason } from '@/ui/DisabledReason';
 import { LeaveSheet } from '@/ui/LeaveSheet';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
+import { ToastScrollView } from '@/features/undo/ToastScroll';
 
 type Editing = { day: Weekday; edge: keyof DayHours; breakIndex: number | null };
 
@@ -101,7 +102,7 @@ const RoomHours = () => {
         subtitle={name === '' ? (id === 'new' ? 'Новий кабінет' : undefined) : name}
         onBack={leave}
       />
-      <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.sm }}>
+      <ToastScrollView contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.sm }}>
         {WEEKDAYS.map((day) => {
           const hours = draft.hours[day];
           const invalid = hoursFault(draft, day);
@@ -189,7 +190,7 @@ const RoomHours = () => {
             </Card>
           );
         })}
-      </ScrollView>
+      </ToastScrollView>
       <BottomBar>
         {blocker !== null && <DisabledReason reason={blocker} />}
         <Button

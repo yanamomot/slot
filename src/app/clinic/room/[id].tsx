@@ -1,7 +1,7 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { Check, ChevronRight } from '@/ui/icons';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, View } from 'react-native';
 
 import { changesFrom, type ClinicChange } from '@/data/clinicChange';
 import { useData } from '@/data/store';
@@ -30,6 +30,7 @@ import { SheetBox } from '@/ui/SheetBox';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
 import { Tappable } from '@/ui/Tappable';
+import { ToastScrollView } from '@/features/undo/ToastScroll';
 
 const COLOR_NAMES: Readonly<Record<RoomColorKey, string>> = {
   blue: 'Синій',
@@ -143,7 +144,7 @@ const RoomForm = ({ id }: { id: string }) => {
   return (
     <KeyboardAvoidingView behavior="height" style={{ flex: 1 }}>
       <ScreenHeader title={isNew ? 'Новий кабінет' : 'Змінити кабінет'} onBack={leave} />
-      <ScrollView
+      <ToastScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.md }}
       >
@@ -227,7 +228,7 @@ const RoomForm = ({ id }: { id: string }) => {
           ) : (
             <Button label="Приховати кабінет" variant="dangerSoft" onPress={askToHide} />
           ))}
-      </ScrollView>
+      </ToastScrollView>
       <BottomBar>
         {!ready && <DisabledReason reason="Напишіть назву кабінету" />}
         <Button

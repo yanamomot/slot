@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { Check, Plus } from '@/ui/icons';
 import { useCallback } from 'react';
-import { BackHandler, ScrollView, View } from 'react-native';
+import { BackHandler, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useData } from '@/data/store';
@@ -19,6 +19,7 @@ import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { RoomChip } from '@/ui/RoomChip';
 import { Text } from '@/ui/Text';
+import { ToastScrollView } from '@/features/undo/ToastScroll';
 
 // "Записано!" (2.6): what was saved, the sum and a phrase to say on the phone.
 const Done = () => {
@@ -53,7 +54,7 @@ const Done = () => {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView
+      <ToastScrollView
         contentContainerStyle={{
           flexGrow: 1,
           alignItems: 'center',
@@ -122,7 +123,7 @@ const Done = () => {
             </Text>
           </View>
         </Card>
-      </ScrollView>
+      </ToastScrollView>
       <BottomBar gap="md">
         <Button label="Готово" size="large" onPress={toCalendar} />
         <Button

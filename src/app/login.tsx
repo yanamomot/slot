@@ -1,6 +1,6 @@
 import { Calendar, Cloud, Lock, User } from '@/ui/icons';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -9,6 +9,7 @@ import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
 import { Text } from '@/ui/Text';
+import { ToastScrollView } from '@/features/undo/ToastScroll';
 
 // "Вхід" (1.1): one button, Google's account picker. Without internet the first sign-in cannot be done
 // (13.2), and neither while the cloud answers with an error; an account the cloud does not know is turned
@@ -25,7 +26,7 @@ const Login = () => {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView
+      <ToastScrollView
         contentContainerStyle={{
           paddingTop: insets.top + space.xxl,
           paddingHorizontal: space.xl,
@@ -94,7 +95,7 @@ const Login = () => {
             </Text>
           </Banner>
         )}
-      </ScrollView>
+      </ToastScrollView>
       <BottomBar gap="md">
         <Text variant="caption" color="textMuted" style={{ textAlign: 'center' }}>
           Відкриється вибір Google-акаунта на цьому телефоні
