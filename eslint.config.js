@@ -30,7 +30,7 @@ const LEAVES_FOLDER = '^(@/|(\\.\\./)+)';
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*', 'android/*', 'ios/*', '.expo/*', '.runs/*'],
+    ignores: ['dist/*', 'android/*', 'ios/*', '.expo/*', '.runs/*', '.claude/worktrees/**'],
   },
   {
     // A save or a sync nobody waits for loses its failure. An async `onPress` is fine: the handlers
