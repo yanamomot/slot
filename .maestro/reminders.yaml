@@ -6,6 +6,10 @@ tags: [visit]
 - runFlow: common/launch.yaml
 - tapOn: 'Обдзвонити на завтра.*'
 # Two demo visits are confirmed already and one did not answer, so every step names Гнатюк, who has no mark.
+# His card is the fourth: its buttons can sit under the screen's edge.
+- scrollUntilVisible:
+    element: 'Так, підтвердив: Гнатюк Тарас'
+    direction: DOWN
 - tapOn: 'Так, підтвердив: Гнатюк Тарас'
 - assertVisible: 'Змінити позначку: Гнатюк Тарас, підтвердив'
 - tapOn: 'Змінити позначку: Гнатюк Тарас, підтвердив'
