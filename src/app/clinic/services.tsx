@@ -16,7 +16,7 @@ import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
 import { Tappable } from '@/ui/Tappable';
 
-// The rooms with their procedures (9.1), opened from Settings. A hidden room or procedure stays in the
+// The rooms with their services (9.1), opened from Settings. A hidden room or procedure stays in the
 // list, in full colour with the label "Приховано", so it can be shown again from its editor.
 const ServicesScreen = () => {
   const router = useGuardedRouter();
@@ -54,11 +54,23 @@ const ServicesScreen = () => {
                   accessibilityRole="button"
                   accessibilityLabel={`Змінити кабінет: ${room.name}, ${room.hidden ? 'Приховано' : summary.hours}`}
                   onPress={() => router.push({ pathname: '/clinic/room/[id]', params: { id: room.id } })}
-                  style={{ flex: 1, minHeight: size.control, justifyContent: 'center' }}
+                  style={{
+                    flex: 1,
+                    minHeight: size.control,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: space.md,
+                  }}
                 >
-                  <Text weight="bold">{room.name}</Text>
-                  <Text variant="caption" weight={room.hidden ? 'bold' : undefined} color="textMuted">
-                    {room.hidden ? 'Приховано' : summary.hours}
+                  <View style={{ flex: 1 }}>
+                    <Text weight="bold">{room.name}</Text>
+                    <Text variant="caption" weight={room.hidden ? 'bold' : undefined} color="textMuted">
+                      {room.hidden ? 'Приховано' : summary.hours}
+                    </Text>
+                  </View>
+                  {/* As on the procedure rows: the room row opens its name, colour and hours. */}
+                  <Text variant="caption" weight="semibold" color="primaryText">
+                    Змінити
                   </Text>
                 </Tappable>
                 {!room.hidden && (
@@ -104,7 +116,7 @@ const ServicesScreen = () => {
         visible={hint.visible}
         target={firstServiceRef}
         title="Ваші кабінети й послуги"
-        body="Натисніть «Змінити», щоб поміняти ціну чи тривалість. «+ послуга» додає нову процедуру в кабінет."
+        body="Натисніть «Змінити», щоб поміняти ціну чи тривалість. «+ послуга» додає нову послугу в кабінет."
         onDismiss={hint.dismiss}
       />
     </View>

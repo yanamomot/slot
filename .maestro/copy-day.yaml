@@ -20,7 +20,7 @@ tags: [settings]
 - tapOn: 'Готово'
 - assertVisible: 'Пн–Сб 09:00–16:00'
 - assertVisible: '.*Вт, Сб 12:30–13:30 і 13:30–14:00.*'
-- tapOn: 'Зберегти'
+- tapOn: 'Зберегти кабінет'
 # No visit falls into the new break or onto Saturday, so the question has nothing to move.
 - tapOn: 'Так, змінити'
 - assertVisible: 'Послуги й кабінети'

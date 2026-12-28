@@ -189,7 +189,7 @@ const ServiceEdit = () => {
       >
         <View style={{ gap: space.sm }}>
           <Text variant="caption" weight="semibold" color="textMuted">
-            Кабінет — обов’язково
+            Кабінет
           </Text>
           <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
             {rooms.map((item) => (
@@ -262,7 +262,7 @@ const ServiceEdit = () => {
             )}
             {!existing.hidden && (
               <Text variant="caption" color="textMuted" style={{ textAlign: 'center' }}>
-                Старі записи залишаться
+                Уже записані пацієнти залишаться
               </Text>
             )}
           </View>
@@ -298,7 +298,7 @@ const ServiceEdit = () => {
             </Text>
           </SheetBox>
           <Button
-            label="Тільки для нових записів"
+            label="Змінити лише для нових записів"
             size="large"
             onPress={async () => {
               setSheet(null);
@@ -306,7 +306,11 @@ const ServiceEdit = () => {
             }}
           />
           <Button
-            label={overlapping.length > 0 ? `І для записаних — перенести ${overlapping.length}` : 'І для записаних'}
+            label={
+              overlapping.length > 0
+                ? `Змінити й для записаних (перенести ${overlapping.length})`
+                : 'Змінити й для записаних'
+            }
             variant="primaryOutline"
             size="large"
             onPress={saveForBooked}
