@@ -62,8 +62,8 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "e2e": "maestro test .maestro",
-    "update:preview": "npx eas-cli update --channel preview --environment preview --platform android --non-interactive --message \"$(git log -1 --format=%s)\" && sentry-expo-upload-sourcemaps dist",
-    "update:production": "npx eas-cli update --channel production --environment production --platform android --non-interactive --message \"$(git log -1 --format=%s)\" && sentry-expo-upload-sourcemaps dist"
+    "update:preview": "scripts/publish-update.sh preview",
+    "update:production": "scripts/publish-update.sh production"
   },
   "private": true,
   "jest": {

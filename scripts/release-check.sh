@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fails unless what `npm run update:*` would publish is committed, passes the checks, finds every migration
+# Fails unless what an update would publish is committed, passes the checks, finds every migration
 # in its cloud and has the native fingerprint of the installed build (docs/release/ota.md).
 #   scripts/release-check.sh <preview|production> [build-id]
 # scripts/publish-update.sh takes the same arguments, runs this and then publishes.

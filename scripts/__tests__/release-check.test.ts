@@ -9,10 +9,11 @@ const PUBLISH = resolve(__dirname, '../publish-update.sh');
 
 // Stand-ins for npm and npx: they record the call. npx answers as the Supabase CLI lists migrations (the
 // second one in the cloud only when REMOTE_SECOND is set) and as eas-cli does, notes before the JSON, or
-// notes only with NO_JSON. npm marks a call that inherited the database URL: the checks must never see it.
+// notes only with NO_JSON. npm and npx mark a call that inherited the database URL: the checks and the
+// publishing tools must never see it.
 const NPM = '#!/bin/sh\necho "npm $*${RELEASE_DB_URL:+ with the database URL}" >> "$CALLS"\n[ "$*" != "$FAILING" ]\n';
 const NPX = `#!/bin/sh
-echo "npx $*" >> "$CALLS"
+echo "npx $*\${RELEASE_DB_URL:+ with the database URL}" >> "$CALLS"
 case "$1 $2" in
   "supabase migration")
     printf '  Local | Remote | Time (UTC)\\n  ---|---|---\\n'
@@ -190,13 +191,18 @@ describe('publish-update.sh', () => {
     const result = run(PUBLISH, ['preview', 'build-1']);
 
     expect(result.status).toBe(0);
-    expect(calls().at(-1)).toBe('npm run update:preview');
+    const [update, sourceMaps] = calls().slice(-2);
+    expect(update).toMatch(
+      /^npx eas-cli update --channel preview --environment preview --platform android --non-interactive --message \S/,
+    );
+    expect(update).not.toContain('with the database URL');
+    expect(sourceMaps).toBe('npx sentry-expo-upload-sourcemaps dist');
   });
 
   it('publishes nothing when the check fails', () => {
     const result = run(PUBLISH, ['production', 'build-1'], { LOCAL_HASH: 'bbb' });
 
     expect(result.status).toBe(1);
-    expect(calls().filter((call) => call.startsWith('npm run update:'))).toEqual([]);
+    expect(calls().filter((call) => call.startsWith('npx eas-cli update'))).toEqual([]);
   });
 });

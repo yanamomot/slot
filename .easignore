@@ -42,8 +42,8 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
-.env*.local
+# env files: .env, .env.local, .env.production and the rest hold keys
+.env*
 
 # typescript
 *.tsbuildinfo
@@ -64,6 +64,7 @@ CLAUDE.md
 supabase/.temp/
 docs/decisions.md
 docs/decisions/
+docs/audit/
 
 # Native build output of local Expo modules
 modules/*/android/build/
