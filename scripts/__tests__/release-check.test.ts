@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 
 const SCRIPT = resolve(__dirname, '../release-check.sh');
+const PUBLISH = resolve(__dirname, '../publish-update.sh');
 
 // Stand-ins for npm and npx: they record the call. npx answers as the Supabase CLI lists migrations (the
 // second one in the cloud only when REMOTE_SECOND is set) and as eas-cli does, notes before the JSON, or
@@ -27,10 +28,18 @@ case "$1 $2" in
     [ -n "$NO_JSON" ] && { echo "You are not logged in"; exit 0; }
     printf '{\\n"fingerprint1": {"hash": "aaa"},\\n"fingerprint2": {"hash": "%s"}\\n}\\n' "$LOCAL_HASH"
     ;;
+  "eslint src")
+    exit "\${CYCLE:-0}"
+    ;;
 esac
 `;
 
-const CHECKS = ['npm run typecheck', 'npm run lint', 'npm test'];
+const CHECKS = [
+  'npm run typecheck',
+  'npm run lint',
+  'npx eslint src --rule import/no-cycle: [error, {ignoreExternal: true}]',
+  'npm test',
+];
 const MIGRATIONS = 'npx supabase migration list --remote=postgres://test';
 
 let root: string;
@@ -67,8 +76,8 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-const check = (args: string[], env: Record<string, string> = {}) =>
-  spawnSync('bash', [SCRIPT, ...args], {
+const run = (script: string, args: string[], env: Record<string, string> = {}) =>
+  spawnSync('bash', [script, ...args], {
     cwd: repo,
     encoding: 'utf8',
     env: {
@@ -82,6 +91,8 @@ const check = (args: string[], env: Record<string, string> = {}) =>
       ...env,
     },
   });
+
+const check = (args: string[], env: Record<string, string> = {}) => run(SCRIPT, args, env);
 
 const calls = () => readFileSync(join(root, 'calls'), 'utf8').trim().split('\n').filter(Boolean);
 
@@ -125,6 +136,13 @@ describe('release-check.sh', () => {
     expect(calls()).toEqual(['npm run typecheck', 'npm run lint']);
   });
 
+  it('stops at an import cycle', () => {
+    const result = check(['preview', 'build-1'], { CYCLE: '1' });
+
+    expect(result.status).not.toBe(0);
+    expect(calls()).toEqual(CHECKS.slice(0, -1));
+  });
+
   it('refuses an update whose cloud lacks a migration, before the fingerprint', () => {
     const result = check(['production', 'build-1'], { REMOTE_SECOND: '' });
 
@@ -165,4 +183,20 @@ describe('release-check.sh', () => {
       expect(calls()).toEqual([]);
     },
   );
+});
+
+describe('publish-update.sh', () => {
+  it('publishes to the channel after the check passes, without the database URL', () => {
+    const result = run(PUBLISH, ['preview', 'build-1']);
+
+    expect(result.status).toBe(0);
+    expect(calls().at(-1)).toBe('npm run update:preview');
+  });
+
+  it('publishes nothing when the check fails', () => {
+    const result = run(PUBLISH, ['production', 'build-1'], { LOCAL_HASH: 'bbb' });
+
+    expect(result.status).toBe(1);
+    expect(calls().filter((call) => call.startsWith('npm run update:'))).toEqual([]);
+  });
 });
