@@ -35,6 +35,22 @@ export const noShowCount = (appointments: readonly Appointment[], patientId: str
 export const patientsOnPhone = (patients: readonly Patient[], phoneE164: string): Patient[] =>
   patients.filter((patient) => patient.phoneE164 === phoneE164);
 
+/** How many patients each number has, for a list that asks about many numbers. */
+export const peopleByPhone = (patients: readonly Patient[]): ReadonlyMap<string, number> => {
+  const counts = new Map<string, number>();
+  for (const { phoneE164 } of patients) counts.set(phoneE164, (counts.get(phoneE164) ?? 0) + 1);
+  return counts;
+};
+
+/** Another patient with the same name and number: saving these data would make two records of one person,
+ * with their visits split between them. */
+export const twinOf = (patients: readonly Patient[], edited: Patient): Patient | undefined => {
+  const name = normalizeName(edited.name);
+  return patientsOnPhone(patients, edited.phoneE164).find(
+    (patient) => patient.id !== edited.id && normalizeName(patient.name) === name,
+  );
+};
+
 /** The only person on the number; nobody when several share it, so none is booked without her choosing. */
 const soleOnPhone = (patients: readonly Patient[], phoneE164: string): Patient | undefined => {
   const [first, second] = patientsOnPhone(patients, phoneE164);

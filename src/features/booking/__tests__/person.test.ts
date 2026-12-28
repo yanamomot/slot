@@ -12,7 +12,9 @@ import {
   otherPersonChosen,
   noShowCount,
   patientsOnPhone,
+  peopleByPhone,
   personRecords,
+  twinOf,
 } from '../person';
 import { demoId } from '@/data/demoIds';
 import { formatPhone } from '@/format/phone';
@@ -167,6 +169,29 @@ describe('several people on one number', () => {
     expect(otherPersonChosen(false, { name: '', otherChosen: true })).toBe(true);
     expect(otherPersonChosen(false, { name: 'Лисенко Петро', otherChosen: false })).toBe(true);
     expect(otherPersonChosen(true, { name: 'Лисенко Марко', otherChosen: true })).toBe(false);
+  });
+});
+
+describe('twinOf, before the data of a patient is saved', () => {
+  const [hanna, marko] = patientsOnPhone(patients, '+380990000015');
+  if (!hanna || !marko) throw new Error('The demo has two on one number');
+
+  it('finds another patient with the same name and number, however the name is written', () => {
+    expect(twinOf(patients, { ...marko, name: ' лисенко  ганна ' })?.id).toBe(hanna.id);
+  });
+
+  it('is not the patient being edited, nor a namesake on another number', () => {
+    expect(twinOf(patients, hanna)).toBeUndefined();
+    expect(twinOf(patients, { ...marko, name: hanna.name, phoneE164: '+380990000020' })).toBeUndefined();
+  });
+});
+
+describe('peopleByPhone', () => {
+  it('counts the patients on each number', () => {
+    const counts = peopleByPhone(patients);
+    expect(counts.get('+380990000015')).toBe(2);
+    expect(counts.get('+380990000013')).toBe(1);
+    expect(counts.get('+380990000020')).toBeUndefined();
   });
 });
 
