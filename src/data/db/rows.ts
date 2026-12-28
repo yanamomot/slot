@@ -2,6 +2,7 @@ import { isDayKey } from '@/format/date';
 import { roomPalettes, type RoomColorKey } from '@/theme/tokens';
 
 import { parseAddonPicks } from '../addons';
+import { AppError } from '../appError';
 import type {
   Appointment,
   AppointmentStatus,
@@ -70,7 +71,7 @@ export const isRoomColor = (value: string): value is RoomColorKey => Object.hasO
 
 // A value the app never writes means the file was changed by something else: stop, do not guess.
 const bad = (table: string, id: string, field: string, value: unknown): Error =>
-  new Error(`Bad ${field} ${String(value)} in ${table} ${id}`);
+  new AppError('bad-local-row', `Bad ${field} ${String(value)} in ${table} ${id}`);
 
 const flag = (table: string, id: string, field: string, value: number): boolean => {
   if (value !== 0 && value !== 1) throw bad(table, id, field, value);

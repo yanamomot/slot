@@ -20,8 +20,9 @@ export const reportProblem = (what: string, detail: string) => {
   Sentry.captureMessage(message, 'error');
 };
 
-/** The code or the name of an error: its message can quote a record, so it stays out of the log. */
-const kindOf = (error: unknown): string => {
+/** The code or the name of an error (the app's own carry a code, `AppError`): its message can quote a
+ * record, so it stays out of the log. */
+export const kindOf = (error: unknown): string => {
   if (!(error instanceof Error)) return 'unknown';
   return 'code' in error && typeof error.code === 'string' ? error.code : error.name;
 };

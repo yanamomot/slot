@@ -2,6 +2,7 @@ import { SYNC_BATCH_ROWS } from '@/config';
 import { reportProblem } from '@/features/crashes/reportProblem';
 
 import { parseAddonPicks } from '../addons';
+import { AppError } from '../appError';
 import type { AddonPick } from '../types';
 import type { LocalDb } from '../db/local';
 import { COLUMNS, queueWrite, TABLES, type Table } from '../db/repository';
@@ -49,7 +50,8 @@ const toCloud = (table: Table, row: Record<string, LocalValue>): CloudRow => {
   for (const column of [...COLUMNS[table], 'created_at', 'deleted']) {
     const value = row[column] ?? null;
     if (table === 'appointments' && column === 'addons') {
-      if (typeof value !== 'string') throw new Error(`Queued appointments ${String(row.id)} has no add-ons list`);
+      if (typeof value !== 'string')
+        throw new AppError('bad-local-row', `Queued appointments ${String(row.id)} has no add-ons list`);
       cloud[column] = parseAddonPicks(value);
       continue;
     }
@@ -80,7 +82,8 @@ const settle = (db: LocalDb, table: Table, sent: readonly Queued[], stamps: read
       const seqOf = new Map(sent.map(({ rowId, seq }) => [rowId, seq]));
       for (const { id, version, updatedAt } of stamps) {
         const seq = seqOf.get(id);
-        if (seq === undefined) throw new Error(`The cloud answered for ${table} ${id}, which was not sent`);
+        if (seq === undefined)
+          throw new AppError('cloud-answer-unexpected', `The cloud answered for ${table} ${id}, which was not sent`);
         await db.runAsync(`UPDATE ${table} SET version = ?, updated_at = ? WHERE id = ?`, [version, updatedAt, id]);
         await db.runAsync('DELETE FROM outbox WHERE table_name = ? AND row_id = ? AND seq = ?', [table, id, seq]);
       }
@@ -136,7 +139,8 @@ export const pushOutbox = async (db: LocalDb, send: CloudWriter): Promise<PushRe
     const ready: { item: Queued; row: CloudRow }[] = [];
     const refusedBefore: { item: Queued; row: CloudRow }[] = [];
     for (const item of await readQueued(db, table)) {
-      if (!item.row) throw new Error(`Queued ${table} ${item.rowId} is not in the local database`);
+      if (!item.row)
+        throw new AppError('queued-row-missing', `Queued ${table} ${item.rowId} is not in the local database`);
       // Rows of an old demo day had readable ids, which the cloud cannot hold (docs: stack, stage 4).
       if (!UUID.test(item.rowId)) {
         console.warn(`Not sending ${table} ${item.rowId}: its id is not a UUID`);

@@ -3,6 +3,7 @@ import { subDays, subMonths } from 'date-fns';
 import { RETENTION_CLEANUP_EVERY_MS, RETENTION_TRACE_DAYS } from '@/config';
 import { clinicIso } from '@/format/date';
 
+import { AppError } from '../appError';
 import type { LocalDb } from './local';
 import { queueWrite, TABLES, type Table } from './repository';
 
@@ -81,7 +82,7 @@ const readMonths = async (db: LocalDb): Promise<number | null> => {
   if (row === null) return null;
   const months = Number(row.value);
   if (!Number.isInteger(months) || months < 1) {
-    throw new Error(`settings.retention_months is not a whole number of months: ${row.value}`);
+    throw new AppError('bad-setting', `settings.retention_months is not a whole number of months: ${row.value}`);
   }
   return months;
 };

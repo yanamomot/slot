@@ -146,6 +146,9 @@ export const SCHEMAS = {
   settings: z.object({ key: z.string().min(1), value: z.string(), ...sync }),
 } satisfies { [T in PullTable]: z.ZodType<LocalRow> };
 
+/** The id of a row the phone could not read: a UUID carries no record's value and finds the row at once. */
+const ROW_ID = z.object({ id: z.uuid() });
+
 type Pulled = { table: PullTable; rows: LocalRow[] };
 
 type Unread = { ok: false; result: PullResult };
@@ -166,7 +169,9 @@ const readTable = async (
       const parsed = SCHEMAS[table].safeParse(raw);
       if (!parsed.success) {
         const fields = parsed.error.issues.map(({ path, code }) => `${path.join('.')} ${code}`);
-        return { ok: false, result: invalid(`${table} row not understood, ${fields.join(', ')}`) };
+        const id = ROW_ID.safeParse(raw);
+        const row = id.success ? `${table} row ${id.data.id}` : `${table} row`;
+        return { ok: false, result: invalid(`${row} not understood, ${fields.join(', ')}`) };
       }
       rows.push(parsed.data);
     }

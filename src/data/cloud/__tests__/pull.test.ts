@@ -192,7 +192,10 @@ describe('pullChanges', () => {
     const result = await pullChanges(db, cloud.read);
 
     // Where it is and what is wrong, never the value itself.
-    expect(result).toEqual({ kind: 'invalid', message: 'patients row not understood, phone_e164 invalid_format' });
+    expect(result).toEqual({
+      kind: 'invalid',
+      message: `patients row ${PATIENT} not understood, phone_e164 invalid_format`,
+    });
     expect((await loadAll(db)).rooms).toEqual([]);
     expect(await lastVersion()).toBeUndefined();
   });
