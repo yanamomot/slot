@@ -15,6 +15,18 @@ describe('free time', () => {
     expect(freeTimes(data, demoId('room-endo'), TODAY, 30, DEMO_NOW)).toEqual(['11:00', '12:45', '13:15']);
   });
 
+  it('steps on from the end of a visit booked by hand off the steps, not from the opening', () => {
+    const [first] = appointments;
+    if (!first) throw new Error('The demo has visits');
+    const byHand = { ...first, roomId: demoId('room-us'), startsAt: isoAt('2026-12-21', '09:10'), durationMin: 20 };
+    const day = { ...data, appointments: [byHand] };
+    expect(freeTimes(day, demoId('room-us'), '2026-12-21', 20, DEMO_NOW).slice(0, 3)).toEqual([
+      '09:30',
+      '09:50',
+      '10:10',
+    ]);
+  });
+
   it('keeps the second procedure off the first one of the same patient and off the break (2.5)', () => {
     expect(freeTimes(data, demoId('room-us'), TODAY, 20, DEMO_NOW, [{ start: '11:00', end: '11:30' }])).toEqual([
       '10:20',
