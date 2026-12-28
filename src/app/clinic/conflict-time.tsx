@@ -9,7 +9,7 @@ import { hoursOf } from '@/features/booking/slots';
 import { WeekStrip } from '@/features/day/WeekStrip';
 import { announceNewTime } from '@/features/settings/TimeChange';
 import { useChange } from '@/features/settings/change';
-import { choiceTimes } from '@/features/settings/conflicts';
+import { choiceNoFreeReason, choiceTimes } from '@/features/settings/conflicts';
 import { dayKeyOf } from '@/format/date';
 import { shortNameOf } from '@/format/text';
 import { useBottomSpace } from '@/hooks/useBottomSpace';
@@ -60,7 +60,11 @@ const ConflictTime = () => {
           onOpenCalendar={() => router.push({ pathname: '/clinic/conflict-calendar', params: { id } })}
         />
         {times.length === 0 ? (
-          <NoFreeTimeCard day={day} roomName={room.name} closed={!hoursOf(after, appointment.roomId, day)} />
+          <NoFreeTimeCard
+            day={day}
+            roomName={room.name}
+            reason={choiceNoFreeReason(after, resolutions, appointment, day, data.now)}
+          />
         ) : (
           <FreeTimes
             day={day}

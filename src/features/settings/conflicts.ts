@@ -11,7 +11,9 @@ import {
   toSpan,
   freeTimes,
   nearestFree,
+  noFreeReason,
   type ClockSpan,
+  type NoFreeReason,
   type Slot,
 } from '@/features/booking/slots';
 import { dayKeyOf, formatTime, isoAt, momentOf, type DayKey } from '@/format/date';
@@ -207,6 +209,16 @@ export const comingVisits = (
   return state.appointments.filter((item) => item.status === 'active' && !isOver(item, nowMs) && match(item));
 };
 
+const choiceSchedule = (
+  state: ClinicState,
+  resolutions: readonly Resolution[],
+  appointment: Appointment,
+  day: DayKey,
+) => {
+  const schedule = scheduleForChoice(state, resolutions, appointment.id);
+  return { schedule, busy: personBusy(appointmentsOfDay(schedule.appointments, day), appointment) };
+};
+
 /** The free times "Інший час" offers one conflict on a day (9.5): the room of the visit after the
  * change and the other resolutions, clear of the person's other visits. */
 export const choiceTimes = (
@@ -216,15 +228,20 @@ export const choiceTimes = (
   day: DayKey,
   now: string,
 ): string[] => {
-  const schedule = scheduleForChoice(state, resolutions, appointment.id);
-  return freeTimes(
-    schedule,
-    appointment.roomId,
-    day,
-    appointment.durationMin,
-    now,
-    personBusy(appointmentsOfDay(schedule.appointments, day), appointment),
-  );
+  const { schedule, busy } = choiceSchedule(state, resolutions, appointment, day);
+  return freeTimes(schedule, appointment.roomId, day, appointment.durationMin, now, busy);
+};
+
+/** Why `choiceTimes` offers no time on a day. */
+export const choiceNoFreeReason = (
+  state: ClinicState,
+  resolutions: readonly Resolution[],
+  appointment: Appointment,
+  day: DayKey,
+  now: string,
+): NoFreeReason => {
+  const { schedule, busy } = choiceSchedule(state, resolutions, appointment, day);
+  return noFreeReason(schedule, appointment.roomId, day, appointment.durationMin, now, busy);
 };
 
 /** "Не скасовувати" on a visit she chose to cancel: the time it had before, if that is still free, else no

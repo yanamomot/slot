@@ -3,15 +3,29 @@ import { useTheme } from '@/theme/theme';
 import { Card } from '@/ui/Card';
 import { Text } from '@/ui/Text';
 
+import type { NoFreeReason } from './slots';
+
 export type NoFreeTimeCardProps = {
   day: DayKey;
   roomName: string;
-  /** The room does not work that day (a day off or a closure), rather than being fully booked. */
-  closed: boolean;
+  reason: NoFreeReason;
+};
+
+const reasonText = (reason: NoFreeReason, roomName: string): string => {
+  switch (reason) {
+    case 'closed':
+      return 'Цього дня кабінет не працює';
+    case 'too_long':
+      return 'Послуга не вміщається в робочий час кабінету';
+    case 'passed':
+      return 'Сьогодні вільний час уже минув';
+    case 'full':
+      return `${roomName}: цього дня все зайнято`;
+  }
 };
 
 /** A day with no free time on step 3 and on a move (4.3, 5.3). */
-export const NoFreeTimeCard = ({ day, roomName, closed }: NoFreeTimeCardProps) => {
+export const NoFreeTimeCard = ({ day, roomName, reason }: NoFreeTimeCardProps) => {
   const { space } = useTheme();
   return (
     <Card style={{ padding: space.lg, gap: space.sm, alignItems: 'center' }}>
@@ -19,7 +33,7 @@ export const NoFreeTimeCard = ({ day, roomName, closed }: NoFreeTimeCardProps) =
         У {formatDayAccusative(day)}, вільного часу немає
       </Text>
       <Text variant="caption" color="textMuted" style={{ textAlign: 'center' }}>
-        {closed ? 'Цього дня кабінет не працює' : `${roomName}: цього дня все зайнято`}
+        {reasonText(reason, roomName)}
       </Text>
     </Card>
   );

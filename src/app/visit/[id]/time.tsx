@@ -139,7 +139,11 @@ const MoveTime = () => {
         />
         {full ? (
           <>
-            <NoFreeTimeCard day={day} roomName={room.name} closed={!hoursOf(data, service.roomId, day)} />
+            <NoFreeTimeCard
+              day={day}
+              roomName={room.name}
+              reason={view.kind === 'times' && view.noFree ? view.noFree : 'closed'}
+            />
             {view.kind === 'times' && view.suggestion && (
               <SuggestionCard
                 label="Найближче вільне"

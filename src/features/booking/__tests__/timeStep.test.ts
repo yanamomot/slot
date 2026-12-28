@@ -32,6 +32,7 @@ describe('step 3', () => {
       kind: 'times',
       free: ['11:00', '12:45', '13:15'],
       suggestion: { kind: 'nearest', slot: { day: TODAY, time: '11:00' } },
+      noFree: null,
     });
   });
 
@@ -49,6 +50,7 @@ describe('step 3', () => {
       kind: 'times',
       free: [],
       suggestion: { kind: 'nearest', slot: { day: '2026-12-21', time: '08:00' } },
+      noFree: 'full',
     });
   });
 
@@ -100,7 +102,7 @@ describe('step 3 texts', () => {
   });
 
   it('adds a time set by hand to the free times in order', () => {
-    const view = { kind: 'times' as const, free: ['09:00', '10:00'], suggestion: null };
+    const view = { kind: 'times' as const, free: ['09:00', '10:00'], suggestion: null, noFree: null };
     expect(shownTimes(view, { day: TODAY, time: '09:20' })).toEqual(['09:00', '09:20', '10:00']);
     expect(shownTimes(view, { day: TODAY, time: '10:00' })).toEqual(['09:00', '10:00']);
     expect(shownTimes({ kind: 'no_hours' }, null)).toEqual([]);

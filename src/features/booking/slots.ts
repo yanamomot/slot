@@ -3,6 +3,7 @@ import type { Appointment, ClockTime, Closure, DailyBreak, WorkingHours } from '
 import { appointmentsOfDay } from '@/data/visit';
 import {
   addDaysToKey,
+  dayKeyOf,
   formatTime,
   HOURS_PER_DAY,
   isoWeekdayOf,
@@ -107,13 +108,12 @@ export const overlaps = <Time extends number | ClockTime>(
 /** A wall-clock span in minutes. */
 export const toSpan = ({ start, end }: ClockSpan): Span => ({ start: minutesOf(start), end: minutesOf(end) });
 
-/** Every free start time of a procedure in a room on a day, later than now. */
-export const freeTimes = (
+/** Every start time of a procedure that the room's day has room for, gone by or not. */
+const fittingTimes = (
   data: ScheduleData,
   roomId: string,
   day: DayKey,
   durationMin: number,
-  now: string,
   patientBusy: readonly ClockSpan[] = [],
 ): ClockTime[] => {
   const hours = hoursOf(data, roomId, day);
@@ -122,7 +122,6 @@ export const freeTimes = (
   const close = minutesOf(hours.end);
   const busy = [...busyOf(data, roomId, day), ...patientBusy].map(toSpan);
   const anchors = [open, ...busy.map(({ end }) => end)].filter((anchor) => anchor >= open && anchor < close);
-  const nowMs = new Date(now).getTime();
 
   const starts = new Set<number>();
   for (const anchor of anchors) {
@@ -132,10 +131,42 @@ export const freeTimes = (
       starts.add(start);
     }
   }
-  return [...starts]
-    .sort((a, b) => a - b)
-    .map(clockOf)
-    .filter((time) => momentOf(day, time).getTime() > nowMs);
+  return [...starts].sort((a, b) => a - b).map(clockOf);
+};
+
+/** Every free start time of a procedure in a room on a day, later than now. */
+export const freeTimes = (
+  data: ScheduleData,
+  roomId: string,
+  day: DayKey,
+  durationMin: number,
+  now: string,
+  patientBusy: readonly ClockSpan[] = [],
+): ClockTime[] => {
+  const nowMs = new Date(now).getTime();
+  return fittingTimes(data, roomId, day, durationMin, patientBusy).filter(
+    (time) => momentOf(day, time).getTime() > nowMs,
+  );
+};
+
+export type NoFreeReason = 'closed' | 'too_long' | 'passed' | 'full';
+
+/** Why a day with no free time (`freeTimes` gave none) has none, so she is not sent to look for visits
+ * that are not there. */
+export const noFreeReason = (
+  data: ScheduleData,
+  roomId: string,
+  day: DayKey,
+  durationMin: number,
+  now: string,
+  patientBusy: readonly ClockSpan[] = [],
+): NoFreeReason => {
+  if (!hoursOf(data, roomId, day)) return 'closed';
+  const emptyDay = { ...data, appointments: [], closures: [] };
+  if (fittingTimes(emptyDay, roomId, day, durationMin).length === 0) return 'too_long';
+  // A time that fits and is still not offered today has gone by.
+  const passed = day === dayKeyOf(now) && fittingTimes(data, roomId, day, durationMin, patientBusy).length > 0;
+  return passed ? 'passed' : 'full';
 };
 
 /** The first free time from a day on; null when no working day of the room is long enough. A caller that

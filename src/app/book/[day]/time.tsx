@@ -176,9 +176,7 @@ const TimeStep = () => {
           </Card>
         ) : (
           <>
-            {view.free.length === 0 && (
-              <NoFreeTimeCard day={day} roomName={room.name} closed={!hoursOf(data, service.roomId, day)} />
-            )}
+            {view.noFree && <NoFreeTimeCard day={day} roomName={room.name} reason={view.noFree} />}
             {suggestion && (
               <SuggestionCard
                 {...suggestionText(suggestion, today, index)}
