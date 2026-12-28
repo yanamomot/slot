@@ -78,6 +78,8 @@ const SearchScreen = () => {
         // A short query can match a large part of the base, so only the cards on screen are drawn.
         <FlashList
           data={results}
+          // FlashList holds the first card on screen in place by default: better matches would appear above it.
+          maintainVisibleContentPosition={{ disabled: true }}
           keyExtractor={(result) => result.patient.id}
           renderItem={({ item }) => <SearchResultCard result={item} onBook={() => book(item.patient.id)} />}
           ListHeaderComponent={

@@ -118,6 +118,8 @@ const RecentCallsScreen = () => {
       <FlashList
         ListFooterComponent={ToastSpacer}
         data={recentCalls}
+        // FlashList holds the first row on screen in place by default: a new call would appear above it.
+        maintainVisibleContentPosition={{ disabled: true }}
         keyExtractor={(entry) => entry.id}
         renderItem={({ item: entry }) => {
           const number = formatPhone(entry.phoneE164);
