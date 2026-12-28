@@ -139,7 +139,7 @@ const Conflicts = () => {
           <View style={{ paddingTop: space.md }}>
             <Banner tone="warning">
               <Text color="warningText">
-                Не забудьте попередити пацієнтів — після збереження покажемо, кому подзвонити.
+                Не забудьте попередити пацієнтів. Після збереження покажемо, кому подзвонити.
               </Text>
             </Banner>
             <ToastSpacer />

@@ -109,7 +109,11 @@ const RecentCallsScreen = () => {
 
   return (
     <>
-      <ScreenHeader title="Останні дзвінки" subtitle="Натисніть — номер підставиться" onBack={() => router.back()} />
+      <ScreenHeader
+        title="Останні дзвінки"
+        subtitle="Натисніть на дзвінок, щоб підставити номер"
+        onBack={() => router.back()}
+      />
       {/* A week of a clinic's phone is hundreds of calls, so only the rows on screen are drawn. */}
       <FlashList
         ListFooterComponent={ToastSpacer}

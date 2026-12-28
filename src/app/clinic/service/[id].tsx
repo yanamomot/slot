@@ -229,7 +229,7 @@ const ServiceEdit = () => {
           </WheelCard>
         </View>
         <TextField
-          label={existing ? 'Ціна, ₴ — для нових записів' : 'Ціна, ₴'}
+          label={existing ? 'Ціна для нових записів, ₴' : 'Ціна, ₴'}
           value={price}
           onChangeText={(text) => setPrice(onlyDigits(text))}
           maxLength={PRICE_MAX_DIGITS}
@@ -283,7 +283,7 @@ const ServiceEdit = () => {
         >
           <SheetBox>
             <Text>
-              Уже записані пацієнти — по {formatDuration(existing.durationMin)}.
+              У вже записаних пацієнтів тривалість поки {formatDuration(existing.durationMin)}.
               {overlapping.length > 0 && (
                 <>
                   {' '}
@@ -302,9 +302,7 @@ const ServiceEdit = () => {
             }}
           />
           <Button
-            label={
-              overlapping.length > 0 ? 'Змінити й для записаних — далі вибрати новий час' : 'Змінити й для записаних'
-            }
+            label={overlapping.length > 0 ? 'Змінити й для записаних і вибрати новий час' : 'Змінити й для записаних'}
             variant="primaryOutline"
             size="large"
             onPress={saveForBooked}
@@ -326,9 +324,9 @@ const ServiceEdit = () => {
                   {people} {pluralUk(people, ['людина', 'людини', 'людей'])}
                 </Text>
                 {pluralUk(people, [
-                  ' вже записана на неї наперед — її записи залишаться.',
-                  ' вже записані на неї наперед — їхні записи залишаться.',
-                  ' вже записані на неї наперед — їхні записи залишаться.',
+                  ' вже записана на неї наперед. Її записи залишаться.',
+                  ' вже записані на неї наперед. Їхні записи залишаться.',
+                  ' вже записані на неї наперед. Їхні записи залишаться.',
                 ])}
               </Text>
             )}

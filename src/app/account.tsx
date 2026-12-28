@@ -54,7 +54,7 @@ const CloudBanner = ({
         </Text>
         {lastSyncedAt !== null && (
           <Text variant="caption" color="primaryText">
-            Останнє збереження в хмару — {formatLastSynced(lastSyncedAt, openedAt)}
+            Востаннє збережено в хмару {formatLastSynced(lastSyncedAt, openedAt)}
           </Text>
         )}
       </Banner>
@@ -170,7 +170,7 @@ const Account = () => {
       <BottomSheet visible={sheet === 'confirm'} onClose={() => setSheet(null)} title="Вийти з акаунта?">
         <SheetBox>
           <Text>
-            Записи залишаться в хмарі, а з цього телефона зникнуть. Щоб знову їх побачити, увійдіть через Google — вони
+            Записи залишаться в хмарі, а з цього телефона зникнуть. Щоб знову їх побачити, увійдіть через Google. Вони
             відновляться.
           </Text>
           {refused > 0 && (
