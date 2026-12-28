@@ -92,6 +92,8 @@ type DataContextValue = {
   unbook: (booking: Booking) => Promise<boolean>;
   /** Visits of the last booking, marked "✓ щойно додано" on the day (2.7). */
   justAdded: ReadonlySet<string>;
+  /** The visits of the last booking or move: the day drops a room filter that would hide them. */
+  justPlaced: ReadonlySet<string>;
   setAttended: (appointmentId: string, attended: boolean | null) => Promise<boolean>;
   setReminder: (appointmentId: string, reminder: ReminderMark | null) => Promise<boolean>;
   /** Moves a visit to another time and maybe another procedure; its marks start over. Gives the visit
@@ -174,6 +176,7 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
   const [bug, setBug] = useState<Error | null>(null);
   if (bug) throw bug;
   const [justAdded, setJustAdded] = useState<ReadonlySet<string>>(new Set());
+  const [justPlaced, setJustPlaced] = useState<ReadonlySet<string>>(new Set());
   const newId = () => randomUUID();
 
   /** Waits for her answer to «Не вдалося зберегти на телефоні», outside the write queue, so the sync and
@@ -254,6 +257,7 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
       const booking = newBooking(patient, items.length, newId, replacing);
       if (!(await commit(booked(patient, items, booking, replacing)))) return null;
       setJustAdded(new Set(booking.appointmentIds));
+      setJustPlaced(new Set(booking.appointmentIds));
       return booking;
     },
     unbook: async (booking) => {
@@ -262,9 +266,14 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
       return saved !== null;
     },
     justAdded,
+    justPlaced,
     setAttended: async (appointmentId, attended) => (await commit(attendedSet(appointmentId, attended))) !== null,
     setReminder: async (appointmentId, reminder) => (await commit(reminderSet(appointmentId, reminder, now))) !== null,
-    move: (appointmentId, to) => changeVisit(appointmentId, moved(appointmentId, to, now)),
+    move: async (appointmentId, to) => {
+      const previous = await changeVisit(appointmentId, moved(appointmentId, to, now));
+      if (previous) setJustPlaced(new Set([appointmentId]));
+      return previous;
+    },
     changeAddons: (appointmentId, addons) => changeVisit(appointmentId, addonsChanged(appointmentId, addons)),
     cancel: (appointmentId) => changeVisit(appointmentId, cancelled(appointmentId, now)),
     restore: async (previous) => (await commit(visitRestored(previous))) !== null,

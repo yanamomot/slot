@@ -14,7 +14,7 @@ import { MarkSheet } from '@/features/day/MarkSheet';
 import { PastToggle } from '@/features/day/PastToggle';
 import { PastVisitCard } from '@/features/day/PastVisitCard';
 import { TimeGroupCard } from '@/features/day/TimeGroupCard';
-import { buildDayView, isClosedDay, type DayRow, type DayView } from '@/features/day/dayView';
+import { buildDayView, isClosedDay, roomFilterAfter, type DayRow, type DayView } from '@/features/day/dayView';
 import { useCalls } from '@/features/calls/CallsProvider';
 import { buildRemindersView } from '@/features/reminders/remindersView';
 import { useHint } from '@/features/hints/useHint';
@@ -68,6 +68,13 @@ const DayScreen = () => {
   const [roomId, setRoomId] = useState<string | null>(null);
   const [pastOpen, setPastOpen] = useState(false);
   const [markRow, setMarkRow] = useState<DayRow | null>(null);
+
+  // A booking or a move in another room must not vanish behind the filter.
+  const [seenPlaced, setSeenPlaced] = useState(data.justPlaced);
+  if (seenPlaced !== data.justPlaced) {
+    setSeenPlaced(data.justPlaced);
+    setRoomId(roomFilterAfter(roomId, data.justPlaced, data.appointments));
+  }
 
   const view = buildDayView(data, day, roomId);
   const reminders = view.kind === 'today' ? buildRemindersView(data) : null;

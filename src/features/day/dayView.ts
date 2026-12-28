@@ -221,3 +221,10 @@ export const buildDayView = (data: DayData, day: DayKey, roomId: string | null):
 
   return { kind, total: allRows.length, hidden, closedWhole, past, current, upcoming, minutesToNext };
 };
+
+/** The room filter once visits were booked or moved: back to all rooms if one of them would be hidden. */
+export const roomFilterAfter = (
+  roomId: string | null,
+  placed: ReadonlySet<string>,
+  appointments: readonly Appointment[],
+): string | null => (appointments.some((item) => placed.has(item.id) && item.roomId !== roomId) ? null : roomId);
