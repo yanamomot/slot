@@ -182,7 +182,19 @@ describe('pullChanges', () => {
     expect(cloud.reads.filter(({ table }) => table === 'patients')).toEqual([
       { table: 'patients', afterVersion: 0 },
       { table: 'patients', afterVersion: SYNC_BATCH_ROWS },
+      { table: 'patients', afterVersion: SYNC_BATCH_ROWS + 1 },
     ]);
+  });
+
+  it('reads all of a table when the cloud gives fewer rows a request than asked for', async () => {
+    cloud.put(
+      'patients',
+      ...[1, 2, 3].map((version) => patient(`00000000-0000-4000-8000-00000000000${version}`, version)),
+    );
+    const capped: CloudReader = (table, columns, afterVersion) => cloud.read(table, columns, afterVersion, 2);
+
+    expect(await pullChanges(db, capped)).toEqual({ kind: 'done', changed: 3, requeued: 0 });
+    expect(await lastVersion()).toBe('3');
   });
 
   it('applies nothing when one row cannot be taken', async () => {
@@ -228,6 +240,7 @@ describe('pullChanges', () => {
     await db.runAsync('INSERT INTO outbox (table_name, row_id) VALUES (?, ?)', ['patients', queued]);
 
     cloud.purge('patients', PATIENT);
+    cloud.reads.length = 0;
     const applied: [number, number][] = [];
     const result = await pullChanges(db, cloud.read, {
       fromScratch: true,
@@ -239,7 +252,7 @@ describe('pullChanges', () => {
       [0, 2],
       [2, 2],
     ]);
-    expect(cloud.reads.at(-1)?.afterVersion).toBe(0);
+    expect(cloud.reads[0]?.afterVersion).toBe(0);
     const data = await loadAll(db);
     expect(data.patients.map(({ id }) => id)).toEqual([queued]);
     expect(data.rooms.map(({ id }) => id)).toEqual([ROOM]);
@@ -338,7 +351,11 @@ describe('a full reload of a cloud that lacks rows of the phone', () => {
     // The last version read is the cloud's again, so the next pull is an ordinary one.
     cloud.reads.length = 0;
     expect(await pullChanges(db, cloud.read)).toMatchObject({ requeued: 0 });
-    expect(cloud.reads.filter(({ table }) => table === 'rooms')).toHaveLength(1);
+    // One pass over the pages: a second start from the beginning would mean it took the cloud for behind again.
+    expect(cloud.reads.filter(({ table }) => table === 'rooms')).toEqual([
+      { table: 'rooms', afterVersion: 0 },
+      { table: 'rooms', afterVersion: 2 },
+    ]);
   });
 
   it('does not send back a visit older than the window', async () => {
