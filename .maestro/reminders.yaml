@@ -5,13 +5,15 @@ tags: [visit]
 ---
 - runFlow: common/launch.yaml
 - tapOn: 'Обдзвонити на завтра.*'
-- tapOn: 'Так, підтвердив: .*'
-- assertVisible: 'Змінити позначку: .*підтвердив'
-- tapOn: 'Змінити позначку: .*підтвердив'
+# Two demo visits are confirmed already and one did not answer, so every step names Гнатюк, who has no mark.
+- tapOn: 'Так, підтвердив: Гнатюк Тарас'
+- assertVisible: 'Змінити позначку: Гнатюк Тарас, підтвердив'
+- tapOn: 'Змінити позначку: Гнатюк Тарас, підтвердив'
 - assertVisible: 'Пацієнт підтвердив запис.*'
 - tapOn: 'Прибрати позначку'
-- assertNotVisible: 'Змінити позначку: .*підтвердив'
-- tapOn: 'Перенести: .*'
+- assertNotVisible: 'Змінити позначку: Гнатюк Тарас, підтвердив'
+- assertVisible: 'Так, підтвердив: Гнатюк Тарас'
+- tapOn: 'Перенести: Гнатюк Тарас'
 - assertVisible: 'Перенести · послуга'
 - back
 - assertVisible: 'Обдзвонити на завтра'

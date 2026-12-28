@@ -8,9 +8,19 @@ tags: [settings]
 - tapOn: 'Змінити: Гастроскопія,.*'
 - tapOn: 'Гастроскопія'
 - inputText: ' 2'
-- hideKeyboard
-- scrollUntilVisible:
-    element: 'Приховати послугу'
+# A tap on a label closes the keyboard (the form lets taps outside a control dismiss it); hideKeyboard
+# cannot close it on this screen.
+- tapOn: 'Тривалість'
+# The form is full of add-on fields: a swipe that starts on one can focus it and open the keyboard, so
+# scroll along the left edge, outside the cards.
+- repeat:
+    while:
+      notVisible: 'Приховати послугу'
+    times: 8
+    commands:
+      - swipe:
+          start: 2%, 75%
+          end: 2%, 30%
 - tapOn: 'Приховати послугу'
 - assertVisible: 'Вийти без збереження?'
 - tapOn: 'Ні, залишитися'
