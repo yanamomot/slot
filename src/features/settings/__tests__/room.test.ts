@@ -10,7 +10,8 @@ import {
   copyDay,
   dayValid,
   hoursChanged,
-  hoursValid,
+  hoursBlocker,
+  hoursFault,
   newRoomDraft,
   openDay,
   removeBreak,
@@ -64,8 +65,23 @@ describe('room drafts (10.1–10.4)', () => {
     const later = { ...draft, hours: { ...draft.hours, 1: { start: '08:00', end: '13:00' } } };
     expect(hoursChanged(draft, later)).toBe(true);
     expect(hoursChanged(draft, { ...draft, name: 'Інша' })).toBe(false);
-    expect(hoursValid(later)).toBe(true);
-    expect(hoursValid({ ...draft, breaks: { 1: [{ start: '13:00', end: '12:00' }] } })).toBe(false);
+    expect(hoursBlocker(later)).toBeNull();
+    expect(hoursBlocker({ ...draft, breaks: { 1: [{ start: '13:00', end: '12:00' }] } })).toBe(
+      'Виправте час, позначений червоним: Пн',
+    );
+  });
+
+  it('names every day whose time is wrong, the hours or a break', () => {
+    const draft = roomDraftOf(clinic, endo);
+    const wrong = {
+      ...draft,
+      hours: { ...draft.hours, 6: { start: '12:00', end: '08:00' } },
+      breaks: { ...draft.breaks, 1: [{ start: '13:00', end: '12:00' }] },
+    };
+    expect(hoursFault(wrong, 6)).toBe(true);
+    expect(hoursFault(wrong, 1)).toBe(false);
+    expect(hoursFault(wrong, 7)).toBe(false);
+    expect(hoursBlocker(wrong)).toBe('Виправте час, позначений червоним: Пн, Сб');
   });
 });
 
@@ -163,7 +179,7 @@ describe('copyDay', () => {
     const copied = copyDay(week, 1, [2], { hours: false, breaks: true });
     expect(copied.hours[2]).toEqual({ start: '08:00', end: '11:00' });
     expect(dayValid(copied, 2)).toBe(false);
-    expect(hoursValid(copied)).toBe(false);
+    expect(hoursBlocker(copied)).toBe('Виправте час, позначений червоним: Вт');
   });
 
   it('leaves a day off as it is when only breaks are copied, and says it cannot take them', () => {

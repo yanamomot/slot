@@ -6,6 +6,8 @@ import type { RoomColorKey } from '@/theme/tokens';
 
 import { WEEKDAYS } from '@/data/types';
 
+import { WEEKDAY_SHORT } from './hoursText';
+
 // A room while it is edited (10.1–10.4): its name, colour, hours of each weekday and the breaks of
 // each working day, saved into the settings at once.
 
@@ -68,14 +70,23 @@ export const breakFaults = (draft: RoomDraft, day: Weekday): boolean[] => {
   );
 };
 
-/** A day's hours end after they start, and none of its breaks is wrong (`breakFaults`). */
-export const dayValid = (draft: RoomDraft, day: Weekday): boolean => {
+/** A working day's own hours end before they start (its breaks have `breakFaults`). */
+export const hoursFault = (draft: RoomDraft, day: Weekday): boolean => {
   const hours = draft.hours[day];
-  return (hours === undefined || ordered(hours)) && !breakFaults(draft, day).some(Boolean);
+  return hours !== undefined && !ordered(hours);
 };
 
-/** Every day of the week is valid: the room can be saved. */
-export const hoursValid = (draft: RoomDraft): boolean => WEEKDAYS.every((day) => dayValid(draft, day));
+/** A day's hours end after they start, and none of its breaks is wrong (`breakFaults`). */
+export const dayValid = (draft: RoomDraft, day: Weekday): boolean =>
+  !hoursFault(draft, day) && !breakFaults(draft, day).some(Boolean);
+
+/** Why the hours cannot be kept yet: the days with a time marked red. Null when every day is valid. */
+export const hoursBlocker = (draft: RoomDraft): string | null => {
+  const days = WEEKDAYS.filter((day) => !dayValid(draft, day));
+  return days.length === 0
+    ? null
+    : `Виправте час, позначений червоним: ${days.map((day) => WEEKDAY_SHORT[day]).join(', ')}`;
+};
 
 const weekOf = (draft: RoomDraft) =>
   JSON.stringify(WEEKDAYS.map((day) => [draft.hours[day] ?? null, draft.breaks[day] ?? []]));

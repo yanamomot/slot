@@ -17,7 +17,7 @@ tags: [settings]
     text: 'Копіювати'
     index: 0
     below: 'Субота'
-- tapOn: 'Зберегти години'
+- tapOn: 'Готово'
 - assertVisible: 'Пн–Сб 09:00–16:00'
 - assertVisible: '.*Вт, Сб 12:30–13:30 і 13:30–14:00.*'
 - tapOn: 'Зберегти'
