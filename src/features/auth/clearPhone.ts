@@ -30,6 +30,13 @@ export const forgetWipeOwed = (): void => {
   }
 };
 
+/** A sign-out she asked for: the records leave the phone after it. The mark comes first and throws when it
+ * cannot be kept, so the session does not end with the records staying behind. */
+export const signOutOwingWipe = async (signOut: () => Promise<boolean>): Promise<void> => {
+  markWipeOwed();
+  if (!(await signOut())) forgetWipeOwed();
+};
+
 type Steps = {
   /** Takes the records off the phone; rejects when it cannot. */
   wipe: () => Promise<void>;

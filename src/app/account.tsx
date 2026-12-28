@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { waitingOf } from '@/data/queue';
 import { useData } from '@/data/store';
 import { useAuth, useSignedInEmail } from '@/features/auth/AuthProvider';
-import { forgetWipeOwed, markWipeOwed } from '@/features/auth/clearPhone';
+import { signOutOwingWipe } from '@/features/auth/clearPhone';
 import { reportError } from '@/features/crashes/reportProblem';
 import { useSync } from '@/features/sync/SyncProvider';
 import { REPORTED, TROUBLE_TITLES } from '@/features/sync/SyncNotice';
@@ -120,8 +120,7 @@ const Account = () => {
     // The gate of the root layout drops every screen of the app and opens the sign-in screen, which takes
     // the records off the phone (`useClearPhone`) and offers it again if it fails. A mark that cannot be
     // kept throws here, before the session ends, and `fail` says so.
-    markWipeOwed();
-    if (!(await signOut())) forgetWipeOwed();
+    await signOutOwingWipe(signOut);
   };
 
   // Still signed in, with nothing lost: the sheet says so and what to do, so the tap is never ignored.

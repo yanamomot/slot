@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import { reportError } from '@/features/crashes/reportProblem';
 
-import { clearPhone, forgetWipeOwed, isWipeOwed, markWipeOwed } from '../clearPhone';
+import { clearPhone, forgetWipeOwed, isWipeOwed, markWipeOwed, signOutOwingWipe } from '../clearPhone';
 
 const mockStore = new Map<string, string>();
 
@@ -38,6 +38,25 @@ describe('clearPhone', () => {
 
   it('owes nothing after a sign-in again', () => {
     forgetWipeOwed();
+    expect(isWipeOwed()).toBe(false);
+  });
+});
+
+describe('signOutOwingWipe', () => {
+  beforeEach(() => mockStore.clear());
+
+  it('owes the wipe before the session ends, so a restart in between still wipes', async () => {
+    let owedAtSignOut = false;
+    await signOutOwingWipe(() => {
+      owedAtSignOut = isWipeOwed();
+      return Promise.resolve(true);
+    });
+    expect(owedAtSignOut).toBe(true);
+    expect(isWipeOwed()).toBe(true);
+  });
+
+  it('owes nothing when the session did not end', async () => {
+    await signOutOwingWipe(() => Promise.resolve(false));
     expect(isWipeOwed()).toBe(false);
   });
 });
