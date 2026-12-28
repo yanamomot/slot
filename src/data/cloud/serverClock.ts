@@ -51,6 +51,12 @@ export const skewNow = (
   return Math.abs(apart) > CLOCK_SET_AFTER_MS ? null : clock.skew;
 };
 
+/** The least the server's time can be now (ms), by a measurement and the steady clock since: the steady
+ * clock stands still while the phone sleeps, so the true time is this or later. It holds after a sleep or a
+ * clock set by hand, when `skewNow` no longer does. */
+export const serverTimeAtLeast = (clock: ServerClock, steadyNow: number = performance.now()): number =>
+  clock.phoneAt - clock.skew + (steadyNow - clock.steadyAt);
+
 /** The server's time now (ms), as the latest answer of the cloud tells it; null when that is not known. */
 export const serverNow = (): number | null => {
   const skew = skewNow(measured);
