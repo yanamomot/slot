@@ -11,6 +11,7 @@ import { hoursOf } from '@/features/booking/slots';
 import { WeekStrip } from '@/features/day/WeekStrip';
 import { isClosedDay } from '@/features/day/dayView';
 import { AffectedVisits } from '@/features/settings/AffectedVisits';
+import { DateBoxes } from '@/features/settings/DateBoxes';
 import { ClosureRow } from '@/features/settings/ClosureRow';
 import { useChange } from '@/features/settings/change';
 import { isCloseDraftChanged, useCloseDraft, type CloseEdge } from '@/features/settings/closeDraft';
@@ -29,7 +30,7 @@ import { conflictsOf } from '@/features/settings/conflicts';
 import { TimeBox } from '@/features/settings/TimeBox';
 import { TimeSheet } from '@/features/settings/TimeSheet';
 import { useClinicSave } from '@/features/settings/useClinicSave';
-import { dayKeyOf, formatDayAccusative, formatShortDate } from '@/format/date';
+import { dayKeyOf, formatDayAccusative } from '@/format/date';
 import { countAppointments, pluralUk } from '@/format/plural';
 import { capitalize } from '@/format/text';
 import { useBackPress } from '@/hooks/useBackPress';
@@ -39,14 +40,12 @@ import { useTheme } from '@/theme/theme';
 import { BottomBar } from '@/ui/BottomBar';
 import { BottomSheet } from '@/ui/BottomSheet';
 import { Button } from '@/ui/Button';
-import { Card } from '@/ui/Card';
 import { DisabledReason } from '@/ui/DisabledReason';
 import { FilterChip } from '@/ui/FilterChip';
 import { LeaveSheet } from '@/ui/LeaveSheet';
 import { RadioOption } from '@/ui/RadioOption';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
-import { Tappable } from '@/ui/Tappable';
 
 /** "Перенести обидва й закрити" (11.4). */
 const moveLabel = (count: number): string =>
@@ -63,7 +62,7 @@ const CloseTime = () => {
   const saveClosure = useClinicSave('leave');
   const saveReopen = useClinicSave('stay');
   const { draft, update } = useCloseDraft();
-  const { colors, radius, space } = useTheme();
+  const { space } = useTheme();
   const toastSpace = useToastSpace();
   const [confirm, setConfirm] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -232,31 +231,7 @@ const CloseTime = () => {
             <Text variant="caption" weight="semibold" color="textMuted">
               Дні
             </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-              {(['from', 'to'] as const).map((edge, index) => (
-                <View key={edge} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-                  {index === 1 && <Text color="textMuted">—</Text>}
-                  <Card style={{ flex: 1, borderColor: colors.borderInput }}>
-                    <Tappable
-                      accessibilityRole="button"
-                      accessibilityLabel={`${edge === 'from' ? 'З' : 'По'}: ${formatShortDate(draft[edge])}`}
-                      onPress={() => openCalendar(edge)}
-                      style={{
-                        alignItems: 'center',
-                        paddingVertical: space.sm,
-                        borderRadius: radius.md,
-                        overflow: 'hidden',
-                      }}
-                    >
-                      <Text variant="caption" color="textMuted">
-                        {edge === 'from' ? 'з' : 'по'}
-                      </Text>
-                      <Text weight="bold">{formatShortDate(draft[edge])}</Text>
-                    </Tappable>
-                  </Card>
-                </View>
-              ))}
-            </View>
+            <DateBoxes from={draft.from} to={draft.to} onPick={openCalendar} />
             <Text variant="caption" color="textMuted">
               Закриється {daysBetween(draft.from, draft.to)}{' '}
               {pluralUk(daysBetween(draft.from, draft.to), ['день', 'дні', 'днів'])}.
