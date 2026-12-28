@@ -60,13 +60,17 @@ const SearchScreen = () => {
         <SearchField
           value={text}
           onChangeText={setText}
-          placeholder="Прізвище або номер"
-          accessibilityLabel="Прізвище або телефон"
+          placeholder="Прізвище, ім’я або номер"
+          accessibilityLabel="Прізвище, ім’я або телефон"
           autoFocus
         />
       </View>
 
-      {query.kind === 'none' ? null : query.kind === 'short' ? (
+      {query.kind === 'none' ? (
+        <Text variant="caption" color="textMuted" style={{ textAlign: 'center', padding: space.xl }}>
+          Знайдіть пацієнта, щоб подзвонити, записати знову або відкрити його записи
+        </Text>
+      ) : query.kind === 'short' ? (
         <Text variant="caption" color="textMuted" style={{ textAlign: 'center', padding: space.xl }}>
           Введіть щонайменше {SEARCH_MIN_DIGITS} {pluralUk(SEARCH_MIN_DIGITS, ['цифру', 'цифри', 'цифр'])} номера
         </Text>

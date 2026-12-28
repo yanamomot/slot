@@ -16,7 +16,7 @@ export const countAppointments = (count: number): string =>
 
 const PEOPLE_COLLECTIVE: Readonly<Record<number, string>> = { 2: 'двоє', 3: 'троє', 4: 'четверо' };
 
-/** "двоє", as in "Лисенко · двоє на номер"; from five on, "5 людей". */
+/** "двоє", as in "Лисенко · на цьому номері двоє"; from five on, "5 людей". */
 export const countPeople = (count: number): string =>
   PEOPLE_COLLECTIVE[count] ?? `${count} ${pluralUk(count, ['людина', 'людини', 'людей'])}`;
 
