@@ -25,7 +25,12 @@ export const FirstRun = ({ hasRoom, onOpenSettings }: FirstRunProps) => {
         Наприклад, «Ендоскопія» з годинами роботи і послугами «Гастроскопія», «Колоноскопія». Після цього можна
         записувати пацієнтів.
       </Text>
-      <Button label="Відкрити налаштування" size="large" onPress={onOpenSettings} style={{ marginTop: space.sm }} />
+      <Button
+        label={hasRoom ? 'Відкрити налаштування' : 'Додати кабінет'}
+        size="large"
+        onPress={onOpenSettings}
+        style={{ marginTop: space.sm }}
+      />
     </View>
   );
 };

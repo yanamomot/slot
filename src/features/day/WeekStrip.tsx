@@ -19,7 +19,7 @@ export type WeekStripProps = {
   onOpenCalendar: () => void;
 };
 
-/** "14 – 20 грудня", the Календар button and the seven days of the week (2.1, 2.4). */
+/** "14 – 20 грудня", the "Вибрати день" button (it opens the month) and the seven days of the week (2.1, 2.4). */
 export const WeekStrip = ({ day, today, isClosed, pastDisabled, onSelect, onOpenCalendar }: WeekStripProps) => {
   const { space } = useTheme();
   const week = weekOf(day);
@@ -30,7 +30,7 @@ export const WeekStrip = ({ day, today, isClosed, pastDisabled, onSelect, onOpen
         <Text weight="bold" style={{ flex: 1, paddingLeft: space.xs }}>
           {formatWeekRange(week)}
         </Text>
-        <Button label="Календар" icon={Calendar} variant="secondary" onPress={onOpenCalendar} />
+        <Button label="Вибрати день" icon={Calendar} variant="secondary" onPress={onOpenCalendar} />
       </View>
       <View style={{ flexDirection: 'row', gap: space.xs }}>
         {week.map((item) => {
