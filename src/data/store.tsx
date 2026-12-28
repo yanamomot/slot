@@ -2,7 +2,7 @@ import { randomUUID } from 'expo-crypto';
 import type { LocalDb } from './db/local';
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 
-import { dayKeyOf } from '@/format/date';
+import { dayKeyOf, type DayKey } from '@/format/date';
 
 import {
   addonsChanged,
@@ -43,7 +43,6 @@ import {
 import { newestStamp } from './db/retention';
 import { useRetention } from './db/useRetention';
 import { useClock } from './clock';
-import { demoDataOn } from './demo';
 import { createSerial } from './serial';
 import type { QueuedCount } from './queue';
 import type {
@@ -145,6 +144,13 @@ type DataContextValue = {
 };
 
 const DataContext = createContext<DataContextValue | null>(null);
+
+/** The demo data moved to a day. Imported inside `if (__DEV__)`, which a release build removes before it
+ * bundles, so the demo data stays out of the release bundle. */
+const demoDayOn = async (day: DayKey): Promise<StoredData> => {
+  if (__DEV__) return (await import('./demo')).demoDataOn(day);
+  throw new Error('The demo data is put back only in a dev build');
+};
 
 type DataProviderProps = { db: LocalDb; initial: StoredData; restored: boolean; children: ReactNode };
 
@@ -266,7 +272,8 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     dismissSaveFailed: () => answerFailure(false),
     resetDemo: async (empty = false) => {
       if (!__DEV__) throw new Error('The demo data is put back only in a dev build');
-      const saved = await commit(() => (empty ? EMPTY_DATA : demoDataOn(dayKeyOf(now))));
+      const day = empty ? EMPTY_DATA : await demoDayOn(dayKeyOf(now));
+      const saved = await commit(() => day);
       if (!saved) return false;
       // An emptied test cloud gets the whole day, not only the rows that differ.
       await queueWrite(() => queueEverything(db));

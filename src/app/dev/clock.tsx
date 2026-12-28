@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent } from 'react';
 import { View } from 'react-native';
 
 import { useClock } from '@/data/clock';
-import { DEMO_NEXT_MORNING, DEMO_NOW } from '@/data/demo';
+import { DEMO_NEXT_MORNING, DEMO_NOW } from '@/data/demoMoments';
 import { useTheme } from '@/theme/theme';
 import { Text } from '@/ui/Text';
 

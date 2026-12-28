@@ -11,7 +11,6 @@ import { AppState, Linking, PermissionsAndroid } from 'react-native';
 
 import { CALL_END_CHECK_MS, CALL_LOG_DAYS } from '@/config';
 import { useClock } from '@/data/clock';
-import { demoCallsOn } from '@/data/demo';
 import type { ActiveCall, CallLogEntry } from '@/data/types';
 import { MS_PER_MINUTE, MINUTES_PER_HOUR, HOURS_PER_DAY, clinicIso, dayKeyOf } from '@/format/date';
 import { checkPhone } from '@/format/phone';
@@ -26,6 +25,8 @@ import { latestOnly } from './latestOnly';
 // The phone's calls for step 1 (2.2, 3.1): the call on the line from caller ID, and the call log of the
 // last days. Both are read from the phone each time and never stored (specification: row 3). A dev build
 // with the clock pinned to the demo moment (Maestro, slot://dev/clock) shows the prototype's calls instead.
+
+type DemoCalls = typeof import('@/data/demo').demoCallsOn;
 
 export type Access = 'granted' | 'denied';
 
@@ -128,6 +129,18 @@ export const CallsProvider = ({ children }: { children: ReactNode }) => {
   const { now, pinned } = useClock();
   const [snapshot, setSnapshot] = useState<Snapshot>(NOTHING);
   const [demoCallOn, setDemoCallOn] = useState(true);
+  const [demoCalls, setDemoCalls] = useState<DemoCalls | null>(null);
+
+  // The demo calls are imported inside `if (__DEV__)`, which a release build removes before it bundles,
+  // so the demo data stays out of the release bundle.
+  useEffect(() => {
+    if (__DEV__ && pinned !== null) {
+      import('@/data/demo').then(
+        ({ demoCallsOn }) => setDemoCalls(() => demoCallsOn),
+        (error: unknown) => console.error('Could not load the demo calls', error),
+      );
+    }
+  }, [pinned]);
 
   // Read on start, on every return to the app (she may have talked meanwhile) and when caller ID sees a
   // new call while the app is open.
@@ -159,7 +172,7 @@ export const CallsProvider = ({ children }: { children: ReactNode }) => {
     return () => clearInterval(timer);
   }, [lineKey]);
 
-  const demo = __DEV__ && pinned !== null ? demoCallsOn(dayKeyOf(now)) : null;
+  const demo = __DEV__ && pinned !== null && demoCalls !== null ? demoCalls(dayKeyOf(now)) : null;
 
   const value: CallsValue = {
     ...(demo

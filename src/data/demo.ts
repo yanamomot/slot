@@ -17,14 +17,13 @@ import type { StoredData } from './db/repository';
 import { addDaysToKey, addDaysToMoment, dayKeyOf, daysBetweenKeys, DAYS_PER_WEEK, type DayKey } from '@/format/date';
 
 import { demoId } from './demoIds';
+import { DEMO_NOW } from './demoMoments';
 
 // Test data of the prototype: the demo day Tuesday 15 December 2026 at 10:15, the past Monday
 // (screen 7.6) and the reminder calls for Wednesday (7.3). The unit tests use it as it is; a dev build
 // moves it to the day of its clock (`demoDataOn`, slot://dev/reset). Names and numbers are made up.
 
-export const DEMO_NOW = '2026-12-15T10:15:00+02:00';
-/** The morning after the demo day, for a flow that crosses midnight. */
-export const DEMO_NEXT_MORNING = '2026-12-16T08:00:00+02:00';
+export { DEMO_NEXT_MORNING, DEMO_NOW } from './demoMoments';
 
 export const rooms: readonly Room[] = [
   { id: demoId('room-endo'), name: 'Ендоскопія', color: 'blue', hidden: false },
