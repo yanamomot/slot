@@ -66,8 +66,9 @@ const LocalData = ({ children }: { children: ReactNode }) => {
 };
 
 /** The phone's database refused a change: nothing changed, the screen it came from stays with what she
- * typed, and "Спробувати ще раз" tries the same change again. Refused again, the report goes to Yana by
- * itself: the error log in it says why. Only «Закрити без збереження» gives the change up, and says so. */
+ * typed, and "Спробувати ще раз" tries the same change again. Refused again, the sheet comes back with another title,
+ * so she sees the retry ran, and the report goes to Yana by itself: the error log in it says why. Only
+ * «Закрити без збереження» gives the change up, and says so. */
 const SaveFailedSheet = () => {
   const { saveFailed, saveFailedAgain, retrySave, dismissSaveFailed } = useData();
   const { report } = useSync();
@@ -80,8 +81,12 @@ const SaveFailedSheet = () => {
       visible={saveFailed}
       // A tap outside or Back would drop the change with no word: only the button below gives it up.
       onClose={() => undefined}
-      title="Не вдалося зберегти на телефоні"
-      subtitle="Зміну не збережено. Спробуйте ще раз. Якщо не вийде, напишіть Яні. Звіт про це вона отримає автоматично."
+      title={saveFailedAgain ? 'Знову не вдалося зберегти' : 'Не вдалося зберегти на телефоні'}
+      subtitle={
+        saveFailedAgain
+          ? 'Зміну не збережено. Напишіть Яні. Звіт про це вона отримає автоматично.'
+          : 'Зміну не збережено. Спробуйте ще раз. Якщо не вийде, напишіть Яні. Звіт про це вона отримає автоматично.'
+      }
     >
       <Button label="Спробувати ще раз" variant="primary" size="large" onPress={retrySave} />
       <Button label="Закрити без збереження" variant="outline" size="large" onPress={dismissSaveFailed} />
