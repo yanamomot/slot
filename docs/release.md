@@ -12,7 +12,7 @@ The runtime version is the native fingerprint, so an OTA update only reaches APK
 ## Order of a release
 
 1. Commit.
-2. If `supabase/migrations/` changed, [push the migrations to the cloud](release/cloud.md) **before** the app that needs them.
+2. If `supabase/migrations/` changed, [push the migrations to the cloud](release/cloud.md) **before** the app that needs them. The release check stops an update while its cloud lacks one.
 3. [Check and publish to `preview`](release/ota.md), then try it on a test phone.
 4. Repeat for `production`.
 
