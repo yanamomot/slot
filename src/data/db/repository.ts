@@ -172,11 +172,14 @@ const writeTable = async (
     .map((column) => `${quoted(column)} = excluded.${quoted(column)}`)
     .join(', ');
   const upsert = `INSERT INTO ${table} (${names}) VALUES (${slots}) ON CONFLICT (id) DO UPDATE SET ${updates}, deleted = 0`;
-  for (const { row } of upserts) {
-    await db.runAsync(
-      upsert,
-      columns.map((column) => row[column]),
-    );
+  for (const { id, row } of upserts) {
+    const values = columns.map((column) => {
+      const value = row[column];
+      // A column left unbound would be written as NULL over what the row holds.
+      if (value === undefined) throw new Error(`No ${column} for row ${id} of ${table}`);
+      return value;
+    });
+    await db.runAsync(upsert, values);
   }
   for (const id of [...removedIds, ...upserts.map((upserted) => upserted.id)]) {
     await queueRow(db, table, id);
