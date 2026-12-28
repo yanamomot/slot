@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react
 import { View } from 'react-native';
 
 import { useClock } from '@/data/clock';
-import { serverClock, skewNow, subscribeServerClock } from '@/data/cloud/serverClock';
+import { serverClock, serverTimeAtLeast, skewNow, subscribeServerClock } from '@/data/cloud/serverClock';
 import { useData } from '@/data/store';
 import { reportError } from '@/features/crashes/reportProblem';
 import { useSync } from '@/features/sync/SyncProvider';
@@ -37,7 +37,8 @@ export const ClockNotice = () => {
     if (stampNeeded) readStamp();
   }, [status.lastSyncedAt, stampNeeded]);
 
-  if (!isClockWrong({ phoneNow: Date.parse(phoneNow), skew, stamp })) return null;
+  const last = measured && { skew: measured.skew, serverAtLeast: serverTimeAtLeast(measured) };
+  if (!isClockWrong({ phoneNow: Date.parse(phoneNow), skew, stamp, last })) return null;
 
   return (
     <View style={{ paddingTop: space.lg, paddingHorizontal: space.lg }}>

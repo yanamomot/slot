@@ -9,6 +9,7 @@ import type { Release } from '@/data/release';
 import { waitingOf } from '@/data/queue';
 import { reportError } from '@/features/crashes/reportProblem';
 import { useSync } from '@/features/sync/SyncProvider';
+import { waitOutlookOf } from '@/features/sync/syncView';
 import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomSheet } from '@/ui/BottomSheet';
@@ -62,7 +63,7 @@ const install = async (release: Release, show: (step: Step) => void, cancel: Abo
 };
 
 export const UpdateNotice = () => {
-  const { queued, state } = useSync();
+  const { queued, status } = useSync();
   const { space } = useTheme();
   const [release, setRelease] = useState<Release | null>(null);
   const [step, setStep] = useState<Step>({ kind: 'offered' });
@@ -135,7 +136,7 @@ export const UpdateNotice = () => {
     if (release !== null) run(release);
   });
   // The cloud refuses the changes: waiting will not send them, so the wait offers to update at once.
-  const stuck = step.kind === 'waiting' && state.kind === 'failed';
+  const stuck = step.kind === 'waiting' && waitOutlookOf(status, queued).kind === 'refused';
   useEffect(() => {
     if (saved && explained) startAfterWait();
   }, [saved, explained]);

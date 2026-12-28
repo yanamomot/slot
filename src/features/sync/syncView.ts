@@ -1,4 +1,5 @@
 import { SYNC_STUCK_REPORT_MS } from '@/config';
+import { waitingOf } from '@/data/queue';
 import type { QueuedCount } from '@/data/store';
 import { reportProblem } from '@/features/crashes/reportProblem';
 import { addDaysToKey, dayKeyOf, formatAt, formatShortDate, formatTime, MS_PER_MINUTE } from '@/format/date';
@@ -29,6 +30,17 @@ export const syncStateOf = ({ status, queued, relogin, now }: Input): SyncState 
   if (queued.pending === 0 || status.problem === null) return { kind: 'saved' };
   if (status.problem === 'cloudDown') return { kind: 'cloudDown', stuck };
   return { kind: 'offline', pending: queued.pending, stuck };
+};
+
+/** What waiting does for the changes still to go (`waitingOf`): they go by themselves once the internet
+ * is back, or never while the cloud answers them with an error. A change refused earlier is not among
+ * them, so it does not make the wait hopeless (the state above still tells of it). */
+export type WaitOutlook = { kind: 'refused' } | { kind: 'offline'; waiting: number } | { kind: 'other' };
+
+export const waitOutlookOf = (status: SyncStatus, queued: QueuedCount): WaitOutlook => {
+  if (status.problem === 'failed') return { kind: 'refused' };
+  if (status.problem === 'offline') return { kind: 'offline', waiting: waitingOf(queued) };
+  return { kind: 'other' };
 };
 
 /** The messages of a cloud out of reach promise that Yana is told, and the app sends her nothing else:

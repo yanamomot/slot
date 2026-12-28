@@ -26,8 +26,10 @@ export const WeekStrip = ({ day, today, isClosed, pastDisabled, onSelect, onOpen
 
   return (
     <View style={{ gap: space.md }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <Text weight="bold" style={{ flex: 1, paddingLeft: space.xs }}>
+      {/* The button goes under the dates when both do not fit in one line (a large phone font): the dates
+          keep their natural width (flexBasis 'auto'), so their words never break beside the button. */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
+        <Text weight="bold" style={{ flexGrow: 1, flexShrink: 1, paddingLeft: space.xs }}>
           {formatWeekRange(week)}
         </Text>
         <Button label="Вибрати день" icon={Calendar} variant="secondary" onPress={onOpenCalendar} />

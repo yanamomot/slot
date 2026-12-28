@@ -13,7 +13,7 @@ import { CALL_END_CHECK_MS, CALL_LOG_DAYS } from '@/config';
 import { useClock } from '@/data/clock';
 import type { ActiveCall, CallLogEntry } from '@/data/types';
 import { MS_PER_MINUTE, MINUTES_PER_HOUR, HOURS_PER_DAY, clinicIso, dayKeyOf } from '@/format/date';
-import { reportError } from '@/features/crashes/reportProblem';
+import { reportErrorOnce } from '@/features/crashes/reportProblem';
 import { checkPhone } from '@/format/phone';
 
 import PhoneCalls from '@modules/phone-calls/src/PhoneCallsModule';
@@ -28,6 +28,14 @@ import { latestOnly } from './latestOnly';
 // with the clock pinned to the demo moment (Maestro, slot://dev/clock) shows the prototype's calls instead.
 
 type DemoCalls = typeof import('@/data/demo').demoCallsOn;
+
+/** The demo calls. Imported inside `if (__DEV__)`, which a release build removes before it bundles, so the
+ * demo data stays out of the release bundle; a module function, because React Compiler skips a component
+ * with an `import()` in it. */
+const loadDemoCalls = async (): Promise<DemoCalls> => {
+  if (__DEV__) return (await import('@/data/demo')).demoCallsOn;
+  throw new Error('The demo calls exist only in a dev build');
+};
 
 export type Access = 'granted' | 'denied';
 
@@ -93,7 +101,7 @@ const readRecent = async (granted: boolean): Promise<readonly CallLogEntry[] | n
   try {
     return callLogEntries(await PhoneCalls.readCallLog(Date.now() - CALL_LOG_SPAN_MS));
   } catch (error) {
-    reportError('Could not read the call log; the last list stays', error);
+    reportErrorOnce('Could not read the call log; the last list stays', error);
     return null;
   }
 };
@@ -122,7 +130,7 @@ const refresh = (setSnapshot: Dispatch<SetStateAction<Snapshot>>) => {
     (reading) => {
       if (reading) setSnapshot((last) => ({ ...reading, recentCalls: reading.recentCalls ?? last.recentCalls }));
     },
-    (error: unknown) => reportError('Could not read the phone calls', error),
+    (error: unknown) => reportErrorOnce('Could not read the phone calls', error),
   );
 };
 
@@ -132,12 +140,10 @@ export const CallsProvider = ({ children }: { children: ReactNode }) => {
   const [demoCallOn, setDemoCallOn] = useState(true);
   const [demoCalls, setDemoCalls] = useState<DemoCalls | null>(null);
 
-  // The demo calls are imported inside `if (__DEV__)`, which a release build removes before it bundles,
-  // so the demo data stays out of the release bundle.
   useEffect(() => {
     if (__DEV__ && pinned !== null) {
-      import('@/data/demo').then(
-        ({ demoCallsOn }) => setDemoCalls(() => demoCallsOn),
+      loadDemoCalls().then(
+        (demoCallsOn) => setDemoCalls(() => demoCallsOn),
         (error: unknown) => console.error('Could not load the demo calls', error),
       );
     }
@@ -166,8 +172,9 @@ export const CallsProvider = ({ children }: { children: ReactNode }) => {
       try {
         if (lineKeyOf(PhoneCalls.currentCall()) !== lineKey) refresh(setSnapshot);
       } catch (error) {
-        // A throw in a timer would close the app; the check simply runs again on the next tick.
-        reportError('Could not check the call on the line', error);
+        // A throw in a timer would close the app; the check simply runs again on the next tick, and the
+        // failure is reported once, not every few seconds.
+        reportErrorOnce('Could not check the call on the line', error);
       }
     }, CALL_END_CHECK_MS);
     return () => clearInterval(timer);

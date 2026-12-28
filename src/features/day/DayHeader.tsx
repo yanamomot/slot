@@ -82,11 +82,6 @@ export const DayHeader = ({
               Записати на минулий день не можна. Виберіть сьогодні або пізніший день.
             </Text>
           )}
-          {noServices && (
-            <Text variant="caption" weight="semibold" color="textMuted" accessibilityLiveRegion="polite">
-              Немає послуг для запису
-            </Text>
-          )}
           <SyncLine state={sync} />
         </View>
         {!past && (
@@ -104,7 +99,14 @@ export const DayHeader = ({
         )}
       </View>
       {noServices && (
-        <Button label="Відкрити налаштування" variant="soft" onPress={() => router.push('/clinic/services')} />
+        // Lines of their own under the button: beside it, a large phone font would stretch the note over
+        // many lines of the header, which does not scroll.
+        <>
+          <Text variant="caption" weight="semibold" color="textMuted" accessibilityLiveRegion="polite">
+            Немає послуг для запису
+          </Text>
+          <Button label="Відкрити налаштування" variant="soft" onPress={() => router.push('/clinic/services')} />
+        </>
       )}
     </View>
   );

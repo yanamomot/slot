@@ -1,6 +1,6 @@
 import { Check, Clock, Phone, type LucideIcon } from '@/ui/icons';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { AccessibilityInfo, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -52,13 +52,18 @@ const Onboarding = () => {
     callerId: calls.callerIdOn === true,
   };
   const [answers, setAnswers] = useState<Partial<Record<Permission, Answer>>>({});
-  const ask = (key: Permission) => {
+  // The answer is said aloud here: a line that mounts together with its text stays silent in TalkBack.
+  const ask = (key: Permission, later: string) => {
     setAnswers((last) => ({ ...last, [key]: undefined }));
     (key === 'callLog' ? calls.allowCallLog() : calls.allowCallerId()).then(
-      (allowed) => setAnswers((last) => ({ ...last, [key]: allowed ? undefined : 'refused' })),
+      (allowed) => {
+        setAnswers((last) => ({ ...last, [key]: allowed ? undefined : 'refused' }));
+        if (!allowed) AccessibilityInfo.announceForAccessibility(later);
+      },
       (error: unknown) => {
         reportError(`Could not ask for ${key}`, error);
         setAnswers((last) => ({ ...last, [key]: 'failed' }));
+        AccessibilityInfo.announceForAccessibility(ASK_FAILED);
       },
     );
   };
@@ -90,7 +95,6 @@ const Onboarding = () => {
                   variant="caption"
                   weight="semibold"
                   color={answers[key] === 'failed' ? 'dangerText' : 'warningText'}
-                  accessibilityLiveRegion="polite"
                 >
                   {answers[key] === 'failed' ? ASK_FAILED : later}
                 </Text>
@@ -104,7 +108,7 @@ const Onboarding = () => {
                 </Text>
               </View>
             ) : (
-              <Button label="Дозволити" accessibilityLabel={`Дозволити: ${title}`} onPress={() => ask(key)} />
+              <Button label="Дозволити" accessibilityLabel={`Дозволити: ${title}`} onPress={() => ask(key, later)} />
             )}
           </Card>
         ))}
