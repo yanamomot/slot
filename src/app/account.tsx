@@ -220,7 +220,7 @@ const Account = () => {
                 вона подивиться, і тоді можна буде вийти.
               </Text>
             </SheetBox>
-            <Button label="Надіслати звіт" variant="danger" size="large" onPress={sync.sendReport} />
+            <Button label="Надіслати звіт" size="large" onPress={sync.sendReport} />
           </>
         ) : (
           <SheetBox>
