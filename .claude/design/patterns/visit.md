@@ -20,8 +20,10 @@ lives in `MoveDraftProvider` (`src/features/move/draft.tsx`); data changes in
 
 ## Rules
 
-- Every name on the day and in past visits opens the card (`NameRow onOpen`);
-  «Перенести ›» in the reminders opens step 1 of the move directly.
+- Every name on the day, in past visits and in the reminders opens the card
+  (`NameRow onOpen`); «Перенести ›» in the reminders opens step 1 of the move
+  directly. A reminder mark («Підтвердив ▾», «Не взяв слухавку ▾» in the
+  `warning` tone) opens `ReminderSheet`, which can take it off.
 - Move and cancel only for an active visit of today or later that she has
   not marked «Прийшов».
 - A move is the booking steps in two: `ServicePicker mode="one"`, then the

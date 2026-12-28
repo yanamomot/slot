@@ -1,5 +1,5 @@
 # Reminder calls for tomorrow (7.3): a confirmed mark can be changed later from its «Підтвердив ▾», and
-# «Перенести ›» opens step 1 of the move, with "Назад" back to the list.
+# «Перенести ›» opens step 1 of the move, with "Назад" back to the list. The name opens the visit card.
 appId: com.yanamomot.slot
 tags: [visit]
 ---
@@ -15,5 +15,9 @@ tags: [visit]
 - assertVisible: 'Так, підтвердив: Гнатюк Тарас'
 - tapOn: 'Перенести: Гнатюк Тарас'
 - assertVisible: 'Перенести · послуга'
+- back
+- assertVisible: 'Обдзвонити на завтра'
+- tapOn: 'Гнатюк Тарас'
+- assertVisible: 'Скасувати запис'
 - back
 - assertVisible: 'Обдзвонити на завтра'

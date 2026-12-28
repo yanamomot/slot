@@ -19,7 +19,7 @@ import { Text } from '@/ui/Text';
 export type ReminderCardProps = {
   row: DayRow;
   onSetReminder: (row: DayRow, reminder: ReminderMark) => void;
-  /** Opens the choice of another mark for a confirmed visit. */
+  /** Opens the choice of another mark for a visit already marked. */
   onChangeMark: (row: DayRow) => void;
 };
 
@@ -46,6 +46,8 @@ export const ReminderCard = ({ row, onSetReminder, onChangeMark }: ReminderCardP
         <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
           <NameRow
             name={patient.name}
+            // The card holds «Скасувати запис», for a patient who says on the phone they will not come.
+            onOpen={() => router.push({ pathname: '/visit/[id]', params: { id: appointment.id, from: 'reminders' } })}
             action={
               // Step 1 of the move straight away; "Назад" from it returns to this list.
               <Button
@@ -55,7 +57,7 @@ export const ReminderCard = ({ row, onSetReminder, onChangeMark }: ReminderCardP
                 onPress={() =>
                   router.push({
                     pathname: '/visit/[id]/service',
-                    params: { id: row.appointment.id, from: 'reminders' },
+                    params: { id: appointment.id, from: 'reminders' },
                   })
                 }
               />
@@ -71,9 +73,12 @@ export const ReminderCard = ({ row, onSetReminder, onChangeMark }: ReminderCardP
             />
           )}
           {reminder === 'no_answer' && (
-            <Text variant="caption" weight="bold" color="warningText">
-              Не взяв слухавку
-            </Text>
+            <MarkPill
+              label="Не взяв слухавку"
+              tone="warning"
+              accessibilityLabel={`Змінити позначку: ${patient.name}, не взяв слухавку`}
+              onPress={() => onChangeMark(row)}
+            />
           )}
         </View>
       </View>
