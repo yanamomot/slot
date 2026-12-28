@@ -109,7 +109,7 @@ const PatientEdit = () => {
             </Text>
             <Text>{formatPhone(twin.phoneE164)}</Text>
             <Text variant="caption" color="textMuted">
-              Якщо зберегти, у записах буде дві однакові людини, а візити кожної залишаться окремо.
+              Якщо зберегти, у записах будуть дві однакові людини, а візити кожної залишаться окремо.
             </Text>
           </SheetBox>
         )}

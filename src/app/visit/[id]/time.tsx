@@ -138,11 +138,18 @@ const MoveTime = () => {
         />
         {full ? (
           <>
-            <NoFreeTimeCard
-              day={day}
-              roomName={room.name}
-              reason={view.kind === 'times' && view.noFree ? view.noFree : 'closed'}
-            />
+            {view.kind === 'no_hours' ? (
+              <Card style={{ padding: space.lg, gap: space.md }}>
+                <Text weight="bold">У цього кабінету ще не задано годин роботи</Text>
+                <Button
+                  label="Відкрити налаштування"
+                  variant="secondary"
+                  onPress={() => router.push({ pathname: '/clinic/room/[id]', params: { id: room.id } })}
+                />
+              </Card>
+            ) : (
+              <NoFreeTimeCard day={day} roomName={room.name} reason={view.noFree ?? 'closed'} />
+            )}
             {view.kind === 'times' && view.suggestion && (
               <SuggestionCard
                 label="Найближче вільне"

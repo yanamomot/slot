@@ -41,7 +41,7 @@ export const DateBoxes = ({ from, to, onPick }: DateBoxesProps) => {
           key={edge}
           style={[{ flexDirection: 'row', alignItems: 'center', gap: space.md }, stacked ? null : { flex: 1 }]}
         >
-          {edge === 'to' && !stacked && <Text color="textMuted">—</Text>}
+          {edge === 'to' && !stacked && <Text color="textMuted">–</Text>}
           <Card style={{ flex: 1, borderColor: colors.borderInput }}>
             <Tappable
               accessibilityRole="button"

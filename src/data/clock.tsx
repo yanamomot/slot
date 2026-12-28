@@ -14,6 +14,8 @@ type ClockValue = {
   phoneNow: string;
   /** The pinned moment of a dev build, null when the clock is real. */
   pinned: string | null;
+  /** The current moment read right now, not at the last minute: for a save retried minutes after the tap. */
+  readNow: () => string;
   /** Dev only: fixes the clock to a moment, or null to let it run again. */
   pin: (moment: string | null) => void;
 };
@@ -53,7 +55,9 @@ export const ClockProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <ClockContext.Provider value={{ now: pinned ?? real, phoneNow: real, pinned, pin }}>
+    <ClockContext.Provider
+      value={{ now: pinned ?? real, phoneNow: real, pinned, pin, readNow: () => pinned ?? readClock() }}
+    >
       {children}
     </ClockContext.Provider>
   );

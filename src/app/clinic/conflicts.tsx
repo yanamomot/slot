@@ -3,6 +3,7 @@ import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { useClock } from '@/data/clock';
 import { byId, lookupIn } from '@/data/lookup';
 import { useData } from '@/data/store';
 import { useUndo } from '@/data/undo';
@@ -42,6 +43,7 @@ import { Text } from '@/ui/Text';
 const Conflicts = () => {
   const router = useGuardedRouter();
   const data = useData();
+  const { readNow } = useClock();
   const { change, changed, resolve, browse, finish } = useChange();
   const live = useConflictList();
   const { offerUndo } = useUndo();
@@ -87,7 +89,8 @@ const Conflicts = () => {
       setSaving(list);
       let done = false;
       await saveOnce(
-        (current) => savedChoices(current, change.apply, settled, change.since, data.now),
+        // A retried save may come minutes after the tap: what has passed is judged at the save itself.
+        (current) => savedChoices(current, change.apply, settled, change.since, readNow()),
         (revert) => {
           done = true;
           // Every visit left the list: no one to call, so it ends as a change with no conflicts does.
@@ -185,7 +188,7 @@ const Conflicts = () => {
         ListHeaderComponent={
           <Text color="textMuted" style={{ paddingBottom: space.md }}>
             {none
-              ? 'Записів, які треба перенести, не залишилося.'
+              ? `Переносити вже нікого, але зміна ще не збережена. Натисніть «${saveLabel}» внизу.`
               : 'Застосунок підібрав найближчий вільний час. Для кожного можна вибрати інший час або скасувати запис.'}
           </Text>
         }

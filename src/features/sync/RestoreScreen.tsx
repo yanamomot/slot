@@ -107,7 +107,10 @@ export const RestoreScreen = ({ restore, onRetry }: RestoreScreenProps) => {
             </Text>
           )}
           <Button label="Спробувати ще раз" variant="primary" size="large" onPress={onRetry} />
-          <Button label="Вийти з акаунта" variant="outline" size="large" onPress={leave} />
+          {/* Without internet the sign-in after it cannot work, and she would be left on the sign-in screen. */}
+          {restore.cause !== 'offline' && (
+            <Button label="Вийти з акаунта" variant="outline" size="large" onPress={leave} />
+          )}
         </BottomBar>
       )}
     </View>

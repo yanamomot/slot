@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { KeyboardAvoidingView, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { KeyboardAvoidingView, View, type TextInputInstance } from 'react-native';
 
 import { BOOKING_STEPS, NO_SHOW_WARNING_FROM } from '@/config';
 import { useData } from '@/data/store';
@@ -44,6 +44,12 @@ const PatientStep = () => {
   const data = useData();
   const calls = useCalls();
   const { draft, setName, typePhone: setPhoneText, takeNumber, otherPerson } = useBookingDraft();
+  // "Інша людина" takes her straight to the name, which sits above the choice (TalkBack focus included).
+  const nameField = useRef<TextInputInstance>(null);
+  const chooseOtherPerson = () => {
+    otherPerson();
+    nameField.current?.focus();
+  };
   const { space } = useTheme();
   const [phoneTouched, setPhoneTouched] = useState(false);
   const [contactsFailed, setContactsFailed] = useState(false);
@@ -118,6 +124,7 @@ const PatientStep = () => {
         <Card style={{ padding: space.lg, gap: space.lg }}>
           <View style={{ gap: space.sm }}>
             <TextField
+              ref={nameField}
               label="Пацієнт"
               value={draft.name}
               onChangeText={setName}
@@ -130,7 +137,7 @@ const PatientStep = () => {
                 label="Записати іншу людину на цей номер"
                 variant="soft"
                 style={{ alignSelf: 'flex-start' }}
-                onPress={otherPerson}
+                onPress={chooseOtherPerson}
               />
             )}
             {!askWho && noShowWarning}
@@ -166,7 +173,7 @@ const PatientStep = () => {
               label="Інша людина"
               hint="Ввести нове ім’я"
               selected={otherPersonChosen(known !== undefined, draft)}
-              onPress={otherPerson}
+              onPress={chooseOtherPerson}
             />
             {noShowWarning}
           </View>

@@ -61,7 +61,7 @@ export const firstStalePick = (
 
 /** What the time step says about a pick that cannot stay. */
 export const staleText = (state: Exclude<PickState, 'free'>, time: string): string =>
-  state === 'passed' ? 'Цей час уже минув. Виберіть інший.' : `Час ${time} уже зайнятий. Виберіть інший.`;
+  state === 'passed' ? 'Цей час уже минув. Виберіть інший.' : `Час ${time} уже не вільний. Виберіть інший.`;
 
 /** The id of the time step of one service: its index, "0" for the first (opened with no index). */
 export const timeStepId = (index: unknown): string => (typeof index === 'string' ? index : '0');

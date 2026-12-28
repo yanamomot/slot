@@ -23,6 +23,13 @@ project=$([[ $environment == preview ]] && echo slot-test || echo slot-prod)
 # Taken out of the environment at once, so the checks and tools started below never inherit the password.
 db_url=${RELEASE_DB_URL:-}
 unset RELEASE_DB_URL
+# Asked before the long checks, so she is not called back to the terminal minutes later.
+if [[ -z $db_url ]]; then
+  [[ -t 0 ]] || fail "type the session pooler URL of $project when asked (run this in your own terminal), or set RELEASE_DB_URL in the shell"
+  read -rsp "Session pooler URL of $project: " db_url
+  echo
+fi
+[[ -n $db_url ]] || fail "no database URL of $project"
 
 cd "$(git rev-parse --show-toplevel)"
 changes=$(git status --porcelain --untracked-files=normal)
@@ -46,12 +53,6 @@ json_of() {
 }
 
 # An update that reads columns its cloud lacks has every pull refused (docs/release/cloud.md).
-if [[ -z $db_url ]]; then
-  [[ -t 0 ]] || fail "type the session pooler URL of $project when asked (run this in your own terminal), or set RELEASE_DB_URL in the shell"
-  read -rsp "Session pooler URL of $project: " db_url
-  echo
-fi
-[[ -n $db_url ]] || fail "no database URL of $project"
 listed=$(npx supabase migration list --remote="$db_url") ||
   fail "could not list the migrations of $project:"$'\n'"$listed"
 missing=$(

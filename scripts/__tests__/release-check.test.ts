@@ -153,12 +153,12 @@ describe('release-check.sh', () => {
     expect(calls()).toEqual([...CHECKS, MIGRATIONS]);
   });
 
-  it('asks for the database URL in a terminal only, never reading it from a file', () => {
+  it('asks for the database URL in a terminal only, never from a file, before the long checks', () => {
     const result = check(['preview', 'build-1'], { RELEASE_DB_URL: '' });
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('session pooler URL of slot-test');
-    expect(calls()).toEqual(CHECKS);
+    expect(calls()).toEqual([]);
   });
 
   it('refuses another fingerprint, though eas-cli exits with 0', () => {

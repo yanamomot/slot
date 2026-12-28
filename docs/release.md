@@ -16,4 +16,6 @@ The runtime version is the native fingerprint, so an OTA update only reaches APK
 3. [Check and publish to `preview`](release/ota.md), then try it on a test phone.
 4. Repeat for `production`.
 
+Between a new APK's build and its install on the clinic's phone, that phone still runs the old build. An update for it is published from the commit the old build was made from, with the old build's id as the second argument (`scripts/publish-update.sh production <old-build-id>`): an update from a newer `main` carries the new native fingerprint and reaches no phone.
+
 When something is wrong after a release, read [Rollback](release/rollback.md) before running any command. When the cloud or the phone is lost, see [Operations](operations.md).
