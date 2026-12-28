@@ -28,7 +28,7 @@ router.dismissTo({ pathname: '/', params: { date: oldDay } });
 | ---- | ---- |
 | showing it | `offerUndo` of `useUndo()`, taken away by the next change of the data; `app/_layout.tsx` draws it over every screen, `key` per offer |
 | where | above the tab bar on the tabs, above the system inset elsewhere, and above a screen's `BottomBar`, which reports its height (`src/ui/toastPlacement.ts`, `src/ui/toastArea.tsx`) |
-| the list under it | a scroll it can cover adds `useToastSpace()` (`src/hooks/useToastSpace.ts`) to its bottom padding |
+| the list under it | a screen's scroll is a `ToastScrollView` (`src/features/undo/ToastScroll.tsx`) in place of a bare `ScrollView`; a FlashList takes `ToastSpacer` as its `ListFooterComponent`. Both leave room only while the toast shows. Older screens still add `useToastSpace()` to their bottom padding |
 | how long | `UNDO_TOAST_SEC` (10, specification minimum) or Android's longer "Time to take action"; the bar runs even with animations off |
 | TalkBack | the toast announces its two lines as it appears |
 | the next change | any `book`, `update` or `updatePatient` clears the offer |
