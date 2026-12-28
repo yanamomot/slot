@@ -15,6 +15,7 @@ import { hoursChanged, initialRoomDraft, ROOM_COLORS, roomChanged, withRoom } fr
 import { useRoomDraft } from '@/features/settings/roomDraft';
 import { useClinicSave } from '@/features/settings/useClinicSave';
 import { countAppointments, pluralUk } from '@/format/plural';
+import { useAnnounce } from '@/hooks/useAnnounce';
 import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
@@ -44,6 +45,7 @@ const COLOR_NAMES: Readonly<Record<RoomColorKey, string>> = {
 
 /** Hiding or showing saves only that flag, so what is typed in the form goes. */
 const TYPED_LOST = 'Зміни кабінету, які ви ввели, не збережуться.';
+const HOURS_UNSAVED = 'Нові години ще не збережені. Натисніть «Зберегти кабінет».';
 
 // A room: new (10.1, id "new") or changed (10.3). Its hours are edited on their own screen (10.2,
 // 10.4); new hours always ask first (10.5), and the visits they leave out are moved (10.6).
@@ -85,6 +87,8 @@ const RoomForm = ({ id }: { id: string }) => {
   const unsaved = roomChanged(saved, draft);
   // "Готово" on the hours only fills this form: until "Зберегти кабінет" she is told they are not saved.
   const hoursUnsaved = !isNew && hoursChanged(saved, draft);
+  // The note mounts with its text, as she comes back from the hours: TalkBack is told it then.
+  useAnnounce(hoursUnsaved ? HOURS_UNSAVED : null);
   const roomId = isNew ? null : id;
   const outside: Appointment[] =
     sheet === 'hours' && asked ? conflictsOf(data.clinic, asked.apply(data.clinic), data.now) : [];
@@ -217,7 +221,7 @@ const RoomForm = ({ id }: { id: string }) => {
           </Card>
           {hoursUnsaved && (
             <Text variant="caption" weight="semibold" color="warningText">
-              Нові години ще не збережені. Натисніть «Зберегти кабінет».
+              {HOURS_UNSAVED}
             </Text>
           )}
         </View>
