@@ -1,7 +1,7 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { Check, ChevronRight } from '@/ui/icons';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, View } from 'react-native';
+import { KeyboardAvoidingView, View, type TextLayoutEvent } from 'react-native';
 
 import { changesFrom, type ClinicChange } from '@/data/clinicChange';
 import { useData } from '@/data/store';
@@ -21,6 +21,7 @@ import { useTheme } from '@/theme/theme';
 import type { RoomColorKey } from '@/theme/tokens';
 import { BottomBar } from '@/ui/BottomBar';
 import { BottomSheet } from '@/ui/BottomSheet';
+import { hasBrokenWord } from '@/ui/brokenWord';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { DisabledReason } from '@/ui/DisabledReason';
@@ -72,6 +73,13 @@ const RoomForm = ({ id }: { id: string }) => {
     }),
     WEEKDAYS.flatMap((weekday) => (draft.breaks[weekday] ?? []).map((item) => ({ weekday, ...item }))),
   );
+  // Remembered per text, so the card does not flip back and forth once it has stacked.
+  const hoursText = `${summary.hours}\n${summary.rest}`;
+  const [stackedHours, setStackedHours] = useState<string | null>(null);
+  const hoursStacked = stackedHours === hoursText;
+  const onHoursLayout = (event: TextLayoutEvent) => {
+    if (!hoursStacked && hasBrokenWord(event)) setStackedHours(hoursText);
+  };
   const ready = draft.name.trim() !== '';
   const saved = initialRoomDraft(base, id);
   const unsaved = roomChanged(saved, draft);
@@ -185,18 +193,17 @@ const RoomForm = ({ id }: { id: string }) => {
               accessibilityRole="button"
               accessibilityHint="Відкриває години роботи"
               onPress={() => router.push({ pathname: '/clinic/room/hours', params: { id } })}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: space.md,
-                padding: space.lg,
-                borderRadius: radius.md,
-                overflow: 'hidden',
-              }}
+              style={[
+                { gap: space.md, padding: space.lg, borderRadius: radius.md, overflow: 'hidden' },
+                // «Змінити ›» goes under the hours when a time would break beside it (a large phone font).
+                hoursStacked ? { alignItems: 'flex-start' } : { flexDirection: 'row', alignItems: 'center' },
+              ]}
             >
-              <View style={{ flex: 1 }}>
-                <Text weight="bold">{summary.hours}</Text>
-                <Text variant="caption" color="textMuted">
+              <View style={hoursStacked ? undefined : { flex: 1 }}>
+                <Text weight="bold" onTextLayout={onHoursLayout}>
+                  {summary.hours}
+                </Text>
+                <Text variant="caption" color="textMuted" onTextLayout={onHoursLayout}>
                   {summary.rest}
                 </Text>
               </View>

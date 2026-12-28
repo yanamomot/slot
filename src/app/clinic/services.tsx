@@ -5,6 +5,7 @@ import { ScrollView, View, type ViewInstance } from 'react-native';
 import { useData } from '@/data/store';
 import { useHint } from '@/features/hints/useHint';
 import { hoursSummary } from '@/features/settings/hoursText';
+import { RoomHeader } from '@/features/settings/RoomHeader';
 import { ServiceRow } from '@/features/settings/ServiceRow';
 import { useBottomSpace } from '@/hooks/useBottomSpace';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
@@ -13,15 +14,13 @@ import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
 import { Hint } from '@/ui/Hint';
 import { ScreenHeader } from '@/ui/ScreenHeader';
-import { Text } from '@/ui/Text';
-import { Tappable } from '@/ui/Tappable';
 
 // The rooms with their services (9.1), opened from Settings. A hidden room or procedure stays in the
 // list, in full colour with the label "Приховано", so it can be shown again from its editor.
 const ServicesScreen = () => {
   const router = useGuardedRouter();
   const data = useData();
-  const { size, space } = useTheme();
+  const { space } = useTheme();
   const toastSpace = useToastSpace();
   const bottomSpace = useBottomSpace();
   // The hint points at the first procedure, whose row is what «Змінити» opens (14.3).
@@ -49,54 +48,17 @@ const ServicesScreen = () => {
           );
           return (
             <View key={room.id} style={{ gap: space.sm }}>
-              {/* «+ послуга» goes under the room when they do not fit in one line (a large phone font):
-                  flexBasis 'auto' measures the room's name and hours at their full width first. */}
-              <View
-                style={{
-                  flexDirection: 'row',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  gap: space.md,
-                  paddingTop: space.xs,
-                }}
-              >
-                <Tappable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Змінити кабінет: ${room.name}, ${room.hidden ? 'Приховано' : summary.hours}`}
-                  onPress={() => router.push({ pathname: '/clinic/room/[id]', params: { id: room.id } })}
-                  style={{
-                    flexGrow: 1,
-                    flexShrink: 1,
-                    flexBasis: 'auto',
-                    minHeight: size.control,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: space.md,
-                  }}
-                >
-                  <View style={{ flexGrow: 1, flexShrink: 1 }}>
-                    <Text weight="bold">{room.name}</Text>
-                    <Text variant="caption" weight={room.hidden ? 'bold' : undefined} color="textMuted">
-                      {room.hidden ? 'Приховано' : summary.hours}
-                    </Text>
-                  </View>
-                  {/* The room row opens its name, colour and hours; it names the room, so the hint's «Змінити» stays the
-                      service rows' word. */}
-                  <Text variant="caption" weight="semibold" color="primaryText">
-                    Змінити кабінет
-                  </Text>
-                </Tappable>
-                {!room.hidden && (
-                  <Button
-                    label="+ послуга"
-                    variant="soft"
-                    accessibilityLabel={`Нова послуга: ${room.name}`}
-                    onPress={() =>
-                      router.push({ pathname: '/clinic/service/[id]', params: { id: 'new', room: room.id } })
-                    }
-                  />
-                )}
-              </View>
+              <RoomHeader
+                name={room.name}
+                line={room.hidden ? 'Приховано' : summary.hours}
+                hidden={room.hidden}
+                onOpen={() => router.push({ pathname: '/clinic/room/[id]', params: { id: room.id } })}
+                onAddService={
+                  room.hidden
+                    ? null
+                    : () => router.push({ pathname: '/clinic/service/[id]', params: { id: 'new', room: room.id } })
+                }
+              />
               {data.services
                 .filter(({ roomId }) => roomId === room.id)
                 .map((service) => (
