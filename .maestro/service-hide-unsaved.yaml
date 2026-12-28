@@ -1,4 +1,5 @@
-# «Приховати послугу» with something typed and not saved asks to drop it first, as Back does (9.3, 9.7).
+# «Приховати послугу» with something typed and not saved says in its question that the typed changes go,
+# and «Ні, залишити» keeps them in the form (9.3, 9.7).
 appId: com.yanamomot.slot
 tags: [settings]
 ---
@@ -22,11 +23,10 @@ tags: [settings]
           start: 2%, 75%
           end: 2%, 30%
 - tapOn: 'Приховати послугу'
-- assertVisible: 'Вийти без збереження?'
-- tapOn: 'Ні, залишитися'
+- assertVisible: 'Приховати послугу «Гастроскопія»?'
+- assertVisible: 'Зміни послуги, які ви ввели, не збережуться.'
+- tapOn: 'Ні, залишити'
 - assertVisible: 'Змінити послугу'
 - tapOn: 'Приховати послугу'
-- tapOn: 'Так, вийти'
-- assertVisible: 'Приховати послугу «Гастроскопія»?'
-- tapOn: 'Так, приховати'
+- tapOn: 'Приховати без цих змін'
 - assertVisible: 'Послуги й кабінети'

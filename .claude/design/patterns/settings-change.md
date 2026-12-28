@@ -26,6 +26,11 @@ follow the same layout: a `ScrollView`, then a `BottomBar` with one action.
 ## Rules
 
 - Ids (`newId`) are made only on save, never during render.
+- A button that only opens the list of visits to move, saving nothing yet,
+  says «Далі — вибрати новий час» (hours, closing time, a longer service).
+- Hiding or showing saves only that flag: with something typed, its sheet
+  says the typed changes go and the button says so («Приховати без цих
+  змін», «Показати без цих змін»).
 - Titles never decline a name: «Приховати послугу «X»?», «усі кабінети».
 - A whole day closed for every room is a closed day (`isClosedDay`); a closed
   hour or one closed room leaves the day open.

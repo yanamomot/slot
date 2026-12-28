@@ -45,6 +45,9 @@ import { ToastScrollView } from '@/features/undo/ToastScroll';
 const HOURS = Array.from({ length: SERVICE_MAX_HOURS + 1 }, (_, hour) => String(hour));
 const MINUTES = Array.from({ length: MINUTES_PER_HOUR / WHEEL_STEP_MIN }, (_, step) => String(step * WHEEL_STEP_MIN));
 
+/** Hiding or showing saves only that flag, so what is typed in the form goes. */
+const TYPED_LOST = 'Зміни послуги, які ви ввели, не збережуться.';
+
 // A procedure: new (9.2, id "new", maybe with the room it is added to) or changed (9.3). A new length
 // asks whom it is for (9.4); hiding asks first (9.7). Old visits keep their price.
 const ServiceEdit = () => {
@@ -65,7 +68,7 @@ const ServiceEdit = () => {
   const [name, setName] = useState(existing?.name ?? '');
   const [minutes, setMinutes] = useState(existing?.durationMin ?? NEW_SERVICE_DURATION_MIN);
   const [price, setPrice] = useState(existing ? String(existing.priceKop / KOPECKS_PER_HRYVNIA) : '');
-  const [sheet, setSheet] = useState<'duration' | 'hide' | 'leave' | 'leaveToHide' | 'leaveToShow' | null>(null);
+  const [sheet, setSheet] = useState<'duration' | 'hide' | 'show' | 'leave' | null>(null);
   // A new procedure gets its id once: its add-ons point to it.
   const [serviceId] = useState(() => existing?.id ?? data.newId());
   const [addons, setAddons] = useState<AddonDraft[]>(() => addonDraftsOf(base.serviceAddons, serviceId));
@@ -146,8 +149,8 @@ const ServiceEdit = () => {
     );
     router.push('/clinic/conflicts');
   };
-  // Hiding or showing saves only the flag and closes the form, so with something typed it first asks to
-  // drop that, as Back does.
+  // Hiding or showing saves only the flag and closes the form, so with something typed its sheet says
+  // in the button that the typed changes go.
   const setHidden = async (hidden: boolean) => {
     if (!existing) throw new Error('Only a saved procedure can be hidden');
     setSheet(null);
@@ -161,20 +164,9 @@ const ServiceEdit = () => {
     else router.back();
   };
   useBackPress(leave);
-  const askToHide = () => setSheet(unsaved ? 'leaveToHide' : 'hide');
   const show = async () => {
-    if (unsaved) setSheet('leaveToShow');
+    if (unsaved) setSheet('show');
     else await setHidden(false);
-  };
-  const dropTyped = async () => {
-    if (sheet === 'leaveToHide') {
-      setSheet('hide');
-    } else if (sheet === 'leaveToShow') {
-      await setHidden(false);
-    } else {
-      setSheet(null);
-      router.back();
-    }
   };
   const people = new Set(coming.map(({ patientId }) => patientId)).size;
 
@@ -259,7 +251,7 @@ const ServiceEdit = () => {
             {existing.hidden ? (
               <Button label="Показати послугу" variant="soft" onPress={show} />
             ) : (
-              <Button label="Приховати послугу" variant="dangerSoft" onPress={askToHide} />
+              <Button label="Приховати послугу" variant="dangerSoft" onPress={() => setSheet('hide')} />
             )}
             {!existing.hidden && (
               <Text variant="caption" color="textMuted" style={{ textAlign: 'center' }}>
@@ -274,9 +266,12 @@ const ServiceEdit = () => {
         <Button label="Зберегти послугу" icon={Check} size="large" disabled={blocker !== null} onPress={save} />
       </BottomBar>
       <LeaveSheet
-        visible={sheet === 'leave' || sheet === 'leaveToHide' || sheet === 'leaveToShow'}
+        visible={sheet === 'leave'}
         subtitle="Зміни послуги не збережені."
-        onLeave={dropTyped}
+        onLeave={() => {
+          setSheet(null);
+          router.back();
+        }}
         onStay={() => setSheet(null)}
       />
 
@@ -308,9 +303,7 @@ const ServiceEdit = () => {
           />
           <Button
             label={
-              overlapping.length > 0
-                ? `Змінити й для записаних (перенести ${overlapping.length})`
-                : 'Змінити й для записаних'
+              overlapping.length > 0 ? 'Змінити й для записаних — далі вибрати новий час' : 'Змінити й для записаних'
             }
             variant="primaryOutline"
             size="large"
@@ -339,9 +332,26 @@ const ServiceEdit = () => {
                 ])}
               </Text>
             )}
+            {unsaved && <Text weight="bold">{TYPED_LOST}</Text>}
           </SheetBox>
-          <Button label="Так, приховати" variant="danger" size="large" onPress={() => setHidden(true)} />
+          <Button
+            label={unsaved ? 'Приховати без цих змін' : 'Так, приховати'}
+            variant="danger"
+            size="large"
+            onPress={() => setHidden(true)}
+          />
           <Button label="Ні, залишити" variant="outline" size="large" onPress={() => setSheet(null)} />
+        </BottomSheet>
+      )}
+      {existing && (
+        <BottomSheet
+          visible={sheet === 'show'}
+          onClose={() => setSheet(null)}
+          title={`Показати послугу «${existing.name}»?`}
+          subtitle={TYPED_LOST}
+        >
+          <Button label="Показати без цих змін" size="large" onPress={() => setHidden(false)} />
+          <Button label="Ні, не показувати" variant="outline" size="large" onPress={() => setSheet(null)} />
         </BottomSheet>
       )}
     </KeyboardAvoidingView>

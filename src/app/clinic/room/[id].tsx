@@ -41,6 +41,9 @@ const COLOR_NAMES: Readonly<Record<RoomColorKey, string>> = {
   green: 'Зелений',
 };
 
+/** Hiding or showing saves only that flag, so what is typed in the form goes. */
+const TYPED_LOST = 'Зміни кабінету, які ви ввели, не збережуться.';
+
 // A room: new (10.1, id "new") or changed (10.3). Its hours are edited on their own screen (10.2,
 // 10.4); new hours always ask first (10.5), and the visits they leave out are moved (10.6).
 const RoomForm = ({ id }: { id: string }) => {
@@ -49,7 +52,7 @@ const RoomForm = ({ id }: { id: string }) => {
   const { start } = useChange();
   const { editFor, update, clear } = useRoomDraft();
   const { colors, roomColors, radius, size, space } = useTheme();
-  const [sheet, setSheet] = useState<'hours' | 'hide' | 'leave' | 'leaveToHide' | 'leaveToShow' | null>(null);
+  const [sheet, setSheet] = useState<'hours' | 'hide' | 'show' | 'leave' | null>(null);
   // The change with the new hours, made when "Зберегти кабінет" asks about them.
   const [asked, setAsked] = useState<{ apply: ClinicChange } | null>(null);
   const saveOnce = useClinicSave('leave');
@@ -121,22 +124,11 @@ const RoomForm = ({ id }: { id: string }) => {
       rooms: current.rooms.map((item) => (item.id === room.id ? { ...item, hidden } : item)),
     }));
   };
-  // Hiding or showing saves only the flag and closes the form, so with something typed it first asks to
-  // drop that, as Back does.
-  const askToHide = () => setSheet(unsaved ? 'leaveToHide' : 'hide');
+  // Hiding or showing saves only the flag and closes the form, so with something typed its sheet says
+  // in the button that the typed changes go.
   const show = async () => {
-    if (unsaved) setSheet('leaveToShow');
+    if (unsaved) setSheet('show');
     else await setHidden(false);
-  };
-  const dropTyped = async () => {
-    if (sheet === 'leaveToHide') {
-      setSheet('hide');
-    } else if (sheet === 'leaveToShow') {
-      await setHidden(false);
-    } else {
-      setSheet(null);
-      close();
-    }
   };
   const procedures = room ? data.services.filter((item) => item.roomId === room.id && !item.hidden).length : 0;
   const coming = room ? comingVisits(data, data.now, (item) => item.roomId === room.id).length : 0;
@@ -226,7 +218,7 @@ const RoomForm = ({ id }: { id: string }) => {
           (room.hidden ? (
             <Button label="Показати кабінет" variant="soft" onPress={show} />
           ) : (
-            <Button label="Приховати кабінет" variant="dangerSoft" onPress={askToHide} />
+            <Button label="Приховати кабінет" variant="dangerSoft" onPress={() => setSheet('hide')} />
           ))}
       </ToastScrollView>
       <BottomBar>
@@ -241,9 +233,12 @@ const RoomForm = ({ id }: { id: string }) => {
       </BottomBar>
 
       <LeaveSheet
-        visible={sheet === 'leave' || sheet === 'leaveToHide' || sheet === 'leaveToShow'}
+        visible={sheet === 'leave'}
         subtitle="Зміни кабінету не збережені."
-        onLeave={dropTyped}
+        onLeave={() => {
+          setSheet(null);
+          close();
+        }}
         onStay={() => setSheet(null)}
       />
       {room && (
@@ -255,7 +250,7 @@ const RoomForm = ({ id }: { id: string }) => {
         >
           {outside.length > 0 && <AffectedVisits visits={outside} withWeekday />}
           {outside.length > 0 ? (
-            <Button label="Перенести ці записи" size="large" onPress={moveOutside} />
+            <Button label="Далі — вибрати новий час" size="large" onPress={moveOutside} />
           ) : (
             <Button
               label="Так, змінити"
@@ -291,9 +286,26 @@ const RoomForm = ({ id }: { id: string }) => {
                 {pluralUk(coming, [' залишиться.', ' залишаться.', ' залишаться.'])}
               </Text>
             )}
+            {unsaved && <Text weight="bold">{TYPED_LOST}</Text>}
           </SheetBox>
-          <Button label="Так, приховати" variant="danger" size="large" onPress={() => setHidden(true)} />
+          <Button
+            label={unsaved ? 'Приховати без цих змін' : 'Так, приховати'}
+            variant="danger"
+            size="large"
+            onPress={() => setHidden(true)}
+          />
           <Button label="Ні, залишити" variant="outline" size="large" onPress={() => setSheet(null)} />
+        </BottomSheet>
+      )}
+      {room && (
+        <BottomSheet
+          visible={sheet === 'show'}
+          onClose={() => setSheet(null)}
+          title={`Показати кабінет «${room.name}»?`}
+          subtitle={TYPED_LOST}
+        >
+          <Button label="Показати без цих змін" size="large" onPress={() => setHidden(false)} />
+          <Button label="Ні, не показувати" variant="outline" size="large" onPress={() => setSheet(null)} />
         </BottomSheet>
       )}
     </KeyboardAvoidingView>
