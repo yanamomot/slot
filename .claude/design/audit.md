@@ -32,8 +32,8 @@ computed for every text and icon pair; token screen checked in the emulator.
 
 ## Not verified (and why)
 
-- The clinic's phone: model unknown.
-- Theme choice survives a restart: not persisted yet (Account screen).
+- Nothing open: the clinic's phone is named in `showcase.md`, and the theme
+  choice has been saved since the Account screen came.
 
 ## Checked in the running app
 

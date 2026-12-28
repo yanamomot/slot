@@ -8,7 +8,7 @@ import { canChange } from '@/data/visit';
 import { FreeTimes } from '@/features/booking/FreeTimes';
 import { NoFreeTimeCard } from '@/features/booking/NoFreeTimeCard';
 import { pickStateOf, staleText } from '@/features/booking/pick';
-import { hoursOf } from '@/features/booking/slots';
+import { hoursOf } from '@/data/slots';
 import { SuggestionCard } from '@/features/booking/SuggestionCard';
 import { withPicks } from '@/features/booking/addons';
 import { repeatsOf, repeatWarning, timeStepView } from '@/features/booking/timeStep';

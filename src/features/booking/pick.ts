@@ -1,8 +1,7 @@
+import { addMinutesToClock, spanOfVisit, type Slot } from '@/data/slots';
 import type { Appointment, Service } from '@/data/types';
 import { appointmentsOfDay } from '@/data/visit';
 import { momentOf, type DayKey } from '@/format/date';
-
-import { addMinutesToClock, spanOfVisit, type Slot } from './slots';
 
 // Whether a time picked a while ago can still be saved: the clock goes on, and a visit may take the time
 // meanwhile (moved from a card opened over the booking, or synced in).

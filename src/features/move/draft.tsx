@@ -1,9 +1,8 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
+import type { Slot } from '@/data/slots';
 import type { AddonPick } from '@/data/types';
 import type { DayKey } from '@/format/date';
-
-import type { Slot } from '../booking/slots';
 
 // The move of one visit across its two steps (5.2, 5.3), held in the layout of /visit/[id] like the
 // state of a two-page form; leaving the card drops it.

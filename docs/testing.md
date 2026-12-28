@@ -8,7 +8,7 @@ npm run lint
 npm test
 ```
 
-CI (`.github/workflows/ci.yml`) runs the three on every push and pull request.
+CI (`.github/workflows/ci.yml`) runs the three, the import-cycle check and the [database tests](#database-tests) on every push and pull request.
 
 ## End-to-end flows
 
@@ -39,6 +39,14 @@ A dev build only; a release build redirects to the day. Open one with `adb shell
 
 ## Database tests
 
-`supabase/tests/*.sql` are pgTAP tests of access rules, retention and add-ons. Each runs in a transaction that is rolled back. Run a whole file in the SQL editor of the **test** project, never production. The repository has no local Supabase configuration, so `supabase test db` does not run as it is.
+`supabase/tests/*.sql` are pgTAP tests of access rules, constraints, retention and add-ons. Each runs in a transaction that is rolled back. CI runs them on a local database made from `supabase/migrations/` (`supabase/config.jsonc`), with no secret of a cloud project. With Docker running, the same here:
+
+```sh
+npx supabase db start
+npx supabase test db
+npx supabase stop
+```
+
+Without Docker, run a whole file in the SQL editor of the **test** project, never production.
 
 `supabase/scripts/reset-test-to-demo.sql` empties the test project; it refuses to run anywhere else.

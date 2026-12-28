@@ -153,7 +153,8 @@ type Pulled = { table: PullTable; rows: LocalRow[] };
 
 type Unread = { ok: false; result: PullResult };
 
-/** Reads one table's rows newer than `fromVersion`, page by page. */
+/** Reads one table's rows newer than `fromVersion`, page by page, until a page comes empty: the cloud may
+ * cap a page below the limit asked for ("Max rows" of its API), so a short page is not the last one. */
 const readTable = async (
   read: CloudReader,
   table: PullTable,
@@ -177,7 +178,7 @@ const readTable = async (
     }
     onRows(answer.rows.length);
     const last = rows.at(-1);
-    if (answer.rows.length < SYNC_BATCH_ROWS || !last) return { ok: true, table, rows };
+    if (answer.rows.length === 0 || !last) return { ok: true, table, rows };
     after = Number(last.version);
   }
 };

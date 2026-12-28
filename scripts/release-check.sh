@@ -2,6 +2,7 @@
 # Fails unless what `npm run update:*` would publish is committed, passes the checks, finds every migration
 # in its cloud and has the native fingerprint of the installed build (docs/release/ota.md).
 #   scripts/release-check.sh <preview|production> [build-id]
+# scripts/publish-update.sh takes the same arguments, runs this and then publishes.
 # Without a build id it compares with the newest finished Android build of that profile.
 # The cloud's database URL holds its password: it is typed when asked, or taken from RELEASE_DB_URL in the
 # shell, never from a file.
@@ -29,6 +30,8 @@ changes=$(git status --porcelain --untracked-files=normal)
 
 npm run typecheck
 npm run lint
+# As CI runs it: import cycles are not part of `npm run lint`, they take about two minutes.
+npx eslint src --rule 'import/no-cycle: [error, {ignoreExternal: true}]'
 npm test
 
 # Prints the JSON an EAS command wrote after its notes, or fails with the whole output: an expired login or
@@ -93,4 +96,4 @@ node -e '
 ' <<<"$fingerprints" ||
   fail "the fingerprint differs from build $build_id: an update would not reach it. Build a new APK, or see the difference with: npx eas-cli fingerprint:compare --build-id $build_id --environment $environment"
 
-echo "release-check: passed against build $build_id, publish with npm run update:$environment"
+echo "release-check: passed against build $build_id"

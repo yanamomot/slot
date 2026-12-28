@@ -1,5 +1,5 @@
 import { useData } from '@/data/store';
-import { hoursOf } from '@/features/booking/slots';
+import { hoursOf } from '@/data/slots';
 import { DayPickerScreen } from '@/features/day/DayPickerScreen';
 import { useMoveDraft } from '@/features/move/draft';
 import { dayKeyOf } from '@/format/date';

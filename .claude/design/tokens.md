@@ -22,8 +22,8 @@ themes — `src/theme/__tests__/contrast.test.ts` checks them.
 | danger (cancel, errors) | `danger`, `dangerText`, `dangerSoft`, `dangerBorder` | |
 | warning, "did not answer" | `warningSoft`, `warningBorder`, `warningText` | |
 | success ("on the line") | `success`, `successSoft`, `successHalo` | `success` on `successSoft` only for icons; `successHalo` is the ring round the dot, decorative |
-| sheet backdrop | `scrim` | |
-| a finger on a control | `overlays.pressed` | laid over it by `Tappable`; darker in light, lighter in dark. In `src/theme/overlays.ts`, not `tokens.ts`: `app.config.ts` imports `tokens.ts`, so any change there needs a new APK |
+| sheet backdrop | `scrim`; under a one-time hint `hintScrim` | the screen under a hint stays readable |
+| a finger on a control | `overlays.pressed`, `pressedOnFill` on a strong fill | laid over it by `Tappable`; darker in light, lighter in dark. In `src/theme/overlays.ts`, not `tokens.ts`: `app.config.ts` imports `tokens.ts`, so any change there needs a new APK |
 
 Room colours are data: `roomColors[key]` gives `dot`, `chipBg`, `chipText`
 for the six keys, the only room colours: there is no "Інший колір…" (decided 24.12).
@@ -43,5 +43,6 @@ only on what is tappable. Depth comes from 1 px borders; one soft `shadow`.
 | radius | 4 · 8 · 12 · 16 · 24 (sheet top) · full |
 | letter spacing | `letterSpacing.caps` 0.04 em, short all-caps labels ("ЗАРАЗ"): `size × value` |
 | height | `control` 52 · `controlCompact` 44 (round call button, 52 touch area via `hitSlop`) · `controlLarge` 60 · `tabBar` 60 · `dayCell` 60 · `doneMark` 96 (the round check of "Записано!") |
-| icon | `iconSmall` 20 beside 16–18 px text · `icon` 24 in buttons, headers, tabs |
+| icon | `iconSmall` 20 beside 16–18 px text · `icon` 24 in buttons, headers, tabs · `strokeBold` 3 (a check in a small filled circle) |
+| one-off marks | `roomDot` 14 (room colour in settings) · `swatch` 40 (colour to pick) · `appMark` 64 and `appMarkIcon` 34 (sign-in) · `hintArrow` 18 |
 | touch area | `minHitArea` 52 everywhere |

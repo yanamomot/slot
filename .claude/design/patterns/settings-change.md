@@ -7,7 +7,8 @@ follow the same layout: a `ScrollView`, then a `BottomBar` with one action.
 ## Flow
 
 1. The editor keeps its own draft (`RoomDraftProvider`, `CloseDraftProvider`)
-   and builds `after: ClinicState` only on save.
+   and on save builds a `ClinicChange` (`src/data/clinicChange.ts`): the
+   difference, applied to the data as it is at that moment.
 2. It always asks first in a `BottomSheet`: the visits in the way go in
    `AffectedVisits`, what the change touches in a `SheetBox`.
 3. `conflictsOf(data.clinic, after, now)` finds the visits that no longer fit;
@@ -17,12 +18,14 @@ follow the same layout: a `ScrollView`, then a `BottomBar` with one action.
    запис» marks the visit to be cancelled. A visit with no free time
    stays undecided («немає вільного часу», or «виберіть новий час» when the
    time she had picked went to another visit) and Save waits for her choice.
-5. Save runs `replaceClinic` once with the change and the moves, then
+5. Save runs `changeClinic` once with the change and the moves, through
+   `useClinicSave` (a second tap is ignored), then
    `/clinic/notify` lists whom to call; «Готово» or Back offers «Відмінити»
    and goes back to the list the change was started from. The list is kept
    on the phone (`features/settings/savedChange.ts`) until then, and a start
    of the app opens it again.
-6. A change with nothing in the way saves at once, without a toast.
+6. A change with nothing in the way saves at once. A closed time, a reopening
+   and a new length for the booked visits offer «Відмінити» (`revertClinic`).
 
 ## Rules
 

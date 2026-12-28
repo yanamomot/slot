@@ -1,9 +1,8 @@
+import type { NoFreeReason } from '@/data/slots';
 import { formatDayAccusative, type DayKey } from '@/format/date';
 import { useTheme } from '@/theme/theme';
 import { Card } from '@/ui/Card';
 import { Text } from '@/ui/Text';
-
-import type { NoFreeReason } from './slots';
 
 export type NoFreeTimeCardProps = {
   day: DayKey;

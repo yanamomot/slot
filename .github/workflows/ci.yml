@@ -24,3 +24,18 @@ jobs:
       - name: No import cycles
         run: "npx eslint src --rule 'import/no-cycle: [error, {ignoreExternal: true}]'"
       - run: npm test
+
+  # The access rules, the retention and the constraints of the cloud, on a throwaway database made from
+  # supabase/migrations. It needs no secret and reaches no cloud project.
+  database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx supabase db start
+      - run: npx supabase test db

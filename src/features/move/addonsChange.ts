@@ -9,7 +9,7 @@ import {
   patientVisitsOf,
   toSpan,
   type Span,
-} from '@/features/booking/slots';
+} from '@/data/slots';
 import { dayKeyOf } from '@/format/date';
 
 // Other add-ons on a visit that is already booked (the add-ons design, "Changing add-ons on a visit").

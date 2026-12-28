@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { rooms, services, workingHours } from '@/data/demo';
 import type { Appointment, ClinicState, WorkingHours } from '@/data/types';
-import { nearestFree } from '@/features/booking/slots';
+import { nearestFree } from '@/data/slots';
 import { addDaysToKey, dayKeyOf, isoAt } from '@/format/date';
 
 import {

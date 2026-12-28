@@ -6,7 +6,7 @@ import { useData } from '@/data/store';
 import { canChange } from '@/data/visit';
 import { withPicks } from '@/features/booking/addons';
 import { ManualTimeScreen } from '@/features/booking/ManualTimeScreen';
-import { isClockTime } from '@/features/booking/slots';
+import { isClockTime } from '@/data/slots';
 import { visitRow } from '@/features/day/dayView';
 import { useMoveDraft } from '@/features/move/draft';
 import { useMoveVisit } from '@/features/move/useMoveVisit';

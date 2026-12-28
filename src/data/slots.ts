@@ -1,6 +1,4 @@
 import { NEAREST_FREE_SEARCH_DAYS } from '@/config';
-import type { Appointment, ClockTime, Closure, DailyBreak, WorkingHours } from '@/data/types';
-import { appointmentsOfDay } from '@/data/visit';
 import {
   addDaysToKey,
   dayKeyOf,
@@ -11,6 +9,9 @@ import {
   momentOf,
   type DayKey,
 } from '@/format/date';
+
+import type { Appointment, ClockTime, Closure, DailyBreak, WorkingHours } from './types';
+import { appointmentsOfDay } from './visit';
 
 // Free time of a room (specification, "Правила розкладу"): working hours minus the daily break,
 // the closures and the room's active visits. There is no grid: from the opening and from the end of every busy span,

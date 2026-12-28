@@ -1,3 +1,15 @@
+import {
+  addMinutesToClock,
+  freeTimes,
+  nearestFree,
+  noFreeReason,
+  patientVisitsOf,
+  spanOfVisit,
+  type ClockSpan,
+  type NoFreeReason,
+  type ScheduleData,
+  type Slot,
+} from '@/data/slots';
 import type { Appointment, ClockTime, Service } from '@/data/types';
 import { appointmentsOfDay } from '@/data/visit';
 import {
@@ -10,19 +22,6 @@ import {
   type DayKey,
 } from '@/format/date';
 import { joinWithDots, lowerFirst } from '@/format/text';
-
-import {
-  addMinutesToClock,
-  freeTimes,
-  nearestFree,
-  noFreeReason,
-  patientVisitsOf,
-  spanOfVisit,
-  type ClockSpan,
-  type NoFreeReason,
-  type ScheduleData,
-  type Slot,
-} from './slots';
 
 // What step 3 shows for one procedure on the day being looked at (2.4, 2.5, 4.3).
 

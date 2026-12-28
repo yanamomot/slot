@@ -1,9 +1,5 @@
 import { WHEEL_STEP_MIN } from '@/config';
 import { lookup } from '@/data/lookup';
-import type { Appointment, ClockTime, Patient, Service } from '@/data/types';
-import { momentOf, type DayKey } from '@/format/date';
-import { lowerFirst, surnameOf } from '@/format/text';
-
 import {
   addMinutesToClock,
   breaksOf,
@@ -16,7 +12,10 @@ import {
   spanOfVisit,
   type ClockSpan,
   type ScheduleData,
-} from './slots';
+} from '@/data/slots';
+import type { Appointment, ClockTime, Patient, Service } from '@/data/types';
+import { momentOf, type DayKey } from '@/format/date';
+import { lowerFirst, surnameOf } from '@/format/text';
 
 // What a time set by hand runs into ("Інший час вручну", 4.2, in a booking and in a move). It warns and never
 // blocks.
