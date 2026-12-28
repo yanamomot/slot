@@ -119,8 +119,13 @@ const isWorkingDay = (data: DayData, day: DayKey): boolean =>
     (room) => hoursOf(data, room.id, day) !== undefined && (!room.hidden || hasVisitIn(data, day, room.id)),
   );
 
-/** A day no room works: struck out on the week strip and in the month calendar. */
+/** A day no room works: it takes no booking, so it is struck out where a day is chosen for one. */
 export const isClosedDay = (data: DayData, day: DayKey): boolean => !isWorkingDay(data, day);
+
+/** A day struck out where days are only looked at: no room works and no one is booked. A day off with
+ * visits (booked by hand, or before the weekday became a day off) stays open. */
+export const isDayOffWithoutVisits = (data: DayData, day: DayKey): boolean =>
+  isClosedDay(data, day) && !appointmentsOfDay(data.appointments, day).some((item) => item.status === 'active');
 
 /** The first day after this one on which some room works or someone is booked (the day of the reminder
  * calls): a visit booked by hand on a day off needs its call too. A holiday closure can span weeks, so

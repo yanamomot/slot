@@ -14,7 +14,7 @@ import { MarkSheet } from '@/features/day/MarkSheet';
 import { PastToggle } from '@/features/day/PastToggle';
 import { PastVisitCard } from '@/features/day/PastVisitCard';
 import { TimeGroupCard } from '@/features/day/TimeGroupCard';
-import { buildDayView, isClosedDay, type DayRow, type DayView } from '@/features/day/dayView';
+import { buildDayView, isDayOffWithoutVisits, type DayRow, type DayView } from '@/features/day/dayView';
 import { useCalls } from '@/features/calls/CallsProvider';
 import { buildRemindersView } from '@/features/reminders/remindersView';
 import { useHint } from '@/features/hints/useHint';
@@ -95,7 +95,7 @@ const DayScreen = () => {
         past={view.kind === 'past'}
         sync={sync.state}
         // With no room yet every day would read as closed; on the first start they are plain days (13.1).
-        isClosed={(item) => !firstRun && isClosedDay(data, item)}
+        isClosed={(item) => !firstRun && isDayOffWithoutVisits(data, item)}
         onSelect={(next) => {
           setRolledParam(null);
           router.setParams({ date: next });
