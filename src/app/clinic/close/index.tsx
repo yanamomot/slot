@@ -1,5 +1,5 @@
 import { Lock } from '@/ui/icons';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { changesFrom } from '@/data/clinicChange';
@@ -84,7 +84,14 @@ const CloseTime = () => {
   // The id is made only when the closure is saved; checking the visits needs none.
   const withClosure = (id: string) => ({ ...data.clinic, closures: [...data.clinic.closures, closureOf(draft, id)] });
   // The visits the closure would move: told under the dates before she asks, and listed in the question.
-  const under: Appointment[] = ready ? conflictsOf(data.clinic, withClosure('pending'), data.now) : [];
+  // Two passes over every coming visit, so only a new draft, new records or a new minute count them again,
+  // not a toast or a re-render of the screen.
+  const { clinic, now } = data;
+  const under: Appointment[] = useMemo(
+    () =>
+      ready ? conflictsOf(clinic, { ...clinic, closures: [...clinic.closures, closureOf(draft, 'pending')] }, now) : [],
+    [ready, clinic, draft, now],
+  );
   const who = roomsText(room);
   const when =
     draft.mode === 'days'
