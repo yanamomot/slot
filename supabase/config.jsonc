@@ -1,0 +1,10 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // Only for a local database that the SQL tests run against (docs/testing.md): it takes the migrations
+  // of this folder. Nothing here reaches a cloud project.
+  "project_id": "slot",
+  "db": {
+    // As the cloud projects: the migrations revoke `maintain`, which needs Postgres 17.
+    "major_version": 17,
+  },
+}
