@@ -17,7 +17,7 @@ export const newTimeText = (from: string, action: Resolution['action'], planned:
       ? planned
         ? 'буде скасовано'
         : 'скасовано'
-      : action.stale
+      : action.stale || action.added
         ? 'виберіть новий час'
         : 'немає вільного часу';
 };

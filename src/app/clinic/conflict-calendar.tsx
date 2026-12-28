@@ -3,7 +3,8 @@ import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useData } from '@/data/store';
 import { hoursOf } from '@/features/booking/slots';
 import { DayPickerScreen } from '@/features/day/DayPickerScreen';
-import { useChange } from '@/features/settings/change';
+import { useChange, useConflictList } from '@/features/settings/change';
+import { useLeaveWhenGone } from '@/features/settings/useLeaveWhenGone';
 import { dayKeyOf } from '@/format/date';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 
@@ -13,13 +14,16 @@ const ConflictCalendar = () => {
   const router = useGuardedRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const data = useData();
-  const { change, choiceDay, browse } = useChange();
-  const appointment = change?.conflicts.find((item) => item.id === id);
-  if (!change || !appointment || !choiceDay) {
+  const { choiceDay, browse } = useChange();
+  const list = useConflictList();
+  const appointment = list?.conflicts.find((item) => item.id === id);
+  useLeaveWhenGone(list !== null && !appointment);
+  if (!list || !choiceDay) {
     return <Redirect href="/settings" />;
   }
+  if (!appointment) return null;
 
-  const after = change.apply(data.clinic);
+  const { after } = list;
   return (
     <DayPickerScreen
       selected={choiceDay}
