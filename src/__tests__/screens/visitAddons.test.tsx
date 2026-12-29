@@ -7,8 +7,8 @@ import { AccessibilityInfo, Text } from 'react-native';
 import VisitLayout from '@/app/visit/[id]/_layout';
 import VisitAddons from '@/app/visit/[id]/addons';
 import VisitCard from '@/app/visit/[id]/index';
-import MoveService from '@/app/visit/[id]/service';
 import MoveManual from '@/app/visit/[id]/manual';
+import MoveService from '@/app/visit/[id]/service';
 import MoveTime from '@/app/visit/[id]/time';
 import { pickOf } from '@/data/addons';
 import type { StoredData } from '@/data/db/repository';
@@ -326,6 +326,15 @@ describe('a visit cancelled while its new time is chosen', () => {
 
     expect(screen).toHavePathname('/clinic/room/x');
     expect(screen.getByText('Години кабінету')).toBeOnTheScreen();
+
+    // Back from the room, the move screen leaves then, once, and the card says why.
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    await act(() => router.back());
+    expect(await screen.findByText('Запис скасовано')).toBeOnTheScreen();
+    expect(screen).toHavePathname(`/visit/${fits}`);
+    expect(announce.mock.calls.filter(([text]) => text.startsWith('Запис'))).toEqual([['Запис скасовано.']]);
+    await fireEvent.press(screen.getByLabelText('Назад'));
+    expect(screen).toHavePathname('/');
   });
 });
 

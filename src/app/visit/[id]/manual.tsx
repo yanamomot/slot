@@ -11,6 +11,7 @@ import { isClockTime } from '@/data/slots';
 import { visitRow } from '@/features/day/dayView';
 import { useMoveDraft } from '@/features/move/draft';
 import { useMoveVisit } from '@/features/move/useMoveVisit';
+import { whyClosed } from '@/features/move/whyClosed';
 import { DismissTo } from '@/features/navigation/DismissTo';
 
 // "Інший час вручну" of a move: the rules of 4.2 on step 2 of row 5.
@@ -27,7 +28,7 @@ const MoveManualTime = () => {
     return (
       <DismissTo
         href={`/visit/${id}`}
-        announce={appointment.status === 'active' ? 'Запис уже не можна перенести.' : 'Запис скасовано.'}
+        announce={whyClosed(appointment)}
       />
     );
   const service = lookup(data.services, draft.serviceId, 'service');

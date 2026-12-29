@@ -17,6 +17,7 @@ import { visitRow } from '@/features/day/dayView';
 import { WeekStrip } from '@/features/day/WeekStrip';
 import { useMoveDraft } from '@/features/move/draft';
 import { useMoveVisit } from '@/features/move/useMoveVisit';
+import { whyClosed } from '@/features/move/whyClosed';
 import { DismissTo } from '@/features/navigation/DismissTo';
 import { ToastScrollView } from '@/features/undo/ToastScroll';
 import { dayKeyOf, formatShortDate, formatTime } from '@/format/date';
@@ -51,7 +52,7 @@ const MoveTime = () => {
     return (
       <DismissTo
         href={`/visit/${id}`}
-        announce={appointment.status === 'active' ? 'Запис уже не можна перенести.' : 'Запис скасовано.'}
+        announce={whyClosed(appointment)}
       />
     );
   const service = data.services.find((item) => item.id === draft.serviceId);

@@ -12,6 +12,7 @@ import { visitRow } from '@/features/day/dayView';
 import { addonsChangeOutcome, type AddonsClash } from '@/features/move/addonsChange';
 import { useMoveDraft } from '@/features/move/draft';
 import { useLeaveVisit } from '@/features/move/useLeaveVisit';
+import { whyClosed } from '@/features/move/whyClosed';
 import { DismissTo } from '@/features/navigation/DismissTo';
 import { ToastScrollView } from '@/features/undo/ToastScroll';
 import { addonExtra } from '@/format/addons';
@@ -62,7 +63,7 @@ const VisitAddons = () => {
     return (
       <DismissTo
         href={`/visit/${id}`}
-        announce={changed ? 'Запис скасовано. Доповнення не збережено.' : 'Запис скасовано.'}
+        announce={changed ? `${whyClosed(appointment)} Доповнення не збережено.` : whyClosed(appointment)}
       />
     );
 

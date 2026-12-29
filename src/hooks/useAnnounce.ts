@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
 import { useIsFocused } from 'expo-router';
+import { useEffect } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
 /** Has TalkBack say a message when it appears or changes: a live region stays silent on a view that
