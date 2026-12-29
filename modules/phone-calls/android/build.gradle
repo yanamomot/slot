@@ -16,3 +16,8 @@ android {
     abortOnError false
   }
 }
+
+dependencies {
+  // Unit tests of the call decisions on the JVM (CallRules): no device or emulator needed.
+  testImplementation 'junit:junit:4.13.2'
+}

@@ -14,24 +14,6 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-// Screening runs before the phone starts to ring, so without the call log a call is kept this long until
-// the ringing begins; a caller who hangs up before that leaves nothing behind.
-private const val RING_START_GRACE_MS = 15_000L
-
-// With the call log a call is over once the log has it. A phone that stays out of a call this long has
-// ended it anyway: a silent ringer may never show in the audio mode, but no call rings longer than this.
-private const val QUIET_CALL_MS = 90_000L
-
-// A call kept longer than this is forgotten whatever the phone says: no conversation at the clinic
-// lasts so long, and a number must not stay behind when the end of a call was never seen.
-private const val MAX_CALL_MS = 3 * 60 * 60 * 1000L
-
-// One call in progress and one waiting on the line.
-private const val KEPT_CALLS = 2
-
-// The screening service and the call log may write one number with or without the country code.
-private const val MATCHED_DIGITS = 9
-
 // The newest call log entry when a call was seen is unknown: there was no access to the log.
 private const val NO_LOG = -1L
 
@@ -67,7 +49,7 @@ object CurrentCall {
     prune(context)
     val call = Call(phone, startedAtMs)
     val seen = Seen(call, SystemClock.elapsedRealtime(), bootCount(context), newestLogId(context), ringing = false)
-    calls = (calls.filterNot { sameNumber(it.call.phone, phone) } + seen).takeLast(KEPT_CALLS)
+    calls = CallRules.keptWith(calls, { it.call.phone }, seen, phone)
     save(context)
     listeners.toList().forEach { it(call) }
   }
@@ -97,11 +79,13 @@ object CurrentCall {
     val next = calls.mapNotNull { seen ->
       val quietMs = SystemClock.elapsedRealtime() - seen.seenAtElapsedMs
       val over =
-        when {
-          System.currentTimeMillis() - seen.call.startedAtMs > MAX_CALL_MS -> true
-          seen.logIdBefore != NO_LOG && canReadLog -> logged(context, seen) || (!inCall && quietMs > QUIET_CALL_MS)
-          else -> !inCall && (seen.ringing || quietMs > RING_START_GRACE_MS)
-        }
+        CallRules.isOver(
+          sinceStartMs = System.currentTimeMillis() - seen.call.startedAtMs,
+          quietMs = quietMs,
+          inCall = inCall,
+          ringing = seen.ringing,
+          logWatched = seen.logIdBefore != NO_LOG && canReadLog
+        ) { logged(context, seen) }
       when {
         over -> null
         inCall && !seen.ringing -> seen.copy(ringing = true)
@@ -168,14 +152,9 @@ object CurrentCall {
     // A hidden number comes as null or empty, so every row is read rather than stopping at the first one.
     return cursor.use {
       var found = false
-      while (!found && it.moveToNext()) found = it.getString(0)?.let { phone -> sameNumber(phone, seen.call.phone) } == true
+      while (!found && it.moveToNext()) found = it.getString(0)?.let { phone -> CallRules.sameNumber(phone, seen.call.phone) } == true
       found
     }
-  }
-
-  private fun sameNumber(a: String, b: String): Boolean {
-    val left = a.filter(Char::isDigit).takeLast(MATCHED_DIGITS)
-    return left.isNotEmpty() && left == b.filter(Char::isDigit).takeLast(MATCHED_DIGITS)
   }
 
   private fun store(context: Context) = context.applicationContext.getSharedPreferences(STORE, Context.MODE_PRIVATE)
