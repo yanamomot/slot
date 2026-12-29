@@ -4,6 +4,8 @@ import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import VisitLayout from '@/app/visit/[id]/_layout';
 import VisitAddons from '@/app/visit/[id]/addons';
 import VisitCard from '@/app/visit/[id]/index';
+import MoveService from '@/app/visit/[id]/service';
+import MoveTime from '@/app/visit/[id]/time';
 import { pickOf } from '@/data/addons';
 import type { StoredData } from '@/data/db/repository';
 import { demoData } from '@/data/demo';
@@ -51,6 +53,8 @@ const openCard = async (database: DemoDatabase, id: string, answer: SaveFailedAn
       'visit/[id]/_layout': VisitLayout,
       'visit/[id]/index': VisitCard,
       'visit/[id]/addons': VisitAddons,
+      'visit/[id]/service': MoveService,
+      'visit/[id]/time': MoveTime,
     },
     { initialUrl: `/visit/${id}`, wrapper: app.wrapper },
   );
@@ -86,6 +90,115 @@ describe('a longer visit that no longer fits', () => {
     expect(biopsyBox()).toBeChecked();
     expect(screen.queryByText('Відмінити')).toBeNull();
     expect(await visitIn(database, tight)).toMatchObject(plain);
+  });
+});
+
+/** The demo with time the endoscopy room does not work tomorrow from `start` to 12:00. */
+const notWorkingFrom = (kind: 'break' | 'closure', start: string): StoredData => {
+  const span = { id: demoId('wh-endo-3'), roomId: demoId('room-endo'), start, end: '12:00' };
+  return kind === 'break'
+    ? { ...demoData, dailyBreaks: [...demoData.dailyBreaks, { ...span, weekday: 3 }] }
+    : { ...demoData, closures: [{ ...span, kind: 'time', day: '2026-12-16' }] };
+};
+
+describe('a longer visit that grows into time the room does not work', () => {
+  it.each(['break', 'closure'] as const)('asks first about a %s, and saves on "Зберегти все одно"', async (kind) => {
+    const database = await demoDatabase(notWorkingFrom(kind, '11:40'));
+    await tickBiopsy(database, fits);
+
+    await fireEvent.press(screen.getByText('Зберегти'));
+
+    expect(await screen.findByText('Не вміщається в час')).toBeOnTheScreen();
+    expect(screen.getByText(/триватиме 45 хв і вийде за робочий час кабінету\./)).toBeOnTheScreen();
+    expect(await visitIn(database, fits)).toMatchObject(plain);
+    await fireEvent.press(screen.getByText('Зберегти все одно'));
+    expect(await screen.findByText('Доповнення змінено')).toBeOnTheScreen();
+    expect(await visitIn(database, fits)).toMatchObject({ durationMin: 45, priceKop: 220_000 });
+  });
+
+  it.each(['break', 'closure'] as const)('saves at once when it ends exactly as a %s starts', async (kind) => {
+    const database = await demoDatabase(notWorkingFrom(kind, '11:45'));
+    await tickBiopsy(database, fits);
+
+    await fireEvent.press(screen.getByText('Зберегти'));
+
+    expect(await screen.findByText('Доповнення змінено')).toBeOnTheScreen();
+    expect(screen.queryByText('Не вміщається в час')).toBeNull();
+    expect(await visitIn(database, fits)).toMatchObject({ durationMin: 45 });
+  });
+});
+
+/** "Перенести на інший час" from the add-ons of the visit on screen, with the biopsy ticked. */
+const moveWithBiopsy = async () => {
+  await fireEvent.press(screen.getByText('Зберегти'));
+  await fireEvent.press(await screen.findByText('Перенести на інший час'));
+  await screen.findByText('Перенести · дата й час');
+};
+
+describe('"Перенести на інший час" instead of a visit that does not fit', () => {
+  it('offers the free time for the longer visit and saves nothing by itself', async () => {
+    const database = await demoDatabase();
+    await tickBiopsy(database, tight);
+
+    await moveWithBiopsy();
+
+    // 11:30, where it stands, holds 30 minutes and not 45: the next visit of the room is at 12:00.
+    expect(screen.getByRole('radio', { name: '11:00' })).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: '12:45' })).toBeOnTheScreen();
+    expect(screen.queryByRole('radio', { name: '11:30' })).toBeNull();
+    expect(await visitIn(database, tight)).toMatchObject(plain);
+  });
+
+  it('moves the visit with the add-ons, and "Відмінити" takes both back', async () => {
+    const database = await demoDatabase();
+    await tickBiopsy(database, tight);
+    await moveWithBiopsy();
+
+    await fireEvent.press(screen.getByRole('radio', { name: '12:45' }));
+    expect(screen.getByText(/2\s200 ₴/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('Перенести'));
+
+    expect(await screen.findByText(/перенесено на$/)).toBeOnTheScreen();
+    expect(await visitIn(database, tight)).toMatchObject({
+      startsAt: '2026-12-15T12:45:00+02:00',
+      durationMin: 45,
+      priceKop: 220_000,
+      addons: [{ id: demoId('addon-biopsy') }],
+    });
+    await fireEvent.press(screen.getByText('Відмінити'));
+    expect(await visitIn(database, tight)).toMatchObject({ ...plain, startsAt: '2026-12-15T11:30:00+02:00' });
+  });
+
+  it('goes back to the card, not to the ticks, and leaves the visit as it was', async () => {
+    const database = await demoDatabase();
+    await tickBiopsy(database, tight);
+    await moveWithBiopsy();
+
+    await fireEvent.press(screen.getByLabelText('Назад'));
+
+    expect(await screen.findByText('Додати доповнення')).toBeOnTheScreen();
+    expect(screen.queryByRole('checkbox', { name: /Біопсія/ })).toBeNull();
+    expect(await visitIn(database, tight)).toMatchObject(plain);
+  });
+
+  it('moves the visit’s own procedure, not one picked in a move left unsaved', async () => {
+    const database = await demoDatabase();
+    await openCard(database, tight);
+    await fireEvent.press(screen.getByText('Перенести'));
+    await fireEvent.press(await screen.findByText('Гастро + колоно'));
+    await fireEvent.press(screen.getByLabelText('Назад'));
+    await fireEvent.press(await screen.findByText('Додати доповнення'));
+    await fireEvent.press(await screen.findByText('Біопсія'));
+
+    await moveWithBiopsy();
+    await fireEvent.press(screen.getByRole('radio', { name: '12:45' }));
+    await fireEvent.press(screen.getByText('Перенести'));
+
+    expect(await visitIn(database, tight)).toMatchObject({
+      serviceId: demoId('svc-gastro'),
+      durationMin: 45,
+      addons: [{ id: demoId('addon-biopsy') }],
+    });
   });
 });
 

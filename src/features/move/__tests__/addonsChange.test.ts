@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { DEMO_NOW, appointments, closures, dailyBreaks, rooms, services, workingHours } from '@/data/demo';
 import { demoId } from '@/data/demoIds';
-import type { Appointment, ClinicState } from '@/data/types';
+import type { Appointment, ClinicState, Closure, DailyBreak } from '@/data/types';
 
 import { addonsChangeOutcome } from '../addonsChange';
 
@@ -69,5 +69,61 @@ describe('changing the add-ons of a visit', () => {
     const outcome = addonsChangeOutcome(clinic, visit('apt-1'), [biopsy], DEMO_NOW);
     expect(outcome.kind).toBe('save');
     expect(outcome.next.durationMin).toBe(visit('apt-1').durationMin + 15);
+  });
+});
+
+describe('a longer visit and the time the room does not work', () => {
+  // Gastroscopy tomorrow, Wednesday, 11:00–11:30, the room free until 12:00; the biopsy makes it end at 11:45.
+  const wednesday = visit('apt-wed-4');
+  const endo = demoId('room-endo');
+  const pause = (start: string, end: string, changes: Partial<DailyBreak> = {}): DailyBreak => ({
+    id: 'pause',
+    roomId: endo,
+    weekday: 3,
+    start,
+    end,
+    ...changes,
+  });
+  const closed = (start: string, end: string, roomId: string | null = endo, day = '2026-12-16'): Closure => ({
+    id: 'closed',
+    roomId,
+    kind: 'time',
+    day,
+    start,
+    end,
+  });
+  const outcomeWith = (changes: Partial<ClinicState>) =>
+    addonsChangeOutcome({ ...clinic, ...changes }, wednesday, [biopsy], DEMO_NOW);
+  const hoursClash = { kind: 'doesNotFit', clash: { kind: 'hours' } };
+
+  it("says it does not fit when the visit grows into its room's break", () => {
+    expect(outcomeWith({ dailyBreaks: [pause('11:40', '12:00')] })).toMatchObject(hoursClash);
+  });
+
+  it('saves at once when the longer visit ends exactly as the break starts', () => {
+    expect(outcomeWith({ dailyBreaks: [pause('11:45', '12:00')] }).kind).toBe('save');
+  });
+
+  it('saves at once past a break of another room or of another weekday', () => {
+    const elsewhere = [pause('11:40', '12:00', { roomId: demoId('room-us') }), pause('11:40', '12:00', { weekday: 4 })];
+    expect(outcomeWith({ dailyBreaks: elsewhere }).kind).toBe('save');
+  });
+
+  it('says it does not fit when the visit grows into time closed by hand, for its room or for all', () => {
+    expect(outcomeWith({ closures: [closed('11:40', '12:00')] })).toMatchObject(hoursClash);
+    expect(outcomeWith({ closures: [closed('11:40', '12:00', null)] })).toMatchObject(hoursClash);
+  });
+
+  it('saves at once when the longer visit ends exactly as the closed time starts', () => {
+    expect(outcomeWith({ closures: [closed('11:45', '12:00')] }).kind).toBe('save');
+  });
+
+  it('saves at once past time closed for another room or on another day', () => {
+    const elsewhere = [closed('11:40', '12:00', demoId('room-us')), closed('11:40', '12:00', endo, '2026-12-17')];
+    expect(outcomeWith({ closures: elsewhere }).kind).toBe('save');
+  });
+
+  it('does not ask about a break the visit already ran into, only about the time added', () => {
+    expect(outcomeWith({ dailyBreaks: [pause('11:15', '11:30')] }).kind).toBe('save');
   });
 });
