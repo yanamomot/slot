@@ -323,7 +323,8 @@ export const cloudFellBehind = async (
     due: (await readState(db, RELOAD_DUE)) !== null,
   }));
   if (due) return { ok: true, behind: true };
-  if (last === null) return { ok: true, behind: false };
+  // Never pulled, or pulled an empty cloud (a new clinic): there is no version it could have fallen below.
+  if (last === null || last === 0) return { ok: true, behind: false };
   // Versions are whole numbers: above `last - 1` is `last` or newer, and one such row is enough.
   const answers = await Promise.all(
     PULL_TABLES.map(async (table) => ({ table, answer: await read(table, ['version'], last - 1, 1) })),

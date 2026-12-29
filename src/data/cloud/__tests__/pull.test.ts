@@ -6,7 +6,7 @@ import { demoId } from '@/data/demoIds';
 import { migrate } from '../../db/migrate';
 import { nodeDb } from '../../db/nodeDb.testing';
 import { loadAll } from '../../db/repository';
-import { hasPulled, pullChanges, type CloudCounter, type CloudReader, type PullTable } from '../pull';
+import { cloudFellBehind, hasPulled, pullChanges, type CloudCounter, type CloudReader, type PullTable } from '../pull';
 import type { CloudFailure } from '../push';
 import { restoreFromCloud, type RestoreProgress } from '../restore';
 import { forgetServerClock, measureServerClock } from '../serverClock';
@@ -137,6 +137,15 @@ describe('pullChanges', () => {
     expect(await lastVersion()).toBe('5');
     // Nothing pulled goes back up.
     expect(await db.getAllAsync('SELECT * FROM outbox', [])).toEqual([]);
+  });
+
+  it('takes an empty cloud of a new clinic for empty, not for one put back from a backup', async () => {
+    const link = { send: () => Promise.reject(new Error('Nothing is queued')), read: cloud.read, count: cloud.count };
+    expect(await syncOnce(db, link)).toMatchObject({ kind: 'done' });
+    expect(await lastVersion()).toBe('0');
+
+    // Nothing in the cloud yet is no backup: the next sync is an ordinary one, not a full reload.
+    expect(await cloudFellBehind(db, cloud.read)).toEqual({ ok: true, behind: false });
   });
 
   it('reads again from a little below the last version and skips the rows it knows', async () => {
