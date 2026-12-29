@@ -15,7 +15,7 @@ CI (`.github/workflows/ci.yml`) runs the three, the import-cycle check and the [
 Every new or changed behaviour gets a test in the same commit, at the level that catches it best:
 
 - a rule or a calculation: a unit test next to it (`src/**/__tests__/`);
-- what a screen does on a tap: a screen test in `src/__tests__/screens/`. It renders the real screens with `renderRouter` and the app's providers over a demo database (`appUnderTest`, `demoDatabase` in `src/testing/`), with the cloud mocked;
+- what a screen does on a tap: a screen test in `src/__tests__/screens/`. It renders the real screens with `renderRouter` and the app's providers over a demo database (`appUnderTest`, `demoDatabase` in `src/testing/`), with the cloud mocked by `jest.mock('@/data/cloud/client')` (the manual mock in `src/data/cloud/__mocks__/`; add `jest.mock('@/features/calls/CallsProvider')` for screens that read the calls). Without it the test reaches the real Supabase client;
 - a whole business flow across screens on the device: a Maestro flow (below). Not for layout or colours.
 
 A test counts only if it fails without the code it covers: write it first, or break the code on purpose and watch it fail.

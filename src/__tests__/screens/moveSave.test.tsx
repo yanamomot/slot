@@ -9,7 +9,7 @@ import { DEMO_NOW, demoData } from '@/data/demo';
 import { canChange } from '@/data/visit';
 import { ScreenStack } from '@/features/navigation/ScreenStack';
 import { dayKeyOf } from '@/format/date';
-import { appUnderTest, demoDatabase, type DemoDatabase, type SaveFailedAnswer } from '@/testing/app.testing';
+import { appUnderTest, demoDatabase, visitIn, type DemoDatabase, type SaveFailedAnswer } from '@/testing/app.testing';
 
 jest.mock('@/data/cloud/client');
 
@@ -45,12 +45,6 @@ const openMoveTime = async (database: DemoDatabase, answer: SaveFailedAnswer = '
   return { ...app, time };
 };
 
-const visitIn = async (database: DemoDatabase) => {
-  const found = (await database.read()).appointments.find(({ id }) => id === visit.id);
-  if (!found) throw new Error('The visit is gone');
-  return found;
-};
-
 describe('saving a move', () => {
   it('moves the visit, and "Відмінити" puts it back with its reminder answer', async () => {
     const database = await demoDatabase(marked);
@@ -59,9 +53,9 @@ describe('saving a move', () => {
     await fireEvent.press(screen.getByText('Перенести'));
 
     expect(await screen.findByText(/перенесено на$/)).toBeOnTheScreen();
-    expect(await visitIn(database)).toMatchObject({ startsAt: `${today}T${time}:00+02:00`, reminder: null });
+    expect(await visitIn(database, visit.id)).toMatchObject({ startsAt: `${today}T${time}:00+02:00`, reminder: null });
     await fireEvent.press(screen.getByText('Відмінити'));
-    expect(await visitIn(database)).toMatchObject({
+    expect(await visitIn(database, visit.id)).toMatchObject({
       startsAt: visit.startsAt,
       reminder: 'confirmed',
       reminderAt: DEMO_NOW,
@@ -77,7 +71,7 @@ describe('saving a move', () => {
 
     expect(saveFailed.count).toBe(1);
     expect(screen.queryByText(/перенесено на$/)).toBeNull();
-    expect((await visitIn(database)).startsAt).toBe(visit.startsAt);
+    expect((await visitIn(database, visit.id)).startsAt).toBe(visit.startsAt);
     expect(screen.getByText('Перенести · дата й час')).toBeOnTheScreen();
   });
 
@@ -93,7 +87,7 @@ describe('saving a move', () => {
 
     expect(saveFailed.count).toBe(1);
     expect(screen.queryByText(/перенесено на$/)).toBeNull();
-    expect((await visitIn(database)).startsAt).toBe(visit.startsAt);
+    expect((await visitIn(database, visit.id)).startsAt).toBe(visit.startsAt);
     expect(await screen.findByText('Цей час уже минув. Виберіть інший.')).toBeOnTheScreen();
     expect(announce).toHaveBeenCalledWith('Цей час уже минув. Виберіть інший.');
     expect(addBreadcrumb).toHaveBeenCalledWith(

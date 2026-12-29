@@ -277,8 +277,8 @@ const ServiceEdit = () => {
                   {' '}
                   {/* Longer visits may run into the next ones, a break or the closing: each needs a new time. */}
                   Якщо змінити і їм, для{' '}
-                  <Text weight="bold">{`${counted(overlapping.length, ['запису', 'записів', 'записів'])}`}</Text>{' '}
-                  доведеться вибрати новий час.
+                  <Text weight="bold">{counted(overlapping.length, ['запису', 'записів', 'записів'])}</Text> доведеться
+                  вибрати новий час.
                 </>
               )}
             </Text>

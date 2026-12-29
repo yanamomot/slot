@@ -33,6 +33,12 @@ const stackRules = [
     selector: "JSXOpeningElement[name.name='Stack']",
     message: 'Make a stack of screens with ScreenStack (features/navigation/ScreenStack), not a bare Stack.',
   },
+  {
+    // The same under another name.
+    selector:
+      "ImportDeclaration[source.value='expo-router'] > ImportSpecifier[imported.name='Stack'][local.name!='Stack']",
+    message: 'Make a stack of screens with ScreenStack (features/navigation/ScreenStack), not a bare Stack.',
+  },
 ];
 
 // Lucide's main entry lists every icon and Metro bundles all of them: icons come from src/ui/icons.tsx.

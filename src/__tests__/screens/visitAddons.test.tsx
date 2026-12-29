@@ -1,4 +1,4 @@
-import { describe, expect, it, jest } from '@jest/globals';
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { useEffect } from 'react';
@@ -42,18 +42,21 @@ const withBiopsy = (status: 'active' | 'cancelled'): StoredData => {
 };
 
 /** The live data as the root layout has it, to change the records under the open screen as a sync does. */
-let mockData: DataContextValue | null = null;
+let liveData: DataContextValue | null = null;
+afterEach(() => {
+  liveData = null;
+});
 const LiveData = () => {
   const data = useData();
   useEffect(() => {
-    mockData = data;
+    liveData = data;
   }, [data]);
   return null;
 };
 const cancelElsewhere = (id: string) =>
   act(async () => {
-    if (!mockData) throw new Error('The app has not drawn');
-    await mockData.cancel(id);
+    if (!liveData) throw new Error('The app has not drawn');
+    await liveData.cancel(id);
   });
 
 /** The card of a visit, with the add-ons screen it opens. */

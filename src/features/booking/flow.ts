@@ -88,6 +88,7 @@ export const useTakeTime = () => {
         patient ? { id: patient.id } : { name: draft.name.trim(), phoneE164: phone.e164 },
         items,
         draft.correcting,
+        // Also keeps which time is gone, for showStale below: it runs inside the write, before book resolves.
         (appointments, now) => {
           staleAtWrite = firstStalePick(appointments, procedures, picks, patient?.id ?? null, now);
           return staleAtWrite === -1;

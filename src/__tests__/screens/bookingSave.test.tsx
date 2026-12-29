@@ -56,7 +56,6 @@ const pickedTime = (): string => {
   return time;
 };
 
-/** The visits the test booked: active, and not of the demo day. */
 describe('saving a booking', () => {
   it('leaves the time step as she saw it: no warning about the visit just booked', async () => {
     await openTimeStep(await demoDatabase());
