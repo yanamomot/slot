@@ -8,6 +8,12 @@ jest.mock('./modules/device-clock/src/DeviceClockModule', () => ({
   default: { elapsedRealtimeMs: () => performance.now() },
 }));
 
+// The keys a text field takes, filtered natively on the phone: nothing to filter in a test.
+jest.mock('./modules/input-filter/src/InputFilterModule', () => ({
+  __esModule: true,
+  default: { allowOnly: jest.fn(() => Promise.resolve()) },
+}));
+
 // The theme's choice, kept in expo-sqlite's key-value store, which has no native side in Jest: nothing
 // saved, so a screen draws in the light theme.
 jest.mock('expo-sqlite/kv-store', () => ({

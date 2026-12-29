@@ -67,18 +67,23 @@ export const typePhone = (input: string): string => {
 
 // The longest number E.164 allows, without its plus.
 const E164_MAX_DIGITS = 15;
-const UA_TYPED_LENGTH = group('0'.repeat(UA_DIGITS), ' ').length;
+// What is left to type of a Ukrainian number, shown in the field while she types.
+const UA_MASK = group(`0${'_'.repeat(UA_DIGITS - 1)}`, ' ');
+// An empty field takes a whole number pasted in any form ("+380 (99) 000-00-13"); typing then groups it.
+const PASTED_MAX_LENGTH = 32;
 
 /**
  * How long the number field may grow: the field stops at a whole number itself, so an extra digit is
- * never drawn and then taken away. An empty field takes a number pasted or picked in any form, and a
- * longer number the app put in is never cut.
+ * never drawn and then taken away. A longer number the app put in is never cut.
  */
-export const phoneMaxLength = (text: string): number | undefined => {
-  if (text === '') return undefined;
-  const limit = text.startsWith('+') ? E164_MAX_DIGITS + 1 : UA_TYPED_LENGTH;
+export const phoneMaxLength = (text: string): number => {
+  if (text === '') return PASTED_MAX_LENGTH;
+  const limit = text.startsWith('+') ? E164_MAX_DIGITS + 1 : UA_MASK.length;
   return Math.max(limit, text.length);
 };
+
+/** The rest of "0__ ___ __ __" after what is typed; nothing for a foreign number, which has no one shape. */
+export const phoneMaskRest = (text: string): string => (text.startsWith('+') ? '' : UA_MASK.slice(text.length));
 
 // An example number never breaks across lines.
 const UA_EXAMPLE = '067 123 45 67'.replaceAll(' ', NBSP);

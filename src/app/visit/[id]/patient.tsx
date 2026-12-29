@@ -86,7 +86,6 @@ const PatientEdit = () => {
           label="Номер телефону"
           value={phoneText}
           onChangeText={(text) => setPhoneText(typePhone(text))}
-          placeholder="0__ ___ __ __"
           phone
           error={!phone.ok && phoneTouched ? phoneProblemText(phone) : undefined}
           onBlur={() => setPhoneTouched(true)}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { checkPhone, formatPhone, phoneMaxLength, typePhone } from '../phone';
+import { checkPhone, formatPhone, phoneMaskRest, phoneMaxLength, typePhone } from '../phone';
 
 describe('phone numbers', () => {
   it('reads a Ukrainian number in the ways it arrives', () => {
@@ -40,9 +40,17 @@ describe('phone numbers', () => {
   it('stops the field at a whole number, so an extra digit never shows for a moment', () => {
     expect(phoneMaxLength('067 123 45 6')).toBe('067 123 45 67'.length);
     expect(phoneMaxLength('+48512')).toBe('+'.length + 15);
-    // Empty, so a whole number pasted or picked in any form still goes in.
-    expect(phoneMaxLength('')).toBeUndefined();
+    // Empty, so a whole number pasted in any form still goes in.
+    expect(phoneMaxLength('')).toBeGreaterThanOrEqual('+380 (99) 000-00-13'.length);
     // A number put in by the app is never cut.
     expect(phoneMaxLength('+48 512 345 678 901')).toBe('+48 512 345 678 901'.length);
+  });
+
+  it('shows what is left to type of a Ukrainian number', () => {
+    expect(phoneMaskRest('')).toBe('0__ ___ __ __');
+    expect(phoneMaskRest('067 12')).toBe('_ __ __');
+    expect(phoneMaskRest('067 123 45 67')).toBe('');
+    // A foreign number has no one shape.
+    expect(phoneMaskRest('+48')).toBe('');
   });
 });

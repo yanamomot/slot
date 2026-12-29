@@ -1,7 +1,9 @@
-import { describe, expect, it } from '@jest/globals';
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { render, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { StyleSheet } from 'react-native';
+
+import InputFilter from '@modules/input-filter/src/InputFilterModule';
 
 import type { Service } from '@/data/types';
 import { ThemeProvider } from '@/theme/theme';
@@ -27,6 +29,16 @@ const borderOf = async (element: ReactElement, role: 'checkbox' | 'radio') => {
   await render(<ThemeProvider>{element}</ThemeProvider>);
   return StyleSheet.flatten(screen.getByRole(role).props.style).borderWidth;
 };
+
+// The test renderer has no native views: each field gets one made-up tag for the filter to find.
+jest.mock('react-native', () => {
+  const native = jest.requireActual<typeof import('react-native')>('react-native');
+  return Object.defineProperty(Object.create(native), 'findNodeHandle', { value: () => 1 });
+});
+
+afterEach(() => {
+  jest.clearAllMocks();
+});
 
 describe('a picked option', () => {
   it('keeps its border width: CheckOption', async () => {
@@ -55,6 +67,33 @@ describe('a picked option', () => {
 });
 
 describe('a phone field', () => {
+  it('shows the rest of the number to type while she types', async () => {
+    await render(
+      <ThemeProvider>
+        <TextField label="Номер телефону" value="067 12" onChangeText={() => undefined} phone />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText('_ __ __', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('takes only digits and a plus from the keys', async () => {
+    await render(
+      <ThemeProvider>
+        <TextField label="Номер телефону" value="" onChangeText={() => undefined} phone />
+      </ThemeProvider>,
+    );
+    expect(InputFilter.allowOnly).toHaveBeenCalledWith(expect.any(Number), '0123456789+');
+  });
+
+  it('a number field takes only digits from the keys', async () => {
+    await render(
+      <ThemeProvider>
+        <TextField label="Ціна" value="" onChangeText={() => undefined} numeric maxLength={6} />
+      </ThemeProvider>,
+    );
+    expect(InputFilter.allowOnly).toHaveBeenCalledWith(expect.any(Number), '0123456789');
+  });
+
   it('stops at a whole number', async () => {
     await render(
       <ThemeProvider>

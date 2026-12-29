@@ -1,0 +1,25 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.yanamomot.slot.inputfilter'
+version = '0.1.0'
+
+android {
+  namespace "com.yanamomot.slot.inputfilter"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+  lintOptions {
+    abortOnError false
+  }
+}
+
+dependencies {
+  // The text inputs of React Native, found by their tag.
+  implementation 'com.facebook.react:react-android'
+  // Unit tests of the rule (TypedCharacters) on the JVM: no device or emulator needed.
+  testImplementation 'junit:junit:4.13.2'
+}

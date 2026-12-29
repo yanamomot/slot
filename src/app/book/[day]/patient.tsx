@@ -146,7 +146,6 @@ const PatientStep = () => {
             label="Номер телефону"
             value={draft.phoneText}
             onChangeText={(text) => setPhoneText(typePhone(text))}
-            placeholder="0__ ___ __ __"
             phone
             prefilled={draft.source.kind !== 'typed'}
             error={phoneError}
