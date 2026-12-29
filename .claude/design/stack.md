@@ -15,8 +15,9 @@
   (same names), `roomPalettes`, `font`, `space`, `radius`, `size`,
   `minHitArea`, `shadow`.
 - `src/theme/theme.tsx` — `ThemeProvider` (in `src/app/_layout.tsx`),
-  `useTheme()` returns `{ scheme, colors, roomColors, overlays, font, space,
-radius, size, minHitArea, shadow }`; `useThemePreference()` reads / sets
+  `useTheme()` returns
+  `{ scheme, colors, roomColors, overlays, font, space, radius, size, minHitArea, shadow }`;
+  `useThemePreference()` reads / sets
   `light | dark | system` (default `light`, kept in
   `expo-sqlite/kv-store`).
 - The root layout sets the status bar style and the system background from
