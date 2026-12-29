@@ -119,7 +119,8 @@ describe('pre-commit key check', () => {
   it('stops a key on a line with bytes that are not UTF-8', () => {
     stage('legacy.txt', Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(` ${KEYS['Sentry user token']}\n`)]));
 
-    expect(hook().status).toBe(1);
+    // Under a UTF-8 locale grep would skip the line; the hook reads it in the C locale whatever is set.
+    expect(hook({ LC_ALL: 'C.UTF-8' }).status).toBe(1);
   });
 
   it.each(['[YOUR-PASSWORD]', '<password>'])('lets a database URL with the placeholder %s through', (placeholder) => {
