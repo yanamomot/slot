@@ -5,6 +5,7 @@ import { useTheme } from '@/theme/theme';
 import type { ColorToken } from '@/theme/tokens';
 import { IconCircle } from '@/ui/IconCircle';
 import { ArrowDownLeft, ArrowUpRight, ChevronRight, MissedCall, type LucideIcon } from '@/ui/icons';
+import { ring } from '@/ui/ring';
 import { Text } from '@/ui/Text';
 import { Tappable } from '@/ui/Tappable';
 
@@ -46,8 +47,7 @@ export const CallRow = ({ kind, title, subtitle, when, onLine, onPress }: CallRo
         borderRadius: radius.md,
         overflow: 'hidden',
         backgroundColor: colors.surface,
-        borderWidth: onLine ? space.xxs : space.hairline,
-        borderColor: onLine ? colors.primaryRing : colors.border,
+        ...ring(onLine, colors.primaryRing, colors.border),
       }}
     >
       <IconCircle icon={look.icon} color={look.color} background={look.background} />

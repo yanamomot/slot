@@ -65,6 +65,21 @@ export const typePhone = (input: string): string => {
   return group(nationalDigits(onlyDigits(input)).slice(0, UA_DIGITS), ' ');
 };
 
+// The longest number E.164 allows, without its plus.
+const E164_MAX_DIGITS = 15;
+const UA_TYPED_LENGTH = group('0'.repeat(UA_DIGITS), ' ').length;
+
+/**
+ * How long the number field may grow: the field stops at a whole number itself, so an extra digit is
+ * never drawn and then taken away. An empty field takes a number pasted or picked in any form, and a
+ * longer number the app put in is never cut.
+ */
+export const phoneMaxLength = (text: string): number | undefined => {
+  if (text === '') return undefined;
+  const limit = text.startsWith('+') ? E164_MAX_DIGITS + 1 : UA_TYPED_LENGTH;
+  return Math.max(limit, text.length);
+};
+
 // An example number never breaks across lines.
 const UA_EXAMPLE = '067 123 45 67'.replaceAll(' ', NBSP);
 const FOREIGN_EXAMPLE = '+48 512 345 678'.replaceAll(' ', NBSP);

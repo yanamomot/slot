@@ -115,6 +115,18 @@ describe('a booking of two services', () => {
 });
 
 describe('the add-ons of a service', () => {
+  it('show right under the row of their service, before the next row of the room', async () => {
+    await openServices(await demoDatabase());
+    await fireEvent.press(screen.getByText('Гастроскопія'));
+    await screen.findByLabelText(/^Гастроскопія: Біопсія/);
+
+    // Гастроскопія and Колоноскопія make the first row of the room, Гастро + колоно the second.
+    const order = screen
+      .getAllByText(/^(Гастроскопія: доповнення|Гастро \+ колоно)$/)
+      .map(({ props }) => props.children);
+    expect(order).toEqual(['Гастроскопія: доповнення', 'Гастро + колоно']);
+  });
+
   it('go with the service when it is unticked', async () => {
     await openServices(await demoDatabase());
     await fireEvent.press(screen.getByText('Гастроскопія'));

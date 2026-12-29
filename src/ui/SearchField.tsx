@@ -5,6 +5,7 @@ import { TextInput, View, type TextInputInstance } from 'react-native';
 import { useTheme } from '@/theme/theme';
 
 import { IconButton } from './IconButton';
+import { ring } from './ring';
 
 export type SearchFieldProps = {
   value: string;
@@ -36,8 +37,7 @@ export const SearchField = ({ value, onChangeText, placeholder, accessibilityLab
         paddingLeft: space.lg,
         paddingRight: space.xs,
         borderRadius: radius.md,
-        borderWidth: focused ? space.xxs : space.hairline,
-        borderColor: focused ? colors.primaryRing : colors.borderInput,
+        ...ring(focused, colors.primaryRing, colors.borderInput),
         backgroundColor: colors.surface,
       }}
     >

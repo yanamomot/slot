@@ -1,4 +1,5 @@
 import { useTheme } from '@/theme/theme';
+import { ring } from '@/ui/ring';
 import { Text } from '@/ui/Text';
 import { Tappable } from '@/ui/Tappable';
 
@@ -13,7 +14,7 @@ export type TimeBoxProps = {
 
 /** A time of the working hours, a break or a closure (10.2, 11.1); a tap opens its wheels. */
 export const TimeBox = ({ time, accessibilityLabel, invalid = false, onPress }: TimeBoxProps) => {
-  const { colors, size, radius, space } = useTheme();
+  const { colors, size, radius } = useTheme();
   return (
     <Tappable
       accessibilityRole="button"
@@ -27,8 +28,7 @@ export const TimeBox = ({ time, accessibilityLabel, invalid = false, onPress }: 
         borderRadius: radius.md,
         overflow: 'hidden',
         backgroundColor: colors.surface,
-        borderWidth: invalid ? space.xxs : space.hairline,
-        borderColor: invalid ? colors.dangerText : colors.borderInput,
+        ...ring(invalid, colors.dangerText, colors.borderInput),
       }}
     >
       <Text variant="emphasis" weight="bold" style={{ fontVariant: ['tabular-nums'] }}>

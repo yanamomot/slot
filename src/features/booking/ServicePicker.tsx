@@ -54,10 +54,6 @@ export const ServicePicker = ({
     .filter((room) => !room.hidden || room.id === currentRoomId)
     .map((room) => {
       const shown = services.filter((service) => service.roomId === room.id && offered(service));
-      // Under the room's cards, the add-ons of each of its picked procedures (2.3).
-      const withAddons = onToggleAddon
-        ? shown.filter(({ id }) => selectedIds.includes(id) && rowsOf(id).length > 0)
-        : [];
       return (
         <View key={room.id} style={{ gap: space.md }}>
           <Text weight="bold" accessibilityRole="header" style={{ paddingTop: space.xs }}>
@@ -68,6 +64,34 @@ export const ServicePicker = ({
             columns={columns}
             gap="md"
             keyOf={({ id }) => id}
+            // Right under the row of each picked procedure, its add-ons (2.3).
+            renderAfterRow={(row) =>
+              onToggleAddon &&
+              row
+                .filter(({ id }) => selectedIds.includes(id) && rowsOf(id).length > 0)
+                .map((service) => (
+                  <View key={service.id} style={{ gap: space.sm }}>
+                    <Text variant="caption" weight="semibold" color="textMuted">
+                      {`${service.name}: доповнення`}
+                    </Text>
+                    {rowsOf(service.id).map((addon) => (
+                      <CheckOption
+                        key={addon.id}
+                        label={addon.name}
+                        hint={addonExtra(addon.minutes, addon.priceKop)}
+                        checked={(addonIds[service.id] ?? []).includes(addon.id)}
+                        onPress={() => onToggleAddon(service.id, addon.id)}
+                        accessibilityLabel={[
+                          `${service.name}: ${addon.name}`,
+                          addonExtra(addon.minutes, addon.priceKop),
+                        ]
+                          .filter(Boolean)
+                          .join(', ')}
+                      />
+                    ))}
+                  </View>
+                ))
+            }
             renderItem={(service) => (
               <ServiceOption
                 service={withPicks(service, ticked(service.id))}
@@ -80,25 +104,6 @@ export const ServicePicker = ({
               />
             )}
           />
-          {withAddons.map((service) => (
-            <View key={service.id} style={{ gap: space.sm }}>
-              <Text variant="caption" weight="semibold" color="textMuted">
-                {`${service.name}: доповнення`}
-              </Text>
-              {rowsOf(service.id).map((addon) => (
-                <CheckOption
-                  key={addon.id}
-                  label={addon.name}
-                  hint={addonExtra(addon.minutes, addon.priceKop)}
-                  checked={(addonIds[service.id] ?? []).includes(addon.id)}
-                  onPress={() => onToggleAddon?.(service.id, addon.id)}
-                  accessibilityLabel={[`${service.name}: ${addon.name}`, addonExtra(addon.minutes, addon.priceKop)]
-                    .filter(Boolean)
-                    .join(', ')}
-                />
-              ))}
-            </View>
-          ))}
         </View>
       );
     });

@@ -9,6 +9,7 @@ import { NBSP } from '@/format/text';
 import { useTheme } from '@/theme/theme';
 import type { RoomColorKey } from '@/theme/tokens';
 import { hasBrokenWord } from '@/ui/brokenWord';
+import { ring } from '@/ui/ring';
 import { Text } from '@/ui/Text';
 import { Tappable } from '@/ui/Tappable';
 
@@ -58,8 +59,7 @@ export const ServiceOption = ({
         borderRadius: radius.lg,
         overflow: 'hidden',
         backgroundColor: selected ? room.chipBg : colors.surface,
-        borderWidth: selected ? space.xxs : space.hairline,
-        borderColor: selected ? room.dot : colors.border,
+        ...ring(selected, room.dot, colors.border),
       }}
     >
       {current && (

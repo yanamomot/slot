@@ -2,6 +2,7 @@ import { View } from 'react-native';
 
 import { useTheme } from '@/theme/theme';
 
+import { ring } from './ring';
 import { Text } from './Text';
 import { Tappable } from './Tappable';
 
@@ -33,8 +34,7 @@ export const RadioOption = ({ label, hint, selected, onPress }: RadioOptionProps
         borderRadius: radius.md,
         overflow: 'hidden',
         backgroundColor: colors.surface,
-        borderWidth: selected ? space.xxs : space.hairline,
-        borderColor: selected ? colors.primaryRing : colors.border,
+        ...ring(selected, colors.primaryRing, colors.border),
       }}
     >
       <View

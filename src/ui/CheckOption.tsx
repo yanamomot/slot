@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { useTheme } from '@/theme/theme';
 
+import { ring } from './ring';
 import { Text } from './Text';
 import { Tappable } from './Tappable';
 
@@ -49,8 +50,7 @@ export const CheckOption = ({
         borderRadius: radius.md,
         overflow: 'hidden',
         backgroundColor: disabled ? colors.surfaceMuted : colors.surface,
-        borderWidth: checked ? space.xxs : space.hairline,
-        borderColor: checked ? colors.primaryRing : colors.border,
+        ...ring(checked, colors.primaryRing, colors.border),
       }}
     >
       <View

@@ -1,10 +1,12 @@
 import { useState, type ComponentProps } from 'react';
 import { TextInput, View, type TextInputProps } from 'react-native';
 
+import { phoneMaxLength } from '@/format/phone';
 import { spokenText } from '@/format/text';
 import { useAnnounce } from '@/hooks/useAnnounce';
 import { useTheme } from '@/theme/theme';
 
+import { ring } from './ring';
 import { Text } from './Text';
 
 export type TextFieldProps = {
@@ -27,7 +29,7 @@ export type TextFieldProps = {
   /** Shown under the field in red; it replaces the note. */
   error?: string;
   autoFocus?: boolean;
-  /** The most characters it takes. */
+  /** The most characters it takes; a phone field stops at a whole number by itself. */
   maxLength?: number;
   ref?: ComponentProps<typeof TextInput>['ref'];
   onBlur?: TextInputProps['onBlur'];
@@ -74,7 +76,7 @@ export const TextField = ({
         autoCapitalize={phone || numeric ? 'none' : capitalize}
         autoCorrect={false}
         autoFocus={autoFocus}
-        maxLength={maxLength}
+        maxLength={maxLength ?? (phone ? phoneMaxLength(value) : undefined)}
         onFocus={() => setFocused(true)}
         onBlur={(event) => {
           setFocused(false);
@@ -84,15 +86,11 @@ export const TextField = ({
           minHeight: size.controlLarge,
           paddingHorizontal: space.lg,
           borderRadius: radius.md,
-          borderWidth: focused ? space.xxs : space.hairline,
-          borderColor:
-            error !== undefined
-              ? colors.dangerText
-              : focused
-                ? colors.primaryRing
-                : grey
-                  ? colors.border
-                  : colors.borderInput,
+          ...ring(
+            focused,
+            error !== undefined ? colors.dangerText : colors.primaryRing,
+            error !== undefined ? colors.dangerText : grey ? colors.border : colors.borderInput,
+          ),
           backgroundColor: grey ? colors.bg : colors.surface,
           color: colors.text,
           fontFamily: font.family,
