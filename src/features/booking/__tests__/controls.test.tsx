@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { StyleSheet } from 'react-native';
 
@@ -82,6 +82,7 @@ describe('a phone field', () => {
         <TextField label="Номер телефону" value="" onChangeText={() => undefined} phone />
       </ThemeProvider>,
     );
+    await fireEvent(screen.getByLabelText('Номер телефону'), 'focus');
     expect(InputFilter.allowOnly).toHaveBeenCalledWith(expect.any(Number), '0123456789+');
   });
 
@@ -91,6 +92,7 @@ describe('a phone field', () => {
         <TextField label="Ціна" value="" onChangeText={() => undefined} numeric maxLength={6} />
       </ThemeProvider>,
     );
+    await fireEvent(screen.getByLabelText('Ціна'), 'focus');
     expect(InputFilter.allowOnly).toHaveBeenCalledWith(expect.any(Number), '0123456789');
   });
 

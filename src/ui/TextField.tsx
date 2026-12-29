@@ -1,5 +1,5 @@
 import InputFilter from '@modules/input-filter/src/InputFilterModule';
-import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { useRef, useState, type ComponentProps } from 'react';
 import { findNodeHandle, StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
 
 import { phoneMaskRest, phoneMaxLength } from '@/format/phone';
@@ -69,16 +69,17 @@ export const TextField = ({
   const allowed = phone ? PHONE_KEYS : numeric ? DIGIT_KEYS : null;
   const maskRest = phone && !grey ? phoneMaskRest(value) : '';
   // The keys the field takes are filtered natively, before a key is drawn: a controlled input would
-  // show a dash for a moment and only then drop it.
+  // show a dash for a moment and only then drop it. The filter is set on focus, when the native field
+  // surely exists (right after a mount it may not yet) and always before the first key.
   const input = useRef<TextInputInstance | null>(null);
-  useEffect(() => {
+  const filterKeys = () => {
     const tag = input.current === null ? null : findNodeHandle(input.current);
     if (allowed === null || tag === null || tag === undefined) return;
     InputFilter.allowOnly(tag, allowed).catch((error: unknown) => {
       // The field still works and JavaScript still tidies what she types, so only Sentry hears of it.
       console.error('Could not filter the keys of a field', error);
     });
-  }, [allowed]);
+  };
 
   return (
     <View style={{ gap: space.sm }}>
@@ -103,7 +104,10 @@ export const TextField = ({
           autoCorrect={false}
           autoFocus={autoFocus}
           maxLength={maxLength ?? (phone ? phoneMaxLength(value) : undefined)}
-          onFocus={() => setFocused(true)}
+          onFocus={() => {
+            setFocused(true);
+            filterKeys();
+          }}
           onBlur={(event) => {
             setFocused(false);
             onBlur?.(event);

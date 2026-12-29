@@ -4,8 +4,9 @@ import { palettes } from './src/theme/tokens.ts';
 
 // The clinic's name and artwork are private. They come from a git-ignored .env.local, or from EAS
 // environment variables on a build: APP_NAME and BRANDING_DIR, a folder with icon.png,
-// adaptive-foreground.png, adaptive-monochrome.png and splash.png. The folder is ignored by git but
-// packed for EAS (.easignore). Without them the app builds with the neutral assets in ./assets.
+// adaptive-foreground.png, adaptive-monochrome.png, splash-light.png and splash-dark.png (the mark
+// for each theme, on no background). The folder is ignored by git but packed for EAS (.easignore).
+// Without them the app builds with the neutral assets in ./assets.
 const brandingDir = process.env.BRANDING_DIR;
 
 const asset = (brandedFile: string, neutralFile: string): string =>
@@ -50,10 +51,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-splash-screen',
       {
-        image: asset('splash.png', 'splash-icon.png'),
+        image: asset('splash-light.png', 'splash-icon.png'),
         imageWidth: 200,
         backgroundColor: palettes.light.bg,
-        dark: { image: asset('splash.png', 'splash-icon.png'), backgroundColor: palettes.dark.bg },
+        dark: { image: asset('splash-dark.png', 'splash-icon.png'), backgroundColor: palettes.dark.bg },
       },
     ],
   ],

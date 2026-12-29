@@ -24,7 +24,7 @@ one answer of a short list, **CheckOption** for answers picked together, **Wheel
 
 | Block | Path | API that matters | Role |
 | ----- | ---- | ---------------- | ---- |
-| TextField | `src/ui/TextField.tsx` | `label`, `accessibilityLabel` (when the label repeats another field's), `phone` (big digits, keypad), `numeric` (digits keypad: a price), `capitalize` (`words` · `sentences`), `prefilled` (grey until focus), `note` (teal), `error` (red, replaces the note) | every typed value |
+| TextField | `src/ui/TextField.tsx` | `label`, `accessibilityLabel` (when the label repeats another field's), `phone` (big digits, keypad, only digits and «+» from the keys, stops at a whole number, shows the rest of «0__ ___ __ __» while typing; no placeholder), `numeric` (digits keypad, only digits from the keys; give it a `maxLength`), `capitalize` (`words` · `sentences`), `prefilled` (grey until focus), `note` (teal), `error` (red, replaces the note) | every typed value |
 | SearchField | `src/ui/SearchField.tsx` | `value`, `onChangeText`, `placeholder`, `accessibilityLabel`, `autoFocus`; "×" clears and keeps the keyboard | the search box (8.1) |
 | RadioOption | `src/ui/RadioOption.tsx` | `label`, `hint`, `selected`, `onPress` | one answer; the options go in a `radiogroup` |
 | CheckOption | `src/ui/CheckOption.tsx` | `label`, `hint`, `checked`, `onPress`, `disabled` (muted, no tap), `accessibilityLabel` (full name for a short label) | several answers at once: what and where to copy a day (10.2); in a `Grid` for short labels |
@@ -44,7 +44,11 @@ one answer of a short list, **CheckOption** for answers picked together, **Wheel
 | a value the app filled in (number of a call) | `prefilled` |
 | a check that passed | `note`; a problem: `error` |
 | wheel minutes | step `WHEEL_STEP_MIN` from `src/config.ts` |
+| a picked, focused or wrong control | `ring(strong, color, idle)` from `src/ui/ring.ts`: the border stays 1 px and the stronger ring is an outline outside it, so nothing inside moves |
+| keys a field does not take | the native filter (`modules/input-filter`) through `TextField`, so a key is never drawn and then dropped; JS still tidies a paste |
 
 ## Don't
 
 - A bare `TextInput`, or a hand-made radio or tick from `Pressable` + a shape.
+- A border width that changes with the state (`selected ? 2 : 1`): the content jumps; use `ring`.
+- A filtered field (`phone`, `numeric`) without a number for `maxLength`: React Native's `setMaxLength` fails when it goes from none to a number beside another filter.

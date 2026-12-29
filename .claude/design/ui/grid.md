@@ -17,8 +17,8 @@ sections "ServicePicker (Grid)" and "FreeTimes (Grid)".
 
 | Block | Path | API that matters | Role |
 | ----- | ---- | ---------------- | ---- |
-| Grid | `src/ui/Grid.tsx` | `items`, `columns`, `keyOf`, `renderItem`, `gap` (a space key) | equal cells in rows, a short last row filled |
-| ServicePicker | `src/features/booking/ServicePicker.tsx` | `mode`: `several` (checkboxes) · `one` (radio); `selectedIds`; `currentId` («зараз»); `addonIds` + `onToggleAddon` (ticks of a picked procedure's add-ons under its room, cards show the totals); `keptAddons` (those the visit already has) | the clinic's procedures by room, 2 a row |
+| Grid | `src/ui/Grid.tsx` | `items`, `columns`, `keyOf`, `renderItem`, `gap` (a space key), `renderAfterRow` (full width under a row: what belongs to one of its items) | equal cells in rows, a short last row filled |
+| ServicePicker | `src/features/booking/ServicePicker.tsx` | `mode`: `several` (checkboxes) · `one` (radio); `selectedIds`; `currentId` («зараз»); `addonIds` + `onToggleAddon` (ticks of a picked procedure's add-ons right under its row, cards show the totals); `keptAddons` (those the visit already has) | the clinic's procedures by room, 2 a row |
 | FreeTimes | `src/features/booking/FreeTimes.tsx` | `day`, `times`, `selected`, `onPick` | «Вільний час у …» and its times, 3 a row |
 | NoFreeTimeCard | `src/features/booking/NoFreeTimeCard.tsx` | `day`, `roomName`, `reason`: `closed` · `too_long` · `passed` · `full` | in place of `FreeTimes` when a day has no free time (4.3, 5.3) |
 
