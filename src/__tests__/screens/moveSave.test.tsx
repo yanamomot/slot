@@ -7,13 +7,7 @@ import { DEMO_NOW, demoData } from '@/data/demo';
 import { canChange } from '@/data/visit';
 import { ScreenStack } from '@/features/navigation/ScreenStack';
 import { dayKeyOf } from '@/format/date';
-import {
-  appUnderTest,
-  DayWithUndo,
-  demoDatabase,
-  type DemoDatabase,
-  type SaveFailedAnswer,
-} from '@/testing/app.testing';
+import { appUnderTest, demoDatabase, type DemoDatabase, type SaveFailedAnswer } from '@/testing/app.testing';
 
 jest.mock('@/data/cloud/client', () => ({
   countInCloud: () => Promise.reject(new Error('No cloud in a screen test')),
@@ -39,7 +33,8 @@ const openMoveTime = async (database: DemoDatabase, answer: SaveFailedAnswer = '
   await renderRouter(
     {
       _layout: () => <ScreenStack />,
-      index: DayWithUndo,
+      // The day she goes back to: only where she lands matters here.
+      index: () => null,
       'visit/[id]/_layout': VisitLayout,
       'visit/[id]/time': MoveTime,
     },

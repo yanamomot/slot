@@ -98,19 +98,27 @@ describe('a booking of two services', () => {
     expect(await bookedIn(database)).toEqual([]);
   });
 
-  it('suggests the second time again when the first one changes', async () => {
-    await openServices(await demoDatabase());
+  it('drops the time she picked for the second service when the first one changes', async () => {
+    const database = await demoDatabase();
+    await openServices(database);
     const { second } = await pickBoth();
+    // Her own pick for the ultrasound: the last free time of the day, not the one suggested.
+    const own = (await screen.findAllByText(/^\d\d:\d\d$/)).at(-1);
+    if (!own || String(own.props.children) === second) throw new Error('No other time for the ultrasound');
+    await fireEvent.press(own);
 
     await fireEvent.press(screen.getByLabelText('Назад'));
     const later = (await screen.findAllByText(/^\d\d:\d\d$/)).find((item) => String(item.props.children) > second);
-    if (!later) throw new Error('No free time after the second one');
+    if (!later) throw new Error('No later time for the gastroscopy');
     await fireEvent.press(later);
     await fireEvent.press(screen.getByText('Далі — УЗІ нирок'));
-
     const again = await suggestedAfterFirst();
-    expect(again).not.toBe(second);
-    expect(again > String(later.props.children)).toBe(true);
+    await fireEvent.press(screen.getByText('Записати обидві'));
+
+    expect(await screen.findByText('Записано!')).toBeOnTheScreen();
+    const starts = (await bookedIn(database)).map(({ startsAt }) => startsAt).sort();
+    expect(starts).toEqual([`${today}T${String(later.props.children)}:00+02:00`, `${today}T${again}:00+02:00`]);
+    expect(again).not.toBe(String(own.props.children));
   });
 });
 

@@ -97,6 +97,21 @@ const saveFailedSheet = () => {
 
 type SaveFailedSheet = ReturnType<typeof saveFailedSheet>;
 
+/** The "Відмінити" toast of the root layout, over whatever screen is open. */
+const UndoToastHost = () => {
+  const { undoOffer, dismissUndo } = useUndo();
+  return undoOffer ? (
+    <UndoToast
+      key={undoOffer.key}
+      text={undoOffer.text}
+      detail={undoOffer.detail}
+      seconds={60}
+      onUndo={undoOffer.undo}
+      onEnd={dismissUndo}
+    />
+  ) : null;
+};
+
 /** «Не вдалося зберегти на телефоні» of the root layout, answered as the test says. */
 const AnswerSaveFailed = ({ answer, sheet }: { answer: SaveFailedAnswer; sheet: SaveFailedSheet }) => {
   const { saveFailed, retrySave, dismissSaveFailed } = useData();
@@ -110,7 +125,7 @@ const AnswerSaveFailed = ({ answer, sheet }: { answer: SaveFailedAnswer; sheet: 
 };
 
 /** The providers of the root layout a screen test needs: theme, the demo clock, undo, the data of the
- * database, the toast area and `answer` to a failed save. The cloud, the calls and the sign-in stay
+ * database, the toast area with the "Відмінити" toast and `answer` to a failed save. The cloud, the calls and the sign-in stay
  * out: a test mocks what its screens read of them. */
 export const appUnderTest = ({ db, initial }: DemoDatabase, answer: SaveFailedAnswer = 'dismiss') => {
   const saveFailed = saveFailedSheet();
@@ -121,7 +136,10 @@ export const appUnderTest = ({ db, initial }: DemoDatabase, answer: SaveFailedAn
         <DemoClock clock={clock}>
           <UndoProvider>
             <DataProvider db={db} initial={initial} restored>
-              <ToastAreaProvider>{children}</ToastAreaProvider>
+              <ToastAreaProvider>
+                {children}
+                <UndoToastHost />
+              </ToastAreaProvider>
               <AnswerSaveFailed answer={answer} sheet={saveFailed} />
             </DataProvider>
           </UndoProvider>
@@ -130,18 +148,4 @@ export const appUnderTest = ({ db, initial }: DemoDatabase, answer: SaveFailedAn
     </ThemeProvider>
   );
   return { wrapper: AppWrapper, clock, saveFailed };
-};
-
-/** The day a screen goes back to after a change, with only the real "Відмінити" toast of the root layout. */
-export const DayWithUndo = () => {
-  const { undoOffer, dismissUndo } = useUndo();
-  return undoOffer ? (
-    <UndoToast
-      text={undoOffer.text}
-      detail={undoOffer.detail}
-      seconds={60}
-      onUndo={undoOffer.undo}
-      onEnd={dismissUndo}
-    />
-  ) : null;
 };
