@@ -106,6 +106,23 @@ describe('conflictsOf (rows 9–11)', () => {
     expect(ids(conflictsOf(state(visits), wholeDay, NOW))).toEqual(['outside-hours', 'a', 'over-a', 'later']);
   });
 
+  it('takes, for a part of a day in one room, only the visits of that room that overlap those hours', () => {
+    const visits = [
+      visit('ends-as-it-starts', `${WEDNESDAY}T10:30:00+02:00`),
+      visit('runs-into-it', `${WEDNESDAY}T11:00:00+02:00`, { durationMin: 45 }),
+      visit('inside', `${WEDNESDAY}T11:45:00+02:00`, { durationMin: 15 }),
+      visit('runs-out-of-it', `${WEDNESDAY}T12:15:00+02:00`),
+      visit('starts-as-it-ends', `${WEDNESDAY}T12:45:00+02:00`),
+      visit('other-room', `${WEDNESDAY}T11:30:00+02:00`, { roomId: demoId('room-us') }),
+      visit('other-day', `${THURSDAY}T11:30:00+02:00`),
+    ];
+    const closed: ClinicState = {
+      ...state(visits),
+      closures: [{ id: 'c1', roomId: demoId('room-endo'), kind: 'time', day: WEDNESDAY, start: '11:00', end: '12:45' }],
+    };
+    expect(ids(conflictsOf(state(visits), closed, NOW))).toEqual(['runs-into-it', 'inside', 'runs-out-of-it']);
+  });
+
   it('leaves out a clash that was there before the change', () => {
     const visits = [visit('a', `${WEDNESDAY}T09:00:00+02:00`), visit('b', `${WEDNESDAY}T09:15:00+02:00`)];
     expect(conflictsOf(state(visits), state(visits), NOW)).toEqual([]);

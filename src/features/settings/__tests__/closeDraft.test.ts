@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { isCloseDraftChanged, newCloseDraft } from '../closeDraft';
+import { closeEdgeOf, isCloseDraftChanged, newCloseDraft } from '../closeDraft';
 
 const TODAY = '2026-12-15';
 const TWO_ROOMS = ['endo', 'us'];
@@ -26,5 +26,15 @@ describe('isCloseDraftChanged', () => {
     expect(isCloseDraftChanged({ ...fresh, room: 'all' }, TODAY, TWO_ROOMS)).toBe(true);
     expect(isCloseDraftChanged({ ...fresh, mode: 'time' }, TODAY, TWO_ROOMS)).toBe(true);
     expect(isCloseDraftChanged({ ...fresh, to: '2026-12-18' }, TODAY, TWO_ROOMS)).toBe(true);
+  });
+});
+
+describe('closeEdgeOf', () => {
+  it('keeps the edge a calendar link names', () => {
+    expect([closeEdgeOf('from'), closeEdgeOf('to'), closeEdgeOf('day')]).toEqual(['from', 'to', 'day']);
+  });
+
+  it('takes anything else as the day of a part-of-day closure', () => {
+    for (const value of [undefined, '', 'From', 'TO', 'end']) expect(closeEdgeOf(value)).toBe('day');
   });
 });
