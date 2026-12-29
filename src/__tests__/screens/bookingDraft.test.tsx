@@ -8,14 +8,10 @@ import TimeStep from '@/app/book/[day]/time';
 import { DEMO_NOW, demoData } from '@/data/demo';
 import { ScreenStack } from '@/features/navigation/ScreenStack';
 import { dayKeyOf } from '@/format/date';
-import { appUnderTest, demoDatabase, type DemoDatabase } from '@/testing/app.testing';
+import { appUnderTest, bookedIn, demoDatabase, type DemoDatabase } from '@/testing/app.testing';
 
-jest.mock('@/data/cloud/client', () => ({
-  countInCloud: () => Promise.reject(new Error('No cloud in a screen test')),
-  readFromCloud: () => Promise.reject(new Error('No cloud in a screen test')),
-  sendToCloud: () => Promise.reject(new Error('No cloud in a screen test')),
-}));
-jest.mock('@/features/calls/CallsProvider', () => ({ useCalls: () => ({ activeCall: null }) }));
+jest.mock('@/data/cloud/client');
+jest.mock('@/features/calls/CallsProvider');
 
 const today = dayKeyOf(DEMO_NOW);
 const patient = demoData.patients.find(
@@ -48,10 +44,6 @@ const takeNearest = async (): Promise<string> => {
   await fireEvent.press(nearest);
   return time;
 };
-
-const demoIds = new Set(demoData.appointments.map(({ id }) => id));
-const bookedIn = async (database: DemoDatabase) =>
-  (await database.read()).appointments.filter((item) => !demoIds.has(item.id) && item.status === 'active');
 
 /** Steps 2 and 3 for a gastroscopy and a kidney ultrasound: the gastroscopy at its nearest free time of
  * today, the ultrasound at the time suggested after it. Gives both times. */

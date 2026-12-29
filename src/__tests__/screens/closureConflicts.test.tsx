@@ -12,14 +12,10 @@ import type { StoredData } from '@/data/db/repository';
 import { demoData } from '@/data/demo';
 import { demoId } from '@/data/demoIds';
 import { ScreenStack } from '@/features/navigation/ScreenStack';
-import { appUnderTest, demoDatabase, type DemoDatabase, type SaveFailedAnswer } from '@/testing/app.testing';
+import { appUnderTest, demoDatabase, visitIn, type DemoDatabase, type SaveFailedAnswer } from '@/testing/app.testing';
 
-jest.mock('@/data/cloud/client', () => ({
-  countInCloud: () => Promise.reject(new Error('No cloud in a screen test')),
-  readFromCloud: () => Promise.reject(new Error('No cloud in a screen test')),
-  sendToCloud: () => Promise.reject(new Error('No cloud in a screen test')),
-}));
-jest.mock('@/features/calls/CallsProvider', () => ({ useCalls: () => ({ activeCall: null }) }));
+jest.mock('@/data/cloud/client');
+jest.mock('@/features/calls/CallsProvider');
 
 // The endoscopy room closed today, Tuesday 15 December at 10:15: its two visits still to come conflict,
 // Гончар Олег at 11:30 and Лисенко Ганна at 12:00. Their nearest free times are on Wednesday, 08:30 and 09:00.
@@ -73,12 +69,6 @@ const chooseTime = async (patient: string, time: string) => {
   await fireEvent.press(screen.getByLabelText(`Інший час: ${patient}`));
   await fireEvent.press(await screen.findByText(time));
   await screen.findByText('Перенести записи');
-};
-
-const visitIn = async (database: DemoDatabase, id: string) => {
-  const found = (await database.read()).appointments.find((item) => item.id === id);
-  if (!found) throw new Error('The visit is gone');
-  return found;
 };
 
 const closuresIn = async (database: DemoDatabase) => (await database.read()).closures;

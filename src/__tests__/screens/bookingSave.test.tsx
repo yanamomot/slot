@@ -10,14 +10,10 @@ import TimeStep from '@/app/book/[day]/time';
 import { DEMO_NOW, demoData } from '@/data/demo';
 import { ScreenStack } from '@/features/navigation/ScreenStack';
 import { dayKeyOf } from '@/format/date';
-import { appUnderTest, demoDatabase, type DemoDatabase, type SaveFailedAnswer } from '@/testing/app.testing';
+import { appUnderTest, bookedIn, demoDatabase, type DemoDatabase, type SaveFailedAnswer } from '@/testing/app.testing';
 
-jest.mock('@/data/cloud/client', () => ({
-  countInCloud: () => Promise.reject(new Error('No cloud in a screen test')),
-  readFromCloud: () => Promise.reject(new Error('No cloud in a screen test')),
-  sendToCloud: () => Promise.reject(new Error('No cloud in a screen test')),
-}));
-jest.mock('@/features/calls/CallsProvider', () => ({ useCalls: () => ({ activeCall: null }) }));
+jest.mock('@/data/cloud/client');
+jest.mock('@/features/calls/CallsProvider');
 
 const today = dayKeyOf(DEMO_NOW);
 // Someone with no visit today: before the save the time step warns of nothing.
@@ -60,11 +56,7 @@ const pickedTime = (): string => {
   return time;
 };
 
-const demoIds = new Set(demoData.appointments.map(({ id }) => id));
 /** The visits the test booked: active, and not of the demo day. */
-const bookedIn = async (database: DemoDatabase) =>
-  (await database.read()).appointments.filter((item) => !demoIds.has(item.id) && item.status === 'active');
-
 describe('saving a booking', () => {
   it('leaves the time step as she saw it: no warning about the visit just booked', async () => {
     await openTimeStep(await demoDatabase());

@@ -11,14 +11,10 @@ import type { StoredData } from '@/data/db/repository';
 import { demoData } from '@/data/demo';
 import { demoId } from '@/data/demoIds';
 import { ScreenStack } from '@/features/navigation/ScreenStack';
-import { appUnderTest, demoDatabase, type DemoDatabase } from '@/testing/app.testing';
+import { appUnderTest, demoDatabase, visitIn, type DemoDatabase } from '@/testing/app.testing';
 
-jest.mock('@/data/cloud/client', () => ({
-  countInCloud: () => Promise.reject(new Error('No cloud in a screen test')),
-  readFromCloud: () => Promise.reject(new Error('No cloud in a screen test')),
-  sendToCloud: () => Promise.reject(new Error('No cloud in a screen test')),
-}));
-jest.mock('@/features/calls/CallsProvider', () => ({ useCalls: () => ({ activeCall: null }) }));
+jest.mock('@/data/cloud/client');
+jest.mock('@/features/calls/CallsProvider');
 
 // Today is Tuesday 15 December, 10:15. The endoscopy room still has Гончар Олег at 11:30 and Лисенко Ганна
 // at 12:00; on Wednesday it has visits at 08:00, 10:00–10:45, 11:00–11:30 and 12:00, and the ultrasound room
@@ -54,12 +50,6 @@ const openClose = async (database: DemoDatabase) => {
   );
   await screen.findByText('Закрити день або час');
   return app;
-};
-
-const visitIn = async (database: DemoDatabase, id: string) => {
-  const found = (await database.read()).appointments.find((item) => item.id === id);
-  if (!found) throw new Error('The visit is gone');
-  return found;
 };
 
 const closuresIn = async (database: DemoDatabase) => (await database.read()).closures;

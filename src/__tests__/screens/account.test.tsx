@@ -10,11 +10,7 @@ import { appUnderTest, demoDatabase, type DemoDatabase } from '@/testing/app.tes
 const mockSignOut = jest.fn(async () => true);
 const mockSyncNow = jest.fn();
 
-jest.mock('@/data/cloud/client', () => ({
-  countInCloud: () => Promise.reject(new Error('No cloud in a screen test')),
-  readFromCloud: () => Promise.reject(new Error('No cloud in a screen test')),
-  sendToCloud: () => Promise.reject(new Error('No cloud in a screen test')),
-}));
+jest.mock('@/data/cloud/client');
 jest.mock('@/features/auth/AuthProvider', () => ({
   useAuth: () => ({ signIn: jest.fn(), signOut: mockSignOut }),
   useSignedInEmail: () => 'test@example.com',

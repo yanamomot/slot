@@ -43,6 +43,19 @@ export const demoDatabase = async (data: StoredData = demoData) => {
 
 export type DemoDatabase = Awaited<ReturnType<typeof demoDatabase>>;
 
+/** The visit as the database holds it now. */
+export const visitIn = async (database: DemoDatabase, id: string) => {
+  const found = (await database.read()).appointments.find((item) => item.id === id);
+  if (!found) throw new Error('The visit is gone');
+  return found;
+};
+
+const demoIds = new Set(demoData.appointments.map(({ id }) => id));
+
+/** The active visits a test has booked: the ones the demo day did not come with. */
+export const bookedIn = async (database: DemoDatabase) =>
+  (await database.read()).appointments.filter((item) => !demoIds.has(item.id) && item.status === 'active');
+
 type Pin = (moment: string | null) => void;
 
 /** Moves the pinned clock of a test, as time passing on the phone; `attach` takes the pin of the app. */

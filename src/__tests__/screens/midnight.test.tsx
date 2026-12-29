@@ -15,14 +15,10 @@ import type { Appointment } from '@/data/types';
 import { canChange } from '@/data/visit';
 import { ScreenStack } from '@/features/navigation/ScreenStack';
 import { dayKeyOf } from '@/format/date';
-import { appUnderTest, demoDatabase, type DemoDatabase } from '@/testing/app.testing';
+import { appUnderTest, bookedIn, demoDatabase, type DemoDatabase } from '@/testing/app.testing';
 
-jest.mock('@/data/cloud/client', () => ({
-  countInCloud: () => Promise.reject(new Error('No cloud in a screen test')),
-  readFromCloud: () => Promise.reject(new Error('No cloud in a screen test')),
-  sendToCloud: () => Promise.reject(new Error('No cloud in a screen test')),
-}));
-jest.mock('@/features/calls/CallsProvider', () => ({ useCalls: () => ({ activeCall: null }) }));
+jest.mock('@/data/cloud/client');
+jest.mock('@/features/calls/CallsProvider');
 
 const today = dayKeyOf(DEMO_NOW);
 const tomorrow = '2026-12-16';
@@ -44,10 +40,6 @@ const find = (what: string, test: (item: Appointment) => boolean): Appointment =
 const todays = find('visit of today that can move', (item) => dayKeyOf(item.startsAt) === today);
 // Of the same week, so today is on its week strip; still movable after midnight.
 const later = find('visit of tomorrow that can move', (item) => dayKeyOf(item.startsAt) === tomorrow);
-
-const demoIds = new Set(demoData.appointments.map(({ id }) => id));
-const bookedIn = async (database: DemoDatabase) =>
-  (await database.read()).appointments.filter((item) => !demoIds.has(item.id) && item.status === 'active');
 
 const startOfVisit = async (database: DemoDatabase, visit: Appointment) =>
   (await database.read()).appointments.find(({ id }) => id === visit.id)?.startsAt;

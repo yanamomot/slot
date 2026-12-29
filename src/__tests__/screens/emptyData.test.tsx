@@ -11,11 +11,7 @@ import { ScreenStack } from '@/features/navigation/ScreenStack';
 import { dayKeyOf } from '@/format/date';
 import { appUnderTest, demoDatabase } from '@/testing/app.testing';
 
-jest.mock('@/data/cloud/client', () => ({
-  countInCloud: () => Promise.reject(new Error('No cloud in a screen test')),
-  readFromCloud: () => Promise.reject(new Error('No cloud in a screen test')),
-  sendToCloud: () => Promise.reject(new Error('No cloud in a screen test')),
-}));
+jest.mock('@/data/cloud/client');
 jest.mock('@/features/calls/CallsProvider', () => ({ useCalls: () => ({ activeCall: null, callerIdOn: true }) }));
 jest.mock('@/features/auth/AuthProvider', () => ({
   useAuth: () => ({ signIn: jest.fn() }),

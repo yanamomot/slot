@@ -13,14 +13,10 @@ import { demoData } from '@/data/demo';
 import { demoId } from '@/data/demoIds';
 import { useData, type DataContextValue } from '@/data/store';
 import { ScreenStack } from '@/features/navigation/ScreenStack';
-import { appUnderTest, demoDatabase, type DemoDatabase, type SaveFailedAnswer } from '@/testing/app.testing';
+import { appUnderTest, demoDatabase, visitIn, type DemoDatabase, type SaveFailedAnswer } from '@/testing/app.testing';
 
-jest.mock('@/data/cloud/client', () => ({
-  countInCloud: () => Promise.reject(new Error('No cloud in a screen test')),
-  readFromCloud: () => Promise.reject(new Error('No cloud in a screen test')),
-  sendToCloud: () => Promise.reject(new Error('No cloud in a screen test')),
-}));
-jest.mock('@/features/calls/CallsProvider', () => ({ useCalls: () => ({ activeCall: null }) }));
+jest.mock('@/data/cloud/client');
+jest.mock('@/features/calls/CallsProvider');
 
 // Gastroscopies of the demo, 30 minutes and 1800 грн: the biopsy adds 15 minutes and 400 грн.
 // Tomorrow at 11:00, free until 12:00, so the longer visit still fits.
@@ -93,12 +89,6 @@ const tickBiopsy = async (database: DemoDatabase, id: string) => {
 };
 
 const biopsyBox = () => screen.getByRole('checkbox', { name: /Біопсія/ });
-
-const visitIn = async (database: DemoDatabase, id: string) => {
-  const found = (await database.read()).appointments.find((item) => item.id === id);
-  if (!found) throw new Error('The visit is gone');
-  return found;
-};
 
 describe('a longer visit that no longer fits', () => {
   it('saves nothing after "Повернутись" and keeps the tick', async () => {
