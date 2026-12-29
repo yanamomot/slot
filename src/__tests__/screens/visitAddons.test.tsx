@@ -1,0 +1,170 @@
+import { describe, expect, it, jest } from '@jest/globals';
+import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+
+import VisitLayout from '@/app/visit/[id]/_layout';
+import VisitAddons from '@/app/visit/[id]/addons';
+import VisitCard from '@/app/visit/[id]/index';
+import { pickOf } from '@/data/addons';
+import type { StoredData } from '@/data/db/repository';
+import { demoData } from '@/data/demo';
+import { demoId } from '@/data/demoIds';
+import { ScreenStack } from '@/features/navigation/ScreenStack';
+import { appUnderTest, demoDatabase, type DemoDatabase, type SaveFailedAnswer } from '@/testing/app.testing';
+
+jest.mock('@/data/cloud/client', () => ({
+  countInCloud: () => Promise.reject(new Error('No cloud in a screen test')),
+  readFromCloud: () => Promise.reject(new Error('No cloud in a screen test')),
+  sendToCloud: () => Promise.reject(new Error('No cloud in a screen test')),
+}));
+jest.mock('@/features/calls/CallsProvider', () => ({ useCalls: () => ({ activeCall: null }) }));
+
+// Gastroscopies of the demo, 30 minutes and 1800 грн: the biopsy adds 15 minutes and 400 грн.
+// Tomorrow at 11:00, free until 12:00, so the longer visit still fits.
+const fits = demoId('apt-wed-4');
+// Today at 11:30, with the next visit of the room at 12:00.
+const tight = demoId('apt-4');
+// Monday, a day gone by.
+const past = demoId('apt-mon-1');
+
+const plain = { durationMin: 30, priceKop: 180_000, addons: [] };
+
+/** The demo with the biopsy on the past visit, and on the same visit cancelled. */
+const withBiopsy = (status: 'active' | 'cancelled'): StoredData => {
+  const biopsy = demoData.serviceAddons.find(({ id }) => id === demoId('addon-biopsy'));
+  if (!biopsy) throw new Error('The demo has no biopsy');
+  return {
+    ...demoData,
+    appointments: demoData.appointments.map((item) =>
+      item.id === past ? { ...item, status, addons: [pickOf(biopsy)], durationMin: 45, priceKop: 220_000 } : item,
+    ),
+  };
+};
+
+/** The card of a visit, with the add-ons screen it opens. */
+const openCard = async (database: DemoDatabase, id: string, answer: SaveFailedAnswer = 'dismiss') => {
+  const app = appUnderTest(database, answer);
+  await renderRouter(
+    {
+      _layout: () => <ScreenStack />,
+      // The day she goes back to: only where she lands matters here.
+      index: () => null,
+      'visit/[id]/_layout': VisitLayout,
+      'visit/[id]/index': VisitCard,
+      'visit/[id]/addons': VisitAddons,
+    },
+    { initialUrl: `/visit/${id}`, wrapper: app.wrapper },
+  );
+  await screen.findByText('Запис');
+  return app;
+};
+
+/** The add-ons of a visit that has none yet, with the biopsy ticked. */
+const tickBiopsy = async (database: DemoDatabase, id: string) => {
+  const app = await openCard(database, id);
+  await fireEvent.press(screen.getByText('Додати доповнення'));
+  await fireEvent.press(await screen.findByText('Біопсія'));
+  return app;
+};
+
+const biopsyBox = () => screen.getByRole('checkbox', { name: /Біопсія/ });
+
+const visitIn = async (database: DemoDatabase, id: string) => {
+  const found = (await database.read()).appointments.find((item) => item.id === id);
+  if (!found) throw new Error('The visit is gone');
+  return found;
+};
+
+describe('a longer visit that no longer fits', () => {
+  it('saves nothing after "Повернутись" and keeps the tick', async () => {
+    const database = await demoDatabase();
+    await tickBiopsy(database, tight);
+    await fireEvent.press(screen.getByText('Зберегти'));
+
+    await fireEvent.press(await screen.findByText('Повернутись'));
+
+    expect(screen.queryByText('Не вміщається в час')).toBeNull();
+    expect(biopsyBox()).toBeChecked();
+    expect(screen.queryByText('Відмінити')).toBeNull();
+    expect(await visitIn(database, tight)).toMatchObject(plain);
+  });
+});
+
+describe('saving other add-ons', () => {
+  it('restores the old length and price on "Відмінити"', async () => {
+    const database = await demoDatabase();
+    await tickBiopsy(database, fits);
+
+    await fireEvent.press(screen.getByText('Зберегти'));
+
+    expect(await screen.findByText('Доповнення змінено')).toBeOnTheScreen();
+    expect(await visitIn(database, fits)).toMatchObject({
+      durationMin: 45,
+      priceKop: 220_000,
+      addons: [{ id: demoId('addon-biopsy') }],
+    });
+    await fireEvent.press(screen.getByText('Відмінити'));
+    expect(await visitIn(database, fits)).toMatchObject(plain);
+  });
+
+  it('stays with the tick when the phone could not save, and saves on the next tap', async () => {
+    const database = await demoDatabase();
+    const { saveFailed } = await tickBiopsy(database, fits);
+    database.failNext();
+
+    await fireEvent.press(screen.getByText('Зберегти'));
+
+    expect(saveFailed.count).toBe(1);
+    expect(screen.queryByText('Доповнення змінено')).toBeNull();
+    expect(biopsyBox()).toBeChecked();
+    expect(await visitIn(database, fits)).toMatchObject(plain);
+    await fireEvent.press(screen.getByText('Зберегти'));
+    expect(await screen.findByText('Доповнення змінено')).toBeOnTheScreen();
+    expect(await visitIn(database, fits)).toMatchObject({ durationMin: 45, priceKop: 220_000 });
+  });
+});
+
+describe('leaving the add-ons', () => {
+  it('goes back to the card without asking when nothing was ticked', async () => {
+    await openCard(await demoDatabase(), fits);
+    await fireEvent.press(screen.getByText('Додати доповнення'));
+
+    await fireEvent.press(await screen.findByText('Біопсія'));
+    await fireEvent.press(screen.getByText('Біопсія'));
+    await fireEvent.press(screen.getByLabelText('Назад'));
+
+    expect(await screen.findByText('Додати доповнення')).toBeOnTheScreen();
+    expect(screen.queryByText('Вийти без збереження?')).toBeNull();
+  });
+
+  it('asks before dropping changed ticks, and saves nothing', async () => {
+    const database = await demoDatabase();
+    await tickBiopsy(database, fits);
+
+    await fireEvent.press(screen.getByLabelText('Назад'));
+    await fireEvent.press(await screen.findByText('Ні, залишитися'));
+    expect(biopsyBox()).toBeChecked();
+
+    await fireEvent.press(screen.getByLabelText('Назад'));
+    await fireEvent.press(await screen.findByText('Так, вийти'));
+    expect(await screen.findByText('Додати доповнення')).toBeOnTheScreen();
+    expect(await visitIn(database, fits)).toMatchObject(plain);
+  });
+});
+
+describe('add-ons on the visit card', () => {
+  it('can still be changed for a visit of a day gone by', async () => {
+    await openCard(await demoDatabase(withBiopsy('active')), past);
+
+    await fireEvent.press(screen.getByText('Змінити доповнення'));
+
+    expect(await screen.findByRole('checkbox', { name: /Біопсія/ })).toBeChecked();
+  });
+
+  it('cannot be changed for a cancelled visit', async () => {
+    await openCard(await demoDatabase(withBiopsy('cancelled')), past);
+
+    expect(screen.getByText('Запис скасовано')).toBeOnTheScreen();
+    expect(screen.queryByText('Змінити доповнення')).toBeNull();
+    expect(screen.queryByText('Додати доповнення')).toBeNull();
+  });
+});
