@@ -1,6 +1,6 @@
 # New APK
 
-1. `npx eas-cli build --profile preview --platform android` (or `--profile production`). EAS raises the version code by itself; the build uploads the R8 mapping and the source maps to Sentry. It starts only from a clean, committed tree (`requireCommit` in `eas.json`), so the build's commit is the code it holds.
+1. `npx eas-cli build --profile preview --platform android` (or `--profile production`). EAS raises the version code by itself; the build uploads the R8 mapping and the source maps to Sentry. Run it only when `git status` is empty, so the build's commit is the code it holds. `requireCommit` cannot do this check: with it EAS packs only what git holds, and the git-ignored `branding/` folder never reaches the build.
 2. Upload the APK to the `releases` bucket of that profile's Supabase project as `slot-<versionCode>.apk`.
 3. Only then upload `version.json`: `{ "versionCode": <versionCode>, "apk": "slot-<versionCode>.apk" }`. This order keeps the manifest from naming a file that is not there yet.
 
