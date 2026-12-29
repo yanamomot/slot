@@ -25,7 +25,7 @@ const BookingLayout = () => {
       <ScreenStack>
         {/* Each service's time is a screen of its own, so a stale pick goes back to its step instead of
             pushing a second copy of it. */}
-        <Stack.Screen name="time" getId={({ params }) => timeStepId(params?.index)} />
+        <Stack.Screen name="time" dangerouslySingular={(_name, params) => timeStepId(params.index)} />
       </ScreenStack>
     </BookingDraftProvider>
   );

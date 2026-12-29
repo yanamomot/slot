@@ -1,0 +1,33 @@
+# Moves a visit by hand onto a time another visit takes (5.3 with the rules of 4.2): the screen names the
+# visit in the way and asks "Перенести все одно?"; the move is saved over it, and the other visit stays.
+appId: com.yanamomot.slot
+tags: [visit]
+---
+- runFlow: common/launch.yaml
+- scrollUntilVisible:
+    element: 'Лисенко Ганна'
+- tapOn: 'Лисенко Ганна'
+- tapOn: 'Перенести'
+- runFlow:
+    when:
+      visible: 'Далі — дата й час'
+    commands:
+      - tapOn: 'Далі — дата й час'
+- tapOn: '12:45'
+- scrollUntilVisible:
+    element: 'Інший час вручну…'
+- tapOn: 'Інший час вручну…'
+# A value of a wheel is picked by a tap on it, as by a finger.
+- tapOn: '11'
+- assertVisible: '11:45–12:30 накладається на запис Гончар.*Перенести все одно\?'
+- tapOn: 'Перенести на 11:45'
+- assertVisible: 'Сьогодні.*9 записів'
+- scrollUntilVisible:
+    element: 'Лисенко Ганна'
+- tapOn: 'Лисенко Ганна'
+- assertVisible: '.*11:45.*'
+- back
+- scrollUntilVisible:
+    element: 'Гончар Олег'
+- tapOn: 'Гончар Олег'
+- assertVisible: '.*11:30.*'

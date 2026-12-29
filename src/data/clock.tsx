@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
 import { MS_PER_MINUTE, clinicIso } from '@/format/date';
@@ -30,6 +30,8 @@ export const msToNextMinute = (ms: number): number => MS_PER_MINUTE - (ms % MS_P
 export const ClockProvider = ({ children }: { children: ReactNode }) => {
   const [real, setReal] = useState(readClock);
   const [pinned, setPinned] = useState<string | null>(null);
+  // `readNow` of a render gone by still reads the pin of now: a save retried after it was moved meets it.
+  const pinnedNow = useRef<string | null>(null);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -51,12 +53,13 @@ export const ClockProvider = ({ children }: { children: ReactNode }) => {
 
   const pin = (moment: string | null) => {
     if (!__DEV__) throw new Error('The clock is pinned only in a dev build');
+    pinnedNow.current = moment;
     setPinned(moment);
   };
 
   return (
     <ClockContext.Provider
-      value={{ now: pinned ?? real, phoneNow: real, pinned, pin, readNow: () => pinned ?? readClock() }}
+      value={{ now: pinned ?? real, phoneNow: real, pinned, pin, readNow: () => pinnedNow.current ?? readClock() }}
     >
       {children}
     </ClockContext.Provider>

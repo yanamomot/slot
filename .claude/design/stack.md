@@ -28,6 +28,10 @@
 - Every save button goes through `useSingleFlight('leave' | 'stay')`: a save
   that closes the screen is `'leave'`, so the screen does not flash the
   records it has just written.
+- A change of the data is judged when it is written, not when she tapped
+  (`GuardedChange` in `src/data/commit.ts` gets the data and the moment of
+  the write): a save tried again after «Не вдалося зберегти» saves nothing
+  if the time passed, was taken or the visit changed meanwhile.
 
 ## App identity: name, icon, splash
 

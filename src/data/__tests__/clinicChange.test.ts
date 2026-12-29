@@ -5,7 +5,7 @@ import { nodeDb } from '../db/nodeDb.testing';
 import { EMPTY_DATA, loadAll, saveChanges, type StoredData } from '../db/repository';
 import { changesFrom, type ClinicChange } from '../clinicChange';
 import { commitChange } from '../commit';
-import { demoData } from '../demo';
+import { DEMO_NOW, demoData } from '../demo';
 import type { Closure, WorkingHours } from '../types';
 
 const [first, second] = demoData.appointments;
@@ -27,6 +27,7 @@ describe('changesFrom', () => {
       before,
       (state) => ({ ...change(state), patients: state.patients }),
       (from, to) => saveChanges(db, from, to),
+      DEMO_NOW,
     );
     if (!saved || saved === 'outdated') throw new Error('Not saved');
     return { before, saved };

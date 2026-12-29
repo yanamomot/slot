@@ -1,0 +1,132 @@
+import { useEffect, useRef, type ReactNode } from 'react';
+
+import { ClockProvider, useClock } from '@/data/clock';
+import type { LocalDb } from '@/data/db/local';
+import { migrate } from '@/data/db/migrate';
+import { nodeDb } from '@/data/db/nodeDb.testing';
+import { EMPTY_DATA, loadAll, saveChanges, type StoredData } from '@/data/db/repository';
+import { DEMO_NOW, demoData } from '@/data/demo';
+import { DataProvider, useData } from '@/data/store';
+import { UndoProvider } from '@/data/undo';
+import { ThemeProvider } from '@/theme/theme';
+import { ToastAreaProvider } from '@/ui/toastArea';
+
+/** The demo day in a SQLite of Node, as the app holds it on the phone after "slot://dev/reset". `failNext`
+ * makes the next writes fail, as a full phone would. */
+export const demoDatabase = async (data: StoredData = demoData) => {
+  const node = nodeDb();
+  await migrate(node);
+  await saveChanges(node, EMPTY_DATA, data);
+  let failing = 0;
+  const db: LocalDb = {
+    ...node,
+    withTransactionAsync: async (task) => {
+      if (failing > 0) {
+        failing -= 1;
+        throw new Error('database or disk is full');
+      }
+      return node.withTransactionAsync(task);
+    },
+  };
+  return {
+    db,
+    initial: await loadAll(node),
+    read: () => loadAll(node),
+    failNext: (times = 1) => {
+      failing = times;
+    },
+  };
+};
+
+export type DemoDatabase = Awaited<ReturnType<typeof demoDatabase>>;
+
+type Pin = (moment: string | null) => void;
+
+/** Moves the pinned clock of a test, as time passing on the phone; `attach` takes the pin of the app. */
+const testClock = () => {
+  let pinOfApp: Pin | null = null;
+  return {
+    attach: (pin: Pin) => {
+      pinOfApp = pin;
+    },
+    set: (moment: string) => {
+      if (!pinOfApp) throw new Error('The clock is set once the app has drawn');
+      pinOfApp(moment);
+    },
+  };
+};
+
+type TestClock = ReturnType<typeof testClock>;
+
+/** The clock pinned to the demo moment before anything is drawn, as the Maestro flows pin it. */
+const DemoClock = ({ clock, children }: { clock: TestClock; children: ReactNode }) => {
+  const { pinned, pin } = useClock();
+  const first = useRef(true);
+  useEffect(() => {
+    clock.attach(pin);
+    if (first.current) pin(DEMO_NOW);
+    first.current = false;
+  }, [clock, pin]);
+  return pinned === null ? null : children;
+};
+
+/** How a test answers «Не вдалося зберегти на телефоні»: «Спробувати ще раз» or «Закрити без збереження».
+ * The save waits for the answer, and a tap in a test waits for its save, so the answer is given at once. */
+export type SaveFailedAnswer = 'retry' | 'dismiss';
+
+/** «Не вдалося зберегти на телефоні» as a test sees it: `count` of the times it was asked, and
+ * `meanwhile`, what happens before she answers (the clock goes on, a sync comes in). */
+const saveFailedSheet = () => {
+  let asked = 0;
+  let meanwhile: () => void = () => undefined;
+  return {
+    get count() {
+      return asked;
+    },
+    set meanwhile(run: () => void) {
+      meanwhile = run;
+    },
+    /** The sheet opened: counts it and runs what happens meanwhile. */
+    opened: () => {
+      asked += 1;
+      meanwhile();
+    },
+  };
+};
+
+type SaveFailedSheet = ReturnType<typeof saveFailedSheet>;
+
+/** «Не вдалося зберегти на телефоні» of the root layout, answered as the test says. */
+const AnswerSaveFailed = ({ answer, sheet }: { answer: SaveFailedAnswer; sheet: SaveFailedSheet }) => {
+  const { saveFailed, retrySave, dismissSaveFailed } = useData();
+  useEffect(() => {
+    if (!saveFailed) return;
+    sheet.opened();
+    if (answer === 'retry') retrySave();
+    else dismissSaveFailed();
+  }, [saveFailed, answer, sheet, retrySave, dismissSaveFailed]);
+  return null;
+};
+
+/** The providers of the root layout a screen test needs: theme, the demo clock, undo, the data of the
+ * database, the toast area and `answer` to a failed save. The cloud, the calls and the sign-in stay
+ * out: a test mocks what its screens read of them. */
+export const appUnderTest = ({ db, initial }: DemoDatabase, answer: SaveFailedAnswer = 'dismiss') => {
+  const saveFailed = saveFailedSheet();
+  const clock = testClock();
+  const AppWrapper = ({ children }: { children: ReactNode }) => (
+    <ThemeProvider>
+      <ClockProvider>
+        <DemoClock clock={clock}>
+          <UndoProvider>
+            <DataProvider db={db} initial={initial} restored>
+              <ToastAreaProvider>{children}</ToastAreaProvider>
+              <AnswerSaveFailed answer={answer} sheet={saveFailed} />
+            </DataProvider>
+          </UndoProvider>
+        </DemoClock>
+      </ClockProvider>
+    </ThemeProvider>
+  );
+  return { wrapper: AppWrapper, clock, saveFailed };
+};

@@ -2,12 +2,13 @@ import { reportError } from '@/features/crashes/reportProblem';
 
 import type { StoredData } from './db/repository';
 
-/** One change of the data: the new data built from the current one. */
-export type Change = (current: StoredData) => StoredData;
+/** One change of the data: the new data built from the current one at the moment `now` it is written
+ * (a failed save may be tried again minutes after the tap). */
+export type Change = (current: StoredData, now: string) => StoredData;
 
-/** A change that may no longer fit the data (choices made on records a sync has changed since): it gives
- * null then, and nothing is saved. */
-export type GuardedChange = (current: StoredData) => StoredData | null;
+/** A change that may no longer fit the data or the moment (a time that passed, choices made on records a
+ * sync has changed since): it gives null then, and nothing is saved. */
+export type GuardedChange = (current: StoredData, now: string) => StoredData | null;
 
 /** A change that gave null: it was made on older data. */
 export type Outdated = 'outdated';
@@ -27,8 +28,9 @@ export const commitChange = async (
   current: StoredData,
   change: GuardedChange,
   save: Save,
+  now: string,
 ): Promise<StoredData | Outdated | null> => {
-  const next = change(current);
+  const next = change(current, now);
   if (next === null) return 'outdated';
   try {
     await save(current, next);

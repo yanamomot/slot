@@ -12,7 +12,7 @@ export type TimePick = Slot & { over?: readonly string[] };
 export type PickState = 'free' | 'taken' | 'passed';
 
 /** What a time is picked for. */
-type Wanted = { roomId: string; durationMin: number; patientId: string | null };
+export type Wanted = { roomId: string; durationMin: number; patientId: string | null };
 
 // A visit moved since is another obstacle, so its start is part of what was accepted.
 const keyOf = ({ id, startsAt }: Appointment): string => `${id} ${startsAt}`;

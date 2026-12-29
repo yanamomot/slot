@@ -22,9 +22,10 @@ import {
   type BookingItem,
   type BookingPatient,
   type MoveTo,
+  type StillFree,
 } from './changes';
 import { changesFrom, revertOf, type ClinicRevert, type GuardedClinicChange } from './clinicChange';
-import { commitChange, saveUntilTaken, type Change, type GuardedChange, type Outdated, type Saved } from './commit';
+import { commitChange, saveUntilTaken, type GuardedChange, type Outdated, type Saved } from './commit';
 import { countInCloud, readFromCloud, sendToCloud } from './cloud/client';
 import type { PullResult } from './cloud/pull';
 import { restoreFromCloud, type RestoreProgress } from './cloud/restore';
@@ -89,7 +90,12 @@ export type DataContextValue = {
   // was not saved and she closed «Не вдалося зберегти на телефоні» (nothing changed). A screen goes on only after a save.
   /** Saves the visits of one patient (step 3) and marks them "щойно додано" on the day. `replacing`: the
    * booking this one corrects ("Щось не так? Виправити"), taken off in the same write. */
-  book: (patient: BookingPatient, items: readonly BookingItem[], replacing?: Booking | null) => Promise<Booking | null>;
+  book: (
+    patient: BookingPatient,
+    items: readonly BookingItem[],
+    replacing: Booking | null,
+    stillFree: StillFree,
+  ) => Promise<Booking | null>;
   /** Takes a booking back before it is corrected ("Щось не так? Виправити"). */
   unbook: (booking: Booking) => Promise<boolean>;
   /** Visits of the last booking, marked "✓ щойно додано" on the day (2.7). */
@@ -100,7 +106,7 @@ export type DataContextValue = {
   setReminder: (appointmentId: string, reminder: ReminderMark | null) => Promise<boolean>;
   /** Moves a visit to another time and maybe another procedure; its marks start over. Gives the visit
    * as it was, for "Відмінити". */
-  move: (appointmentId: string, to: MoveTo) => Promise<Appointment | null>;
+  move: (appointmentId: string, to: MoveTo, stillFree: StillFree) => Promise<Appointment | null>;
   /** Other add-ons on a visit, its length and price with them; any visit not cancelled, a past one too,
    * because a biopsy is often decided during the procedure. Gives the visit as it was. */
   changeAddons: (appointmentId: string, addons: readonly AddonPick[]) => Promise<Appointment | null>;
@@ -164,7 +170,7 @@ type DataProviderProps = { db: LocalDb; initial: StoredData; restored: boolean; 
 export const DataProvider = ({ db, initial, restored: initiallyRestored, children }: DataProviderProps) => {
   // What the screens show: always what the database holds, because a change reaches it only after
   // the database took it (`commit`).
-  const { now } = useClock();
+  const { now, readNow } = useClock();
   const { dismissUndo } = useUndo();
   const [data, setData] = useState<StoredData>(initial);
   const current = useRef(initial);
@@ -204,7 +210,7 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     const attempt = async (): Promise<Saved | Outdated | null> => {
       const saved = await queueWrite(async () => {
         const before = current.current;
-        const after = await commitChange(before, change, (from, to) => saveChanges(db, from, to));
+        const after = await commitChange(before, change, (from, to) => saveChanges(db, from, to), readNow());
         if (after === null || after === 'outdated') return after;
         // Inside the queue: the next write starts from this one whatever the timing of the promises.
         current.current = after;
@@ -233,7 +239,7 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
   useRetention(db, reload);
 
   /** Runs a change of one visit that "Відмінити" can take back, and gives the visit as it was. */
-  const changeVisit = async (appointmentId: string, change: Change): Promise<Appointment | null> => {
+  const changeVisit = async (appointmentId: string, change: GuardedChange): Promise<Appointment | null> => {
     const saved = await commit(change);
     return saved && visitIn(saved.before, appointmentId);
   };
@@ -255,9 +261,9 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
       closures: data.closures,
       appointments: data.appointments,
     },
-    book: async (patient, items, replacing = null) => {
+    book: async (patient, items, replacing, stillFree) => {
       const booking = newBooking(patient, items.length, newId, replacing);
-      if (!(await commit(booked(patient, items, booking, replacing)))) return null;
+      if (!(await commit(booked(patient, items, booking, replacing, stillFree)))) return null;
       setJustAdded(new Set(booking.appointmentIds));
       setJustPlaced(new Set(booking.appointmentIds));
       return booking;
@@ -270,14 +276,14 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     justAdded,
     justPlaced,
     setAttended: async (appointmentId, attended) => (await commit(attendedSet(appointmentId, attended))) !== null,
-    setReminder: async (appointmentId, reminder) => (await commit(reminderSet(appointmentId, reminder, now))) !== null,
-    move: async (appointmentId, to) => {
-      const previous = await changeVisit(appointmentId, moved(appointmentId, to, now));
+    setReminder: async (appointmentId, reminder) => (await commit(reminderSet(appointmentId, reminder))) !== null,
+    move: async (appointmentId, to, stillFree) => {
+      const previous = await changeVisit(appointmentId, moved(appointmentId, to, stillFree));
       if (previous) setJustPlaced(new Set([appointmentId]));
       return previous;
     },
     changeAddons: (appointmentId, addons) => changeVisit(appointmentId, addonsChanged(appointmentId, addons)),
-    cancel: (appointmentId) => changeVisit(appointmentId, cancelled(appointmentId, now)),
+    cancel: (appointmentId) => changeVisit(appointmentId, cancelled(appointmentId)),
     restore: async (previous) => (await commit(visitRestored(previous))) !== null,
     changeClinic,
     revertClinic: ({ base, next }) => {

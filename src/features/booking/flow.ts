@@ -80,12 +80,14 @@ export const useTakeTime = () => {
       });
       setSaving(true);
       // A correction takes the booking it corrects off in the same write (2.6).
+      // Judged again at the write: one tried again after a failed save may come when the time is gone.
       const done = await data.book(
         patient ? { id: patient.id } : { name: draft.name.trim(), phoneE164: phone.e164 },
         items,
         draft.correcting,
+        (appointments, now) => firstStalePick(appointments, procedures, picks, patient?.id ?? null, now) === -1,
       );
-      // Not saved: the step stays, and "Записати" can be tapped again.
+      // Not saved, or the time is gone: the step stays and shows it, and "Записати" can be tapped again.
       if (!done) {
         setSaving(false);
         return false;

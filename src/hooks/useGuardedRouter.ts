@@ -30,14 +30,16 @@ export const useGuardedRouter = () => {
           if (navigation.isFocused()) busy.current = false;
         }, NAVIGATION_LOCK_MS);
       };
+    // Each call reads `router` when she taps, not when the screen first draws: until the first render
+    // of the app has finished, Expo Router's methods are ones that throw.
     return {
-      push: once(router.push),
-      navigate: once(router.navigate),
-      replace: once(router.replace),
-      back: once(router.back),
-      dismissTo: once(router.dismissTo),
-      dismissAll: once(router.dismissAll),
-      setParams: router.setParams,
+      push: once((...args: Parameters<typeof router.push>) => router.push(...args)),
+      navigate: once((...args: Parameters<typeof router.navigate>) => router.navigate(...args)),
+      replace: once((...args: Parameters<typeof router.replace>) => router.replace(...args)),
+      back: once(() => router.back()),
+      dismissTo: once((...args: Parameters<typeof router.dismissTo>) => router.dismissTo(...args)),
+      dismissAll: once(() => router.dismissAll()),
+      setParams: (...args: Parameters<typeof router.setParams>) => router.setParams(...args),
     };
   }, [navigation]);
 };

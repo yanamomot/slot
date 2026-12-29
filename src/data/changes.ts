@@ -20,8 +20,8 @@ export type Booking = { patientId: string; appointmentIds: readonly string[]; ne
 /** Where a visit goes: its procedure, time and the add-ons it keeps (none when the procedure changes). */
 export type MoveTo = { serviceId: string; startsAt: string; addons: readonly AddonPick[] };
 
-/** A visit of the data; a change names only visits the data has, so a missing one is a bug. Also what
- * "Відмінити" puts back: the visit as it was before a saved change of it. */
+/** A visit the data is known to have, so a missing one is a bug. Also what "Відмінити" puts back: the
+ * visit as it was before a saved change of it. */
 export const visitIn = (state: StoredData, appointmentId: string): Appointment => {
   const found = state.appointments.find(({ id }) => id === appointmentId);
   if (!found) throw new Error(`No appointment ${appointmentId}`);
@@ -34,12 +34,10 @@ const serviceIn = (state: StoredData, serviceId: string): Service => {
   return found;
 };
 
-/** A visit that may be moved or cancelled; the screens only offer those, so anything else is a bug. */
-const changeableIn = (state: StoredData, appointmentId: string, now: string): Appointment => {
-  const found = visitIn(state, appointmentId);
-  if (!canChange(found, now)) throw new Error(`Appointment ${appointmentId} can no longer be changed`);
-  return found;
-};
+/** Whether the times a booking or a move takes are still free at the moment of the write, judged on the
+ * visits that stand in their way (not the ones the change replaces). A save tried again after
+ * «Не вдалося зберегти на телефоні» may come minutes after the tap: the time may have passed or been taken. */
+export type StillFree = (others: readonly Appointment[], now: string) => boolean;
 
 /**
  * The ids of a new booking. `replacing`: the booking it corrects ("Щось не так? Виправити"). A person
@@ -67,8 +65,22 @@ export const newBooking = (
  * correction is for someone else.
  */
 export const booked =
-  (patient: BookingPatient, items: readonly BookingItem[], booking: Booking, replacing: Booking | null): Change =>
-  (state) => {
+  (
+    patient: BookingPatient,
+    items: readonly BookingItem[],
+    booking: Booking,
+    replacing: Booking | null,
+    stillFree: StillFree,
+  ): GuardedChange =>
+  (state, now) => {
+    const replaced = new Set(replacing?.appointmentIds);
+    if (
+      !stillFree(
+        state.appointments.filter(({ id }) => !replaced.has(id)),
+        now,
+      )
+    )
+      return null;
     const created = items.map(({ serviceId, startsAt, addons }, index): Appointment => {
       const id = booking.appointmentIds[index];
       if (id === undefined) throw new Error(`No id for visit ${index} of the booking`);
@@ -87,7 +99,6 @@ export const booked =
         reminderAt: null,
       };
     });
-    const replaced = new Set(replacing?.appointmentIds);
     const leaving = replacing?.newPatient && replacing.patientId !== booking.patientId ? replacing.patientId : null;
     return {
       ...state,
@@ -111,34 +122,53 @@ export const unbooked =
     };
   };
 
+/** A change of one visit. The screen showed it as it was at the tap; by the write a sync may have cancelled
+ * or removed it, or the day may have gone by: `edit` gives null then, and the change is outdated. */
 const visitChanged =
-  (appointmentId: string, edit: (state: StoredData, appointment: Appointment) => Appointment): Change =>
-  (state) => ({ ...state, appointments: withReplaced(state.appointments, edit(state, visitIn(state, appointmentId))) });
+  (
+    appointmentId: string,
+    edit: (state: StoredData, appointment: Appointment, now: string) => Appointment | null,
+  ): GuardedChange =>
+  (state, now) => {
+    const found = state.appointments.find(({ id }) => id === appointmentId);
+    const next = found && edit(state, found, now);
+    return next ? { ...state, appointments: withReplaced(state.appointments, next) } : null;
+  };
 
-export const attendedSet = (appointmentId: string, attended: boolean | null): Change =>
+export const attendedSet = (appointmentId: string, attended: boolean | null): GuardedChange =>
   visitChanged(appointmentId, (_state, item) => ({ ...item, attended }));
 
-/** The answer to a reminder call, marked at `now`. */
-export const reminderSet = (appointmentId: string, reminder: ReminderMark | null, now: string): Change =>
-  visitChanged(appointmentId, (_state, item) => ({ ...item, reminder, reminderAt: reminder === null ? null : now }));
+/** The answer to a reminder call, marked at the moment it is saved. */
+export const reminderSet = (appointmentId: string, reminder: ReminderMark | null): GuardedChange =>
+  visitChanged(appointmentId, (_state, item, now) => ({
+    ...item,
+    reminder,
+    reminderAt: reminder === null ? null : now,
+  }));
 
-export const moved = (appointmentId: string, { serviceId, startsAt, addons }: MoveTo, now: string): Change =>
-  visitChanged(appointmentId, (state) =>
-    movedVisit(changeableIn(state, appointmentId, now), serviceIn(state, serviceId), startsAt, addons),
+/** A move of a visit that can still change (`canChange`) to a time that is still free. */
+export const moved = (appointmentId: string, { serviceId, startsAt, addons }: MoveTo, stillFree: StillFree) =>
+  visitChanged(appointmentId, (state, found, now) =>
+    canChange(found, now) &&
+    stillFree(
+      state.appointments.filter(({ id }) => id !== appointmentId),
+      now,
+    )
+      ? movedVisit(found, serviceIn(state, serviceId), startsAt, addons)
+      : null,
   );
 
-export const cancelled = (appointmentId: string, now: string): Change =>
-  visitChanged(appointmentId, (state) => ({ ...changeableIn(state, appointmentId, now), status: 'cancelled' }));
+export const cancelled = (appointmentId: string) =>
+  visitChanged(appointmentId, (_state, found, now) =>
+    canChange(found, now) ? { ...found, status: 'cancelled' } : null,
+  );
 
 /** Other add-ons on any visit not cancelled, a past one too. */
-export const addonsChanged = (appointmentId: string, addons: readonly AddonPick[]): Change =>
-  visitChanged(appointmentId, (_state, found) => {
-    if (found.status !== 'active') throw new Error(`Appointment ${appointmentId} is cancelled`);
-    return withAddonPicks(found, addons);
-  });
+export const addonsChanged = (appointmentId: string, addons: readonly AddonPick[]) =>
+  visitChanged(appointmentId, (_state, found) => (found.status === 'active' ? withAddonPicks(found, addons) : null));
 
-/** A visit put back as it was ("Відмінити"). */
-export const visitRestored = (previous: Appointment): Change => visitChanged(previous.id, () => previous);
+/** A visit put back as it was ("Відмінити"), unless it is no longer in the data. */
+export const visitRestored = (previous: Appointment) => visitChanged(previous.id, () => previous);
 
 export const patientUpdated =
   (patient: Patient): Change =>

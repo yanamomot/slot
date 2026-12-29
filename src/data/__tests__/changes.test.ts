@@ -15,8 +15,10 @@ import {
   type Booking,
   type BookingItem,
   type BookingPatient,
+  type StillFree,
 } from '../changes';
 import { changesFrom, revertOf, type ClinicChange } from '../clinicChange';
+import type { GuardedChange } from '../commit';
 import { migrate } from '../db/migrate';
 import { nodeDb } from '../db/nodeDb.testing';
 import { EMPTY_DATA, loadAll, saveChanges, type StoredData } from '../db/repository';
@@ -39,11 +41,19 @@ const [patientId, visitId] = [firstIds(), firstIds()];
 
 const items: readonly BookingItem[] = [{ serviceId: service.id, startsAt: '2026-12-18T09:00:00+02:00', addons: [] }];
 const stranger: BookingPatient = { name: 'Тест Тестовий', phoneE164: '+380500000001' };
+const free: StillFree = () => true;
+
+/** A change written at `now` that must fit the data. */
+const apply = (change: GuardedChange, state: StoredData, now = DEMO_NOW): StoredData => {
+  const next = change(state, now);
+  if (!next) throw new Error('The change was outdated');
+  return next;
+};
 
 /** A booking saved on the demo day, as `book` does it. */
 const bookOn = (state: StoredData, patient: BookingPatient, replacing: Booking | null, newId = counter()) => {
   const booking = newBooking(patient, items.length, newId, replacing);
-  return { booking, after: booked(patient, items, booking, replacing)(state) };
+  return { booking, after: apply(booked(patient, items, booking, replacing, free), state) };
 };
 
 describe('booking', () => {
@@ -61,7 +71,24 @@ describe('booking', () => {
 
   it('takes a booking back with the person it added', () => {
     const { booking, after } = bookOn(demoData, stranger, null);
-    expect(unbooked(booking)(after)).toEqual(demoData);
+    expect(apply(unbooked(booking), after)).toEqual(demoData);
+  });
+
+  it('saves nothing when the times are no longer free at the write, judged without the booking it corrects', () => {
+    const first = bookOn(demoData, stranger, null);
+    const seen: string[][] = [];
+    const taken: StillFree = (others, now) => {
+      seen.push(
+        others.map(({ id }) => id),
+        [now],
+      );
+      return false;
+    };
+    const booking = newBooking({ id: known.id }, items.length, counter('b'), first.booking);
+    expect(
+      booked({ id: known.id }, items, booking, first.booking, taken)(first.after, '2026-12-15T11:00:00+02:00'),
+    ).toBeNull();
+    expect(seen).toEqual([demoData.appointments.map(({ id }) => id), ['2026-12-15T11:00:00+02:00']]);
   });
 });
 
@@ -102,12 +129,11 @@ describe('correcting a booking: one write', () => {
 
 describe('changes of a visit', () => {
   it('moves a visit to another procedure and time, its marks starting over', () => {
-    const marked = reminderSet(coming.id, 'confirmed', DEMO_NOW)(demoData);
-    const after = moved(
-      coming.id,
-      { serviceId: otherService.id, startsAt: '2026-12-19T11:00:00+02:00', addons: [] },
-      DEMO_NOW,
-    )(marked);
+    const marked = apply(reminderSet(coming.id, 'confirmed'), demoData);
+    const after = apply(
+      moved(coming.id, { serviceId: otherService.id, startsAt: '2026-12-19T11:00:00+02:00', addons: [] }, free),
+      marked,
+    );
     expect(visitIn(after, coming.id)).toMatchObject({
       serviceId: otherService.id,
       roomId: otherService.roomId,
@@ -115,51 +141,68 @@ describe('changes of a visit', () => {
       reminder: null,
       reminderAt: null,
     });
-    expect(visitRestored(visitIn(marked, coming.id))(after)).toEqual(marked);
+    expect(apply(visitRestored(visitIn(marked, coming.id)), after)).toEqual(marked);
   });
 
   it('cancels a visit, which stays in the history', () => {
-    const after = cancelled(coming.id, DEMO_NOW)(demoData);
+    const after = apply(cancelled(coming.id), demoData);
     expect(visitIn(after, coming.id).status).toBe('cancelled');
     expect(after.appointments).toHaveLength(demoData.appointments.length);
   });
 
-  it('never moves or cancels a visit of a day gone by, a missing one or one to a missing procedure', () => {
-    const to = { serviceId: service.id, startsAt: past.startsAt, addons: [] };
-    expect(() => cancelled(past.id, DEMO_NOW)(demoData)).toThrow('can no longer be changed');
-    expect(() => moved(past.id, to, DEMO_NOW)(demoData)).toThrow('can no longer be changed');
-    expect(() => cancelled('nobody', DEMO_NOW)(demoData)).toThrow('No appointment nobody');
-    expect(() => moved(coming.id, { ...to, serviceId: 'none' }, DEMO_NOW)(demoData)).toThrow('No service none');
+  it('is outdated for a visit that by the write is of a day gone by, cancelled or gone', () => {
+    const to = { serviceId: service.id, startsAt: coming.startsAt, addons: [] };
+    const gone = apply(cancelled(coming.id), demoData);
+    // Long after the day of any demo visit.
+    const daysLater = '2027-06-01T08:00:00+03:00';
+    for (const change of [cancelled(past.id), moved(past.id, to, free), visitRestored({ ...coming, id: 'nobody' })]) {
+      expect(change(demoData, DEMO_NOW)).toBeNull();
+    }
+    expect(cancelled(coming.id)(demoData, daysLater)).toBeNull();
+    expect(moved(coming.id, to, free)(gone, DEMO_NOW)).toBeNull();
+    expect(cancelled(coming.id)(gone, DEMO_NOW)).toBeNull();
+    expect(addonsChanged(coming.id, [])(gone, DEMO_NOW)).toBeNull();
   });
 
-  it('marks a reminder with its moment and takes it off without one', () => {
-    const marked = reminderSet(coming.id, 'no_answer', DEMO_NOW)(demoData);
-    expect(visitIn(marked, coming.id)).toMatchObject({ reminder: 'no_answer', reminderAt: DEMO_NOW });
-    expect(visitIn(reminderSet(coming.id, null, DEMO_NOW)(marked), coming.id)).toMatchObject({
+  it('moves only to a time still free at the write, judged without the visit itself', () => {
+    const to = { serviceId: service.id, startsAt: coming.startsAt, addons: [] };
+    const others: string[][] = [];
+    const taken: StillFree = (rest) => {
+      others.push(rest.map(({ id }) => id));
+      return false;
+    };
+    expect(moved(coming.id, to, taken)(demoData, DEMO_NOW)).toBeNull();
+    expect(others).toEqual([demoData.appointments.filter(({ id }) => id !== coming.id).map(({ id }) => id)]);
+  });
+
+  it('throws a move to a procedure the records do not have: the screens offer only theirs', () => {
+    const to = { serviceId: 'none', startsAt: coming.startsAt, addons: [] };
+    expect(() => moved(coming.id, to, free)(demoData, DEMO_NOW)).toThrow('No service none');
+  });
+
+  it('marks a reminder with the moment of the write and takes it off without one', () => {
+    const later = '2026-12-15T12:30:00+02:00';
+    const marked = apply(reminderSet(coming.id, 'no_answer'), demoData, later);
+    expect(visitIn(marked, coming.id)).toMatchObject({ reminder: 'no_answer', reminderAt: later });
+    expect(visitIn(apply(reminderSet(coming.id, null), marked), coming.id)).toMatchObject({
       reminder: null,
       reminderAt: null,
     });
   });
 
-  it('changes the add-ons of a past visit, not of a cancelled one', () => {
-    expect(visitIn(addonsChanged(past.id, [])(demoData), past.id).addons).toEqual([]);
-    const gone = cancelled(coming.id, DEMO_NOW)(demoData);
-    expect(() => addonsChanged(coming.id, [])(gone)).toThrow('is cancelled');
+  it('changes the add-ons of a past visit', () => {
+    expect(visitIn(apply(addonsChanged(past.id, []), demoData), past.id).addons).toEqual([]);
   });
 
   it('renames a person, and only one the records have', () => {
     const renamed = { ...known, name: 'Нове Ім’я' };
-    expect(patientUpdated(renamed)(demoData).patients).toContainEqual(renamed);
-    expect(() => patientUpdated({ ...known, id: 'nobody' })(demoData)).toThrow('No patient nobody');
+    expect(apply(patientUpdated(renamed), demoData).patients).toContainEqual(renamed);
+    expect(() => patientUpdated({ ...known, id: 'nobody' })(demoData, DEMO_NOW)).toThrow('No patient nobody');
   });
 });
 
 describe('a change of the settings and its "Відмінити"', () => {
-  const applied = (change: ClinicChange, state: StoredData): StoredData => {
-    const next = clinicChanged(change)(state);
-    if (!next) throw new Error('A plain settings change is never outdated');
-    return next;
-  };
+  const applied = (change: ClinicChange, state: StoredData): StoredData => apply(clinicChanged(change), state);
 
   it('keeps the people, and the revert puts back only what the change wrote', () => {
     const without = applied((state) => ({ ...state, closures: [], appointments: state.appointments }), demoData);
@@ -169,7 +212,7 @@ describe('a change of the settings and its "Відмінити"', () => {
     const after = applied((state) => ({ ...state, closures: [...state.closures, closure] }), demoData);
     const revert = revertOf(demoData, after);
     // A visit cancelled meanwhile stays cancelled: the revert touches only the closure.
-    const meanwhile = cancelled(coming.id, DEMO_NOW)(after);
+    const meanwhile = apply(cancelled(coming.id), after);
     const undone = applied(changesFrom(revert.base, revert.next), meanwhile);
     expect(undone.closures).toEqual(demoData.closures);
     expect(visitIn(undone, coming.id).status).toBe('cancelled');

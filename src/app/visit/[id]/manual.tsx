@@ -6,6 +6,7 @@ import { useData } from '@/data/store';
 import { canChange } from '@/data/visit';
 import { withPicks } from '@/features/booking/addons';
 import { ManualTimeScreen } from '@/features/booking/ManualTimeScreen';
+import { acceptedOver } from '@/features/booking/pick';
 import { isClockTime } from '@/data/slots';
 import { visitRow } from '@/features/day/dayView';
 import { useMoveDraft } from '@/features/move/draft';
@@ -17,7 +18,7 @@ const MoveManualTime = () => {
   const { id, at } = useLocalSearchParams<{ id: string; at?: string }>();
   const data = useData();
   const { draft } = useMoveDraft();
-  const { move, keeps } = useMoveVisit(id);
+  const { move, keeps, wanted } = useMoveVisit(id);
   const { appointment, patient } = visitRow(data, id);
   // Left open past midnight, the visit became a day gone by: there is nothing to move any more.
   if (!canChange(appointment, data.now)) return <Redirect href={{ pathname: '/visit/[id]', params: { id } }} />;
@@ -26,10 +27,12 @@ const MoveManualTime = () => {
   // A link with a time that is not one (a stale or mistyped one).
   if (at !== undefined && !isClockTime(at)) return <Redirect href={{ pathname: '/visit/[id]/time', params: { id } }} />;
 
+  // The visit does not stand in its own way.
+  const others = data.appointments.filter((item) => item.id !== appointment.id);
+
   return (
     <ManualTimeScreen
-      // The visit does not stand in its own way.
-      schedule={{ ...data, appointments: data.appointments.filter((item) => item.id !== appointment.id) }}
+      schedule={{ ...data, appointments: others }}
       now={data.now}
       service={withPicks(service, draft.addons)}
       day={day}
@@ -41,7 +44,11 @@ const MoveManualTime = () => {
       saveLabel={(start) => `Перенести на ${start}`}
       saveIcon={ArrowLeftRight}
       refusalOf={(start) => (keeps({ day, time: start }) ? 'Це теперішній час запису. Виберіть інший.' : null)}
-      onSave={(start) => move({ day, time: start })}
+      onSave={(start) => {
+        const slot = { day, time: start };
+        // The visits she agreed to run over stay accepted; one that comes in their way before the write does not.
+        void move({ ...slot, over: acceptedOver(others, slot, wanted) });
+      }}
     />
   );
 };

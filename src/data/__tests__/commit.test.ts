@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, jest } from '@jest/globals';
 
 import { commitChange, saveUntilTaken, type Change } from '../commit';
 import { queueWrite, type StoredData } from '../db/repository';
-import { demoData } from '../demo';
+import { DEMO_NOW, demoData } from '../demo';
 
 const cancelFirst: Change = (state) => ({
   ...state,
@@ -16,7 +16,7 @@ describe('commitChange: the database first, then memory (stage 4, decision 1)', 
 
   it('gives the new data once the database took it', async () => {
     const save = jest.fn(async (_before: StoredData, _after: StoredData) => {});
-    const next = await commitChange(demoData, cancelFirst, save);
+    const next = await commitChange(demoData, cancelFirst, save, DEMO_NOW);
     if (!next || next === 'outdated') throw new Error('Expected the change to be saved');
     expect(next.appointments[0]?.status).toBe('cancelled');
     expect(save).toHaveBeenCalledWith(demoData, next);
@@ -25,9 +25,14 @@ describe('commitChange: the database first, then memory (stage 4, decision 1)', 
   it('gives null and leaves the data as it was when the database refuses', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     const before = structuredClone(demoData);
-    const next = await commitChange(demoData, cancelFirst, async () => {
-      throw new Error('disk full');
-    });
+    const next = await commitChange(
+      demoData,
+      cancelFirst,
+      async () => {
+        throw new Error('disk full');
+      },
+      DEMO_NOW,
+    );
     expect(next).toBeNull();
     expect(demoData).toEqual(before);
   });
@@ -41,6 +46,7 @@ describe('commitChange: the database first, then memory (stage 4, decision 1)', 
           throw new Error('No appointment x');
         },
         save,
+        DEMO_NOW,
       ),
     ).rejects.toThrow('No appointment x');
     expect(save).not.toHaveBeenCalled();
@@ -48,9 +54,24 @@ describe('commitChange: the database first, then memory (stage 4, decision 1)', 
 });
 
 describe('commitChange of a change made on older data', () => {
+  it('builds the change at the moment of the write, not of the tap', async () => {
+    const save = jest.fn(async (_before: StoredData, _after: StoredData) => {});
+    const seen: string[] = [];
+    await commitChange(
+      demoData,
+      (state, now) => {
+        seen.push(now);
+        return state;
+      },
+      save,
+      '2026-12-15T12:00:00+02:00',
+    );
+    expect(seen).toEqual(['2026-12-15T12:00:00+02:00']);
+  });
+
   it('saves nothing and says the change is outdated', async () => {
     const save = jest.fn(async (_before: StoredData, _after: StoredData) => {});
-    await expect(commitChange(demoData, () => null, save)).resolves.toBe('outdated');
+    await expect(commitChange(demoData, () => null, save, DEMO_NOW)).resolves.toBe('outdated');
     expect(save).not.toHaveBeenCalled();
   });
 });
