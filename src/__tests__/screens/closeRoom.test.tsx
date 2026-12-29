@@ -14,7 +14,6 @@ import { ScreenStack } from '@/features/navigation/ScreenStack';
 import { appUnderTest, demoDatabase, visitIn, type DemoDatabase } from '@/testing/app.testing';
 
 jest.mock('@/data/cloud/client');
-jest.mock('@/features/calls/CallsProvider');
 
 // Today is Tuesday 15 December, 10:15. The endoscopy room still has Гончар Олег at 11:30 and Лисенко Ганна
 // at 12:00; on Wednesday it has visits at 08:00, 10:00–10:45, 11:00–11:30 and 12:00, and the ultrasound room

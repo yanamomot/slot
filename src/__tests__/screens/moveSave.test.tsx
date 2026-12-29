@@ -12,7 +12,6 @@ import { dayKeyOf } from '@/format/date';
 import { appUnderTest, demoDatabase, type DemoDatabase, type SaveFailedAnswer } from '@/testing/app.testing';
 
 jest.mock('@/data/cloud/client');
-jest.mock('@/features/calls/CallsProvider');
 
 const today = dayKeyOf(DEMO_NOW);
 // A visit of today that can still move, with a reminder answer that a move takes off and "Відмінити" brings back.

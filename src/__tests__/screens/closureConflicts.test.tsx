@@ -15,7 +15,6 @@ import { ScreenStack } from '@/features/navigation/ScreenStack';
 import { appUnderTest, demoDatabase, visitIn, type DemoDatabase, type SaveFailedAnswer } from '@/testing/app.testing';
 
 jest.mock('@/data/cloud/client');
-jest.mock('@/features/calls/CallsProvider');
 
 // The endoscopy room closed today, Tuesday 15 December at 10:15: its two visits still to come conflict,
 // Гончар Олег at 11:30 and Лисенко Ганна at 12:00. Their nearest free times are on Wednesday, 08:30 and 09:00.

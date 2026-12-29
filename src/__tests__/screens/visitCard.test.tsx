@@ -11,7 +11,6 @@ import { dayKeyOf } from '@/format/date';
 import { appUnderTest, demoDatabase, type DemoDatabase, type SaveFailedAnswer } from '@/testing/app.testing';
 
 jest.mock('@/data/cloud/client');
-jest.mock('@/features/calls/CallsProvider');
 
 const today = dayKeyOf(DEMO_NOW);
 const started = (item: Appointment) => new Date(item.startsAt).getTime() <= new Date(DEMO_NOW).getTime();

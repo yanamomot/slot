@@ -16,7 +16,6 @@ import { ScreenStack } from '@/features/navigation/ScreenStack';
 import { appUnderTest, demoDatabase, visitIn, type DemoDatabase, type SaveFailedAnswer } from '@/testing/app.testing';
 
 jest.mock('@/data/cloud/client');
-jest.mock('@/features/calls/CallsProvider');
 
 // Gastroscopies of the demo, 30 minutes and 1800 грн: the biopsy adds 15 minutes and 400 грн.
 // Tomorrow at 11:00, free until 12:00, so the longer visit still fits.

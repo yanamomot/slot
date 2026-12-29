@@ -10,7 +10,6 @@ import { dayKeyOf } from '@/format/date';
 import { appUnderTest, demoDatabase, type DemoDatabase } from '@/testing/app.testing';
 
 jest.mock('@/data/cloud/client');
-jest.mock('@/features/calls/CallsProvider');
 
 // Two visits of tomorrow nobody has called about.
 const [first, second] = demoData.appointments.filter(
