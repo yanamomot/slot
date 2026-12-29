@@ -28,8 +28,6 @@ jest.mock('@/features/sync/SyncProvider', () => ({
     state: { kind: 'saved' },
   }),
 }));
-// Ships only ES modules, which Jest cannot load; with no one to find, the list is never drawn.
-jest.mock('@shopify/flash-list', () => ({ FlashList: () => null }));
 // The offer of a new version asks the cloud, not the records; it has tests of its own.
 jest.mock('@/features/updates/UpdateNotice', () => ({ UpdateNotice: () => null }));
 
