@@ -1,5 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { AccessibilityInfo } from 'react-native';
 
 import ClinicLayout from '@/app/clinic/_layout';
 import CloseLayout from '@/app/clinic/close/_layout';
@@ -160,11 +161,14 @@ describe('"Інший час" for a visit of the list', () => {
     await chooseTime(HONCHAR, '13:15');
     database.failNext();
     saveFailed.meanwhile = () => clock.set('2026-12-16T13:15:00+02:00');
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
 
     await fireEvent.press(screen.getByText('Перенести обидва й закрити'));
 
     expect(saveFailed.count).toBe(1);
     expect(await screen.findByText('Цей час уже минув. Виберіть інший.')).toBeOnTheScreen();
+    // The button greys out under her finger: TalkBack says why.
+    expect(announce).toHaveBeenCalledWith(expect.stringMatching(/^Без нового часу: 1.запис\./));
     expect(screen.getByRole('button', { name: 'Перенести обидва й закрити' })).toBeDisabled();
     expect(await closuresIn(database)).toEqual([]);
     expect(await visitIn(database, honchar)).toMatchObject(AS_BOOKED);

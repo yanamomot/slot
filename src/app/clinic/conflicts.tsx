@@ -51,6 +51,8 @@ const Conflicts = () => {
   // The list as it was when the save began: the saved records have no conflicts left to show while the
   // screen leaves.
   const [saving, setSaving] = useState<typeof live>(null);
+  // A save refused at the write (a chosen time passed or was taken) greys the button out under her finger.
+  const [refused, setRefused] = useState(false);
   const once = useSingleFlight('leave');
   const saveOnce = useClinicSave('leave');
   const { space } = useTheme();
@@ -109,7 +111,10 @@ const Conflicts = () => {
           router.replace('/clinic/notify');
         },
       );
-      if (!done) setSaving(null);
+      if (!done) {
+        setSaving(null);
+        setRefused(true);
+      }
       return done;
     });
 
@@ -211,6 +216,7 @@ const Conflicts = () => {
         {undecided > 0 && (
           <DisabledReason
             reason={`Без нового часу: ${countAppointments(undecided)}. Виберіть інший час або скасуйте.`}
+            announce={refused}
           />
         )}
         <Button
