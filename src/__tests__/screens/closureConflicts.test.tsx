@@ -1,16 +1,19 @@
-import { describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
+import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { useEffect } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
 import ClinicLayout from '@/app/clinic/_layout';
 import CloseLayout from '@/app/clinic/close/_layout';
 import CloseTime from '@/app/clinic/close/index';
+import ConflictCalendar from '@/app/clinic/conflict-calendar';
 import ConflictTime from '@/app/clinic/conflict-time';
 import Conflicts from '@/app/clinic/conflicts';
 import Notify from '@/app/clinic/notify';
 import type { StoredData } from '@/data/db/repository';
 import { demoData } from '@/data/demo';
 import { demoId } from '@/data/demoIds';
+import { useData, type DataContextValue } from '@/data/store';
 import { ScreenStack } from '@/features/navigation/ScreenStack';
 import { appUnderTest, demoDatabase, visitIn, type DemoDatabase, type SaveFailedAnswer } from '@/testing/app.testing';
 
@@ -39,12 +42,35 @@ const noRoomLater: StoredData = {
   ],
 };
 
+/** The live data as the root layout has it, to change the records under the open screen as a sync does. */
+let liveData: DataContextValue | null = null;
+afterEach(() => {
+  liveData = null;
+});
+const LiveData = () => {
+  const data = useData();
+  useEffect(() => {
+    liveData = data;
+  }, [data]);
+  return null;
+};
+const cancelElsewhere = (id: string) =>
+  act(async () => {
+    if (!liveData) throw new Error('The app has not drawn');
+    await liveData.cancel(id);
+  });
+
 /** "Перенести записи" after closing the endoscopy room today, reached as she reaches it. */
 const openConflicts = async (database: DemoDatabase, answer: SaveFailedAnswer = 'dismiss') => {
   const app = appUnderTest(database, answer);
   await renderRouter(
     {
-      _layout: () => <ScreenStack />,
+      _layout: () => (
+        <>
+          <ScreenStack />
+          <LiveData />
+        </>
+      ),
       // Where the save returns to: only where she lands matters here.
       settings: () => null,
       'clinic/_layout': ClinicLayout,
@@ -52,6 +78,7 @@ const openConflicts = async (database: DemoDatabase, answer: SaveFailedAnswer = 
       'clinic/close/index': CloseTime,
       'clinic/conflicts': Conflicts,
       'clinic/conflict-time': ConflictTime,
+      'clinic/conflict-calendar': ConflictCalendar,
       'clinic/notify': Notify,
     },
     { initialUrl: '/clinic/close', wrapper: app.wrapper },
@@ -165,6 +192,31 @@ describe('"Інший час" for a visit of the list', () => {
     expect(await closuresIn(database)).toEqual([]);
     expect(await visitIn(database, honchar)).toMatchObject(AS_BOOKED);
     expect(await visitIn(database, lysenko)).toMatchObject(LYSENKO_AS_BOOKED);
+  });
+});
+
+describe('a visit leaving the list while its new time is chosen', () => {
+  it('closes "Інший час" back to the list', async () => {
+    await openConflicts(await demoDatabase());
+    await fireEvent.press(screen.getByLabelText(`Інший час: ${HONCHAR}`));
+    await screen.findByText('Вибрати день');
+
+    await cancelElsewhere(honchar);
+
+    expect(await screen.findByText('Перенести записи')).toBeOnTheScreen();
+    expect(screen).toHavePathname('/clinic/conflicts');
+    expect(screen.queryByLabelText(`Інший час: ${HONCHAR}`)).toBeNull();
+  });
+
+  it('closes the month and "Інший час" under it back to the list', async () => {
+    await openConflicts(await demoDatabase());
+    await fireEvent.press(screen.getByLabelText(`Інший час: ${HONCHAR}`));
+    await fireEvent.press(await screen.findByText('Вибрати день'));
+
+    await cancelElsewhere(honchar);
+
+    expect(await screen.findByText('Перенести записи')).toBeOnTheScreen();
+    expect(screen).toHavePathname('/clinic/conflicts');
   });
 });
 
