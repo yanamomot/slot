@@ -29,13 +29,16 @@ const CLOUD_ROOM = {
 /** A cloud that holds one room and notes what it was asked, in order; either direction can be cut. */
 const fakeCloud = () => {
   const requests: string[] = [];
+  const asked: { table: string; columns: readonly string[]; limit: number }[] = [];
   let readFails: CloudFailure['kind'] | null = null;
   let sendFails: CloudFailure['kind'] | null = null;
+  let cloudRoom: Record<string, unknown> = CLOUD_ROOM;
   let version = VERSION;
-  const read: CloudReader = async (table, _columns, afterVersion) => {
+  const read: CloudReader = async (table, columns, afterVersion, limit) => {
     requests.push(`read ${table} after ${afterVersion}`);
+    asked.push({ table, columns, limit });
     if (readFails) return { ok: false, failure: { kind: readFails, message: readFails } };
-    return { ok: true, rows: table === 'rooms' && afterVersion < VERSION ? [CLOUD_ROOM] : [] };
+    return { ok: true, rows: table === 'rooms' && afterVersion < VERSION ? [cloudRoom] : [] };
   };
   const send: CloudWriter = async (table, rows) => {
     requests.push(`send ${table}`);
@@ -49,6 +52,11 @@ const fakeCloud = () => {
   return {
     link,
     requests,
+    asked,
+    /** The cloud's room becomes a row the phone cannot read. */
+    spoilRoom: () => {
+      cloudRoom = { ...CLOUD_ROOM, color: 'not a colour' };
+    },
     cutReads: (kind: CloudFailure['kind']) => {
       readFails = kind;
     },
@@ -93,6 +101,27 @@ describe('syncOnce', () => {
     expect(await syncOnce(db, cloud.link)).toEqual({ kind: 'cloudDown' });
     expect(cloud.requests.filter((request) => request.startsWith('send'))).toEqual([]);
     expect(await countQueued(db)).toMatchObject({ pending: 1 });
+  });
+
+  it('asks the cloud only for its newest version before the queue goes up, one row a table', async () => {
+    await pulledThenChanged();
+    const asked = cloud.asked.length;
+
+    await syncOnce(db, cloud.link);
+
+    const firstSend = cloud.requests.indexOf('send rooms');
+    const before = cloud.asked.slice(asked, asked + firstSend);
+    expect(before.length).toBeGreaterThan(0);
+    expect(before.every(({ columns, limit }) => columns.join() === 'version' && limit === 1)).toBe(true);
+  });
+
+  it('still sends the queue when a row of the cloud cannot be read', async () => {
+    await pulledThenChanged();
+    cloud.spoilRoom();
+
+    expect(await syncOnce(db, cloud.link)).toMatchObject({ kind: 'invalid' });
+    expect(cloud.requests).toContain('send rooms');
+    expect(await countQueued(db)).toMatchObject({ pending: 0 });
   });
 
   it('is not done when the queue went up and the pull failed', async () => {

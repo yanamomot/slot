@@ -199,11 +199,26 @@ const readNewer = async (
 };
 
 const LAST_VERSION = 'last_version';
+/** Kept from the moment the cloud is found behind until a full reload commits: the push raises the
+ * cloud's version again, so after a stop in between only this still tells that the reload is owed. */
+const RELOAD_DUE = 'reload_due';
+
+const readState = (db: LocalDb, key: string) =>
+  db.getFirstAsync<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [key]);
 
 const readLastVersion = async (db: LocalDb): Promise<number | null> => {
-  const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [LAST_VERSION]);
+  const row = await readState(db, LAST_VERSION);
   return row === null ? null : Number(row.value);
 };
+
+const writeState = (db: LocalDb, key: string, value: string) =>
+  db.runAsync(
+    'INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+    [key, value],
+  );
+
+/** Notes that the next pull must read everything: set before the queue goes up on a cloud behind. */
+export const markReloadDue = (db: LocalDb) => queueWrite(() => writeState(db, RELOAD_DUE, '1'));
 
 /** Whether the phone has ever taken the cloud's records. Until then it holds nothing worth showing: a new
  * install, a sign-out or a lost key emptied it, and the records come back by a restore (13.4). */
@@ -296,19 +311,29 @@ const applyPulled = async (
 
 /** Whether the cloud no longer reaches the last version the phone read: it was put back from a backup.
  * Asked before a push, because the queued rows would take versions from the backup on and hide it
- * (docs: reliability, sync). A phone that never pulled has nothing to compare. */
+ * (docs: reliability, sync). A phone that never pulled has nothing to compare. Only one version of
+ * each table is asked for, so no row's content can stop the push, and the pull reads the rows itself.
+ * A reload noted as due but not done yet counts as behind. */
 export const cloudFellBehind = async (
   db: LocalDb,
   read: CloudReader,
 ): Promise<{ ok: true; behind: boolean } | Unread> => {
-  const last = await queueWrite(() => readLastVersion(db));
+  const { last, due } = await queueWrite(async () => ({
+    last: await readLastVersion(db),
+    due: (await readState(db, RELOAD_DUE)) !== null,
+  }));
+  if (due) return { ok: true, behind: true };
   if (last === null) return { ok: true, behind: false };
-  const answer = await readNewer(read, Math.max(0, last - SYNC_PULL_OVERLAP), () => undefined);
-  if (!answer.ok) return answer;
-  const newest = answer.pulled
-    .flatMap(({ rows }) => rows)
-    .reduce((high, row) => Math.max(high, Number(row.version)), 0);
-  return { ok: true, behind: newest < last };
+  // Versions are whole numbers: above `last - 1` is `last` or newer, and one such row is enough.
+  const answers = await Promise.all(
+    PULL_TABLES.map(async (table) => ({ table, answer: await read(table, ['version'], last - 1, 1) })),
+  );
+  let reached = false;
+  for (const { table, answer } of answers) {
+    if (!answer.ok) return { ok: false, result: pullFailure(table, answer.failure) };
+    if (answer.rows.length > 0) reached = true;
+  }
+  return { ok: true, behind: !reached };
 };
 
 /**
@@ -332,10 +357,8 @@ export const pullChanges = async (db: LocalDb, read: CloudReader, options: PullO
   await queueWrite(() =>
     db.withTransactionAsync(async () => {
       result = await applyPulled(db, answer.pulled, fromScratch, onApplied);
-      await db.runAsync(
-        'INSERT INTO sync_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
-        [LAST_VERSION, String(newest)],
-      );
+      await writeState(db, LAST_VERSION, String(newest));
+      if (fromScratch) await db.runAsync('DELETE FROM sync_state WHERE key = ?', [RELOAD_DUE]);
     }),
   );
   if (result.requeued > 0) {

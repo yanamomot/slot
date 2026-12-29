@@ -381,6 +381,43 @@ describe('a full reload of a cloud that lacks rows of the phone', () => {
     expect(await outbox()).toEqual([{ table_name: 'patients', row_id: NEWER_PATIENT }]);
   });
 
+  it('still reloads everything when the app stopped after the push and before the reload', async () => {
+    // The phone read up to LAST; the copy ends at 4, and the three rows going up reach LAST again.
+    const LAST = SYNC_PULL_OVERLAP + 100;
+    cloud.put('patients', patient(NEWER_PATIENT, LAST));
+    await restoreCloudWithout(['patients', NEWER_PATIENT]);
+    await db.runAsync(
+      "INSERT INTO outbox (table_name, row_id) VALUES ('rooms', ?), ('patients', ?), ('appointments', ?)",
+      [ROOM, PATIENT, VISIT],
+    );
+    const again: Record<string, (version: number) => CloudRecord> = {
+      rooms: (version) => room(version),
+      patients: (version) => patient(PATIENT, version),
+      appointments: (version) => future(version),
+    };
+    let version = LAST - 3;
+    const send: Cloud['send'] = async (table, rows) => {
+      const stamps = rows.map((row) => ({ id: String(row.id), version: ++version, updatedAt: STAMPS.updated_at }));
+      const record = again[table];
+      if (!record) throw new Error(`No cloud form of ${table} in this test`);
+      cloud.put(table, ...stamps.map((stamp) => record(stamp.version)));
+      // The queue is up, and the app stops before the reload: here the network goes.
+      if (table === 'appointments') cloud.goDown('offline');
+      return { ok: true, stamps };
+    };
+    const link = { send, read: cloud.read, count: cloud.count };
+    expect(await syncOnce(db, link)).toEqual({ kind: 'offline' });
+    cloud.goDown(null);
+
+    // The cloud now reaches the last version read again, yet it still lacks the row saved after the copy.
+    expect(await syncOnce(db, link)).toMatchObject({ kind: 'done', requeued: 1 });
+    expect(await outbox()).toEqual([{ table_name: 'patients', row_id: NEWER_PATIENT }]);
+    // Done once: the next sync is an ordinary one, it does not read from the beginning.
+    cloud.reads.length = 0;
+    expect(await syncOnce(db, link)).toMatchObject({ kind: 'done', requeued: 0 });
+    expect(cloud.reads.some(({ afterVersion }) => afterVersion === 0)).toBe(false);
+  });
+
   it('notices by itself that the cloud fell behind, on an ordinary pull', async () => {
     cloud.put('patients', patient(NEWER_PATIENT, SYNC_PULL_OVERLAP + 100));
     await restoreCloudWithout(['patients', NEWER_PATIENT]);
@@ -472,6 +509,40 @@ describe('a full reload of a cloud that lacks rows of the phone', () => {
     expect(await pullChanges(db, cloud.read)).toMatchObject({ kind: 'done' });
     expect((await loadAll(db)).workingHours.map(({ id }) => id)).toEqual([theirs]);
     expect(await outbox()).toEqual([]);
+  });
+
+  it('keeps hours she set again while a pull was on its way', async () => {
+    const before = demoId('wh-endo-1');
+    const again = demoId('wh-endo-2');
+    cloud.put('working_hours', hours(before, 5));
+    await pullChanges(db, cloud.read);
+    // While the cloud's rows are on their way, she turns Monday off and on again: the old row is removed,
+    // a new one holds the day, both wait in the queue.
+    let edited = false;
+    const meanwhile: CloudReader = async (table, columns, afterVersion, limit) => {
+      const answer = await cloud.read(table, columns, afterVersion, limit);
+      if (table === 'working_hours' && !edited) {
+        edited = true;
+        await db.runAsync('UPDATE working_hours SET deleted = 1 WHERE id = ?', [before]);
+        await db.runAsync(
+          "INSERT INTO working_hours (id, room_id, weekday, start, \"end\") VALUES (?, ?, 1, '10:00', '14:00')",
+          [again, ROOM],
+        );
+        await db.runAsync("INSERT INTO outbox (table_name, row_id) VALUES ('working_hours', ?), ('working_hours', ?)", [
+          before,
+          again,
+        ]);
+      }
+      return answer;
+    };
+
+    expect(await pullChanges(db, meanwhile)).toMatchObject({ kind: 'done' });
+    expect((await loadAll(db)).workingHours).toEqual([
+      expect.objectContaining({ id: again, start: '10:00', end: '14:00' }),
+    ]);
+    expect(await outbox()).toEqual(
+      [before, again].sort().map((rowId) => ({ table_name: 'working_hours', row_id: rowId })),
+    );
   });
 });
 

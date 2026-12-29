@@ -1,5 +1,12 @@
 import type { LocalDb } from '../db/local';
-import { cloudFellBehind, pullChanges, type CloudCounter, type CloudReader, type PullResult } from './pull';
+import {
+  cloudFellBehind,
+  markReloadDue,
+  pullChanges,
+  type CloudCounter,
+  type CloudReader,
+  type PullResult,
+} from './pull';
 import { pushOutbox, type CloudWriter, type PushResult } from './push';
 
 export type Cloud = { send: CloudWriter; read: CloudReader; count: CloudCounter };
@@ -30,6 +37,8 @@ export const syncOnce = async (
   // may reach the phone's last again, and the rows written after the backup would never be sent.
   const behind = full ? { ok: true as const, behind: true } : await cloudFellBehind(db, cloud.read);
   if (!behind.ok) return behind.result;
+  // Kept on disk: if the app stops after the push, the next sync still owes the full reload.
+  if (behind.behind) await markReloadDue(db);
   const pushed = await pushOutbox(db, cloud.send);
   if (pushed.kind !== 'done') return pushed;
   const pulled = await pullChanges(db, cloud.read, { fromScratch: behind.behind, onApplied });

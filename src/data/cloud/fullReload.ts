@@ -38,11 +38,17 @@ export const dropConfirmed = async (db: LocalDb, table: Table, rows: readonly Lo
 
 /** A room has one row of hours for a weekday: where the cloud has another one than the phone's row, the
  * cloud's takes the slot on every pull, the phone's row and its queue entry go. The cloud refuses the
- * phone's anyway (the push goes first, so a row still queued here is one it refused), and a pull that
- * kept it would fail on the slot every time, stopping every later pull and the sign-out. */
+ * phone's anyway, as it holds the slot, and a pull that kept it would fail on the slot every time,
+ * stopping every later pull and the sign-out. An incoming row the phone has queued is not written (the
+ * phone's change is newer, docs: reliability, K4), so it takes no slot: she may have removed that day
+ * and set it again while the pull was on its way. */
 export const freeHourSlots = async (db: LocalDb, rows: readonly LocalRow[]) => {
   for (const row of rows) {
     if (row.deleted !== 0) continue;
+    const waiting = await db.getFirstAsync<{ waiting: number }>(`SELECT ${queued('working_hours', '?')} AS waiting`, [
+      row.id ?? null,
+    ]);
+    if (waiting?.waiting) continue;
     const taken = await db.getAllAsync<{ id: string }>(
       'SELECT id FROM working_hours WHERE room_id = ? AND weekday = ? AND deleted = 0 AND id <> ?',
       [row.room_id ?? null, row.weekday ?? null, row.id ?? null],
