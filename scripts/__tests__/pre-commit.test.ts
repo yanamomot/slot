@@ -37,9 +37,9 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-const stage = (name: string, text: string) => {
+const stage = (name: string, text: string | Buffer) => {
   writeFileSync(join(repo, name), text);
-  execFileSync('git', ['add', '--', name], { cwd: repo });
+  execFileSync('git', ['--literal-pathspecs', 'add', '--', name], { cwd: repo });
 };
 
 const hook = (env: Record<string, string> = {}) =>
@@ -89,8 +89,10 @@ describe('pre-commit key check', () => {
     expect(result.stderr).toContain('ключі.txt');
   });
 
-  it('stops a key in a file whose name looks like a glob, as the app routes do', () => {
-    stage('[id].tsx', `${KEYS['Supabase secret key']}\n`);
+  // `[id].tsx` is how the app's routes are named; `:a.ts` would be read as pathspec magic without
+  // --literal-pathspecs and scan nothing.
+  it.each(['[id].tsx', ':a.ts'])('stops a key in a file named %s', (name) => {
+    stage(name, `${KEYS['Supabase secret key']}\n`);
 
     expect(hook().status).toBe(1);
   });
@@ -110,6 +112,12 @@ describe('pre-commit key check', () => {
 
   it('stops a key in a file git takes for binary', () => {
     stage('blob.bin', `\u0000\u0001${KEYS['Supabase secret key']}\n`);
+
+    expect(hook().status).toBe(1);
+  });
+
+  it('stops a key on a line with bytes that are not UTF-8', () => {
+    stage('legacy.txt', Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(` ${KEYS['Sentry user token']}\n`)]));
 
     expect(hook().status).toBe(1);
   });
