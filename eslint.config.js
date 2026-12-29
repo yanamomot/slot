@@ -28,16 +28,22 @@ const scrollRules = [
 
 // A stack of screens is a ScreenStack: it holds a leaving screen's data after a save (ScreenDataProvider) and
 // paints the app's background. A bare expo-router Stack drops both, so a saved screen flashes empty.
+const STACK_MESSAGE = 'Make a stack of screens with ScreenStack (features/navigation/ScreenStack), not a bare Stack.';
 const stackRules = [
   {
     selector: "JSXOpeningElement[name.name='Stack']",
-    message: 'Make a stack of screens with ScreenStack (features/navigation/ScreenStack), not a bare Stack.',
+    message: STACK_MESSAGE,
   },
   {
     // The same under another name.
     selector:
       "ImportDeclaration[source.value='expo-router'] > ImportSpecifier[imported.name='Stack'][local.name!='Stack']",
-    message: 'Make a stack of screens with ScreenStack (features/navigation/ScreenStack), not a bare Stack.',
+    message: STACK_MESSAGE,
+  },
+  {
+    // The same through a namespace import (`<Router.Stack>`).
+    selector: "JSXOpeningElement[name.type='JSXMemberExpression'][name.property.name='Stack']",
+    message: STACK_MESSAGE,
   },
 ];
 

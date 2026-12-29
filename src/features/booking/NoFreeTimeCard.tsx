@@ -1,8 +1,6 @@
-import { useIsFocused } from 'expo-router';
-
 import type { NoFreeReason } from '@/data/slots';
 import { formatDayAccusative, type DayKey } from '@/format/date';
-import { useAnnounce } from '@/hooks/useAnnounce';
+import { useAnnounceInFront } from '@/hooks/useAnnounce';
 import { useTheme } from '@/theme/theme';
 import { Card } from '@/ui/Card';
 import { Text } from '@/ui/Text';
@@ -37,8 +35,7 @@ export const NoFreeTimeCard = ({ day, roomName, reason }: NoFreeTimeCardProps) =
   const why = reasonText(reason, roomName);
   // Tapping another day leaves TalkBack on the day: the card says itself, so she need not look for it. Only
   // from the screen in front: a step left under «done» or «Час вручну» recomputes after a save.
-  const focused = useIsFocused();
-  useAnnounce(focused ? `${title}. ${why}` : null);
+  useAnnounceInFront(`${title}. ${why}`);
   return (
     <Card style={{ padding: space.lg, gap: space.sm, alignItems: 'center' }}>
       <Text variant="emphasis" weight="bold" style={{ textAlign: 'center' }}>

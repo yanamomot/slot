@@ -22,10 +22,13 @@ const MoveManualTime = () => {
   const { move, keeps, wanted } = useMoveVisit(id);
   const { appointment, patient } = visitRow(data, id);
   // Left open past midnight, the visit became a day gone by: there is nothing to move any more.
-  // Cancelled meanwhile (a sync): TalkBack hears only the card's header, so it is told why.
+  // Cancelled meanwhile (a sync), or its day passed while open: TalkBack hears only the card's header.
   if (!canChange(appointment, data.now))
     return (
-      <DismissTo href={`/visit/${id}`} announce={appointment.status === 'active' ? undefined : 'Запис скасовано.'} />
+      <DismissTo
+        href={`/visit/${id}`}
+        announce={appointment.status === 'active' ? 'Запис уже не можна перенести.' : 'Запис скасовано.'}
+      />
     );
   const service = lookup(data.services, draft.serviceId, 'service');
   const day = draft.browseDay;

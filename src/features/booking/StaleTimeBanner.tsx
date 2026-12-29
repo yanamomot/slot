@@ -1,6 +1,4 @@
-import { useIsFocused } from 'expo-router';
-
-import { useAnnounce } from '@/hooks/useAnnounce';
+import { useAnnounceInFront } from '@/hooks/useAnnounce';
 import { Banner } from '@/ui/Banner';
 import { Text } from '@/ui/Text';
 
@@ -8,8 +6,7 @@ import { Text } from '@/ui/Text';
 export const StaleTimeBanner = ({ message }: { message: string }) => {
   // It mounts together with its text, which a live region does not say. Only from the screen in front, also
   // once the app comes back to it after a refused save.
-  const focused = useIsFocused();
-  useAnnounce(focused ? message : null);
+  useAnnounceInFront(message);
   return (
     <Banner tone="warning" live={false}>
       <Text weight="bold" color="warningText">

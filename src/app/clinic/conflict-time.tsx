@@ -10,7 +10,7 @@ import { WeekStrip } from '@/features/day/WeekStrip';
 import { announceNewTime } from '@/features/settings/TimeChange';
 import { useChange, useConflictList } from '@/features/settings/change';
 import { choiceNoFreeReason, choiceTimes } from '@/features/settings/conflicts';
-import { useLeaveWhenGone } from '@/features/settings/useLeaveWhenGone';
+import { useDismissWhen } from '@/features/navigation/useDismissWhen';
 import { ToastScrollView } from '@/features/undo/ToastScroll';
 import { dayKeyOf } from '@/format/date';
 import { shortNameOf } from '@/format/text';
@@ -31,7 +31,8 @@ const ConflictTime = () => {
   const bottomSpace = useBottomSpace();
   const appointment = list?.conflicts.find((item) => item.id === id);
   const today = dayKeyOf(data.now);
-  useLeaveWhenGone(list !== null && !appointment);
+  // Back to "Перенести записи" when the visit is no longer on the list: sync removed it, or it fits again.
+  useDismissWhen(list !== null && !appointment, '/clinic/conflicts');
   if (!list || !day) {
     return <Redirect href="/settings" />;
   }

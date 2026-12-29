@@ -1,5 +1,5 @@
 import { FlashList } from '@shopify/flash-list';
-import { Redirect, useIsFocused } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -17,7 +17,7 @@ import { dayKeyOf } from '@/format/date';
 import { countAppointments } from '@/format/plural';
 import { serviceLabel } from '@/format/addons';
 import { capitalize } from '@/format/text';
-import { useAnnounce } from '@/hooks/useAnnounce';
+import { useAnnounceInFront } from '@/hooks/useAnnounce';
 import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useSingleFlight } from '@/hooks/useSingleFlight';
@@ -70,8 +70,7 @@ const Conflicts = () => {
   const undecided = list ? undecidedIds(list.resolutions).length : 0;
   const reason = `Без нового часу: ${countAppointments(undecided)}. Виберіть інший час або скасуйте.`;
   // After a refused save TalkBack says why, only while this screen is in front (not under "Інший час").
-  const focused = useIsFocused();
-  useAnnounce(refused && focused && undecided > 0 ? reason : null);
+  useAnnounceInFront(refused && undecided > 0 ? reason : null);
   if (!change || !list) {
     return <Redirect href="/settings" />;
   }

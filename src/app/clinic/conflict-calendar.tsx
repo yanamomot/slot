@@ -4,7 +4,7 @@ import { useData } from '@/data/store';
 import { hoursOf } from '@/data/slots';
 import { DayPickerScreen } from '@/features/day/DayPickerScreen';
 import { useChange, useConflictList } from '@/features/settings/change';
-import { useLeaveWhenGone } from '@/features/settings/useLeaveWhenGone';
+import { useDismissWhen } from '@/features/navigation/useDismissWhen';
 import { dayKeyOf } from '@/format/date';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 
@@ -17,7 +17,8 @@ const ConflictCalendar = () => {
   const { choiceDay, browse } = useChange();
   const list = useConflictList();
   const appointment = list?.conflicts.find((item) => item.id === id);
-  useLeaveWhenGone(list !== null && !appointment);
+  // Back to "Перенести записи" when the visit is no longer on the list: sync removed it, or it fits again.
+  useDismissWhen(list !== null && !appointment, '/clinic/conflicts');
   if (!list || !choiceDay) {
     return <Redirect href="/settings" />;
   }

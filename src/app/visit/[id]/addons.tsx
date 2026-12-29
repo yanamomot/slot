@@ -12,6 +12,7 @@ import { visitRow } from '@/features/day/dayView';
 import { addonsChangeOutcome, type AddonsClash } from '@/features/move/addonsChange';
 import { useMoveDraft } from '@/features/move/draft';
 import { useLeaveVisit } from '@/features/move/useLeaveVisit';
+import { DismissTo } from '@/features/navigation/DismissTo';
 import { ToastScrollView } from '@/features/undo/ToastScroll';
 import { addonExtra } from '@/format/addons';
 import { dayKeyOf, formatMinutes, formatTime } from '@/format/date';
@@ -30,7 +31,6 @@ import { LeaveSheet } from '@/ui/LeaveSheet';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { SheetBox } from '@/ui/SheetBox';
 import { Text } from '@/ui/Text';
-import { DismissTo } from '@/features/navigation/DismissTo';
 
 // The add-ons of a booked visit (the add-ons design, "Changing add-ons on a visit"): any visit not
 // cancelled, a past one too. A future visit that no longer fits its time offers a move or saving anyway.
@@ -59,7 +59,12 @@ const VisitAddons = () => {
   useBackPress(leave);
   // Cancelled while open (a sync): no save can be taken any more, and the card says why.
   if (appointment.status !== 'active')
-    return <DismissTo href={`/visit/${id}`} announce="Запис скасовано. Доповнення не збережено." />;
+    return (
+      <DismissTo
+        href={`/visit/${id}`}
+        announce={changed ? 'Запис скасовано. Доповнення не збережено.' : 'Запис скасовано.'}
+      />
+    );
 
   const save = async (anyway: boolean) => {
     const outcome = addonsChangeOutcome(data.clinic, appointment, picks, data.now);
