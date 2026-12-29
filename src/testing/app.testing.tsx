@@ -1,5 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
 import { ClockProvider, useClock } from '@/data/clock';
 import type { LocalDb } from '@/data/db/local';
 import { migrate } from '@/data/db/migrate';
@@ -124,28 +126,33 @@ const AnswerSaveFailed = ({ answer, sheet }: { answer: SaveFailedAnswer; sheet: 
   return null;
 };
 
-/** The providers of the root layout a screen test needs: theme, the demo clock, undo, the data of the
+/** A phone screen with no system bars over it, for the safe area a screen keeps clear of. */
+const PHONE = { frame: { x: 0, y: 0, width: 412, height: 915 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
+
+/** The providers of the root layout a screen test needs: the safe area, theme, the demo clock, undo, the data of the
  * database, the toast area with the "Відмінити" toast and `answer` to a failed save. The cloud, the calls and the sign-in stay
  * out: a test mocks what its screens read of them. */
 export const appUnderTest = ({ db, initial }: DemoDatabase, answer: SaveFailedAnswer = 'dismiss') => {
   const saveFailed = saveFailedSheet();
   const clock = testClock();
   const AppWrapper = ({ children }: { children: ReactNode }) => (
-    <ThemeProvider>
-      <ClockProvider>
-        <DemoClock clock={clock}>
-          <UndoProvider>
-            <DataProvider db={db} initial={initial} restored>
-              <ToastAreaProvider>
-                {children}
-                <UndoToastHost />
-              </ToastAreaProvider>
-              <AnswerSaveFailed answer={answer} sheet={saveFailed} />
-            </DataProvider>
-          </UndoProvider>
-        </DemoClock>
-      </ClockProvider>
-    </ThemeProvider>
+    <SafeAreaProvider initialMetrics={PHONE}>
+      <ThemeProvider>
+        <ClockProvider>
+          <DemoClock clock={clock}>
+            <UndoProvider>
+              <DataProvider db={db} initial={initial} restored>
+                <ToastAreaProvider>
+                  {children}
+                  <UndoToastHost />
+                </ToastAreaProvider>
+                <AnswerSaveFailed answer={answer} sheet={saveFailed} />
+              </DataProvider>
+            </UndoProvider>
+          </DemoClock>
+        </ClockProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
   return { wrapper: AppWrapper, clock, saveFailed };
 };
