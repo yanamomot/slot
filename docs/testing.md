@@ -16,6 +16,7 @@ Every new or changed behaviour gets a test in the same commit, at the level that
 
 - a rule or a calculation: a unit test next to it (`src/**/__tests__/`);
 - what a screen does on a tap: a screen test in `src/__tests__/screens/`. It renders the real screens with `renderRouter` and the app's providers over a demo database (`appUnderTest`, `demoDatabase` in `src/testing/`), with the cloud mocked by `jest.mock('@/data/cloud/client')` (the manual mock in `src/data/cloud/__mocks__/`; add `jest.mock('@/features/calls/CallsProvider')` for screens that read the calls). Without it the test reaches the real Supabase client;
+- a decision of the native call module: a JUnit test in `modules/phone-calls/android/src/test/`, of a plain function in `CallRules.kt` (the Android calls stay in `CurrentCall.kt`). Run it with `cd android && ./gradlew :phone-calls:testDebugUnitTest` after `npx expo prebuild`; CI does not run it, so run it with every change to the module;
 - a whole business flow across screens on the device: a Maestro flow (below). Not for layout or colours.
 
 A test counts only if it fails without the code it covers: write it first, or break the code on purpose and watch it fail.
