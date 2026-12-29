@@ -1,13 +1,15 @@
 import type { AddonPick, Appointment, ClinicState } from '@/data/types';
 import { appointmentsOfDay, hasStarted, startOf, withAddonPicks } from '@/data/visit';
 import {
-  busyOf,
+  breaksOf,
+  closuresOf,
   hoursOf,
   minutesOf,
   minuteSpanOfVisit,
   overlaps,
   patientVisitsOf,
   toSpan,
+  type ClockSpan,
   type Span,
 } from '@/data/slots';
 import { dayKeyOf } from '@/format/date';
@@ -22,7 +24,9 @@ export type AddonsClash =
   | { kind: 'visit'; visit: Appointment }
   /** Another procedure of the same person, in any room: one person cannot be in two rooms. */
   | { kind: 'patient'; visit: Appointment }
-  /** A break, closed time or the end of the room's working day. */
+  /** The room's break, or time closed by hand: the first one the added time runs into. */
+  | { kind: 'break' | 'closed'; span: ClockSpan }
+  /** The end of the room's working day, or a day it does not work. */
   | { kind: 'hours' };
 
 export type AddonsChange =
@@ -45,11 +49,20 @@ const clashOf = (clinic: ClinicState, appointment: Appointment, next: Appointmen
   if (sameRoom) return { kind: 'visit', visit: sameRoom };
   const samePerson = firstInTheWay(patientVisitsOf(clinic.appointments, appointment.patientId, day));
   if (samePerson) return { kind: 'patient', visit: samePerson };
+  const notWorking = [
+    ...breaksOf(clinic, appointment.roomId, day).map(({ start, end }) => ({
+      kind: 'break' as const,
+      span: { start, end },
+    })),
+    ...closuresOf(clinic, appointment.roomId, day).flatMap((closure) =>
+      closure.kind === 'time' ? [{ kind: 'closed' as const, span: { start: closure.start, end: closure.end } }] : [],
+    ),
+  ]
+    .filter(({ span }) => overlaps(toSpan(span), added))
+    .sort((a, b) => minutesOf(a.span.start) - minutesOf(b.span.start))[0];
+  if (notWorking) return notWorking;
   const hours = hoursOf(clinic, appointment.roomId, day);
-  const fixed = busyOf({ ...clinic, appointments: [] }, appointment.roomId, day);
-  const outOfHours =
-    hours === undefined || added.end > minutesOf(hours.end) || fixed.some((span) => overlaps(toSpan(span), added));
-  return outOfHours ? { kind: 'hours' } : null;
+  return hours === undefined || added.end > minutesOf(hours.end) ? { kind: 'hours' } : null;
 };
 
 export const addonsChangeOutcome = (

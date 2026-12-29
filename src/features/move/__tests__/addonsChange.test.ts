@@ -94,10 +94,18 @@ describe('a longer visit and the time the room does not work', () => {
   });
   const outcomeWith = (changes: Partial<ClinicState>) =>
     addonsChangeOutcome({ ...clinic, ...changes }, wednesday, [biopsy], DEMO_NOW);
-  const hoursClash = { kind: 'doesNotFit', clash: { kind: 'hours' } };
+  const clashWith = (kind: 'break' | 'closed') => ({
+    kind: 'doesNotFit',
+    clash: { kind, span: { start: '11:40', end: '12:00' } },
+  });
 
-  it("says it does not fit when the visit grows into its room's break", () => {
-    expect(outcomeWith({ dailyBreaks: [pause('11:40', '12:00')] })).toMatchObject(hoursClash);
+  it("says it does not fit when the visit grows into its room's break, naming the break", () => {
+    expect(outcomeWith({ dailyBreaks: [pause('11:40', '12:00')] })).toMatchObject(clashWith('break'));
+  });
+
+  it('names the one the visit runs into first when it grows into both a break and closed time', () => {
+    const both = { dailyBreaks: [pause('11:40', '12:00')], closures: [closed('11:35', '12:00')] };
+    expect(outcomeWith(both)).toMatchObject({ clash: { kind: 'closed', span: { start: '11:35' } } });
   });
 
   it('saves at once when the longer visit ends exactly as the break starts', () => {
@@ -110,8 +118,8 @@ describe('a longer visit and the time the room does not work', () => {
   });
 
   it('says it does not fit when the visit grows into time closed by hand, for its room or for all', () => {
-    expect(outcomeWith({ closures: [closed('11:40', '12:00')] })).toMatchObject(hoursClash);
-    expect(outcomeWith({ closures: [closed('11:40', '12:00', null)] })).toMatchObject(hoursClash);
+    expect(outcomeWith({ closures: [closed('11:40', '12:00')] })).toMatchObject(clashWith('closed'));
+    expect(outcomeWith({ closures: [closed('11:40', '12:00', null)] })).toMatchObject(clashWith('closed'));
   });
 
   it('saves at once when the longer visit ends exactly as the closed time starts', () => {

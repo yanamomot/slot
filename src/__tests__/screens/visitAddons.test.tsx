@@ -109,7 +109,10 @@ describe('a longer visit that grows into time the room does not work', () => {
     await fireEvent.press(screen.getByText('Зберегти'));
 
     expect(await screen.findByText('Не вміщається в час')).toBeOnTheScreen();
-    expect(screen.getByText(/триватиме 45 хв і вийде за робочий час кабінету\./)).toBeOnTheScreen();
+    const what = kind === 'break' ? 'перерву' : 'закритий час';
+    expect(
+      screen.getByText(new RegExp(`триватиме 45 хв і накладеться на ${what} \\(11:40–12:00\\)\\.`)),
+    ).toBeOnTheScreen();
     expect(await visitIn(database, fits)).toMatchObject(plain);
     await fireEvent.press(screen.getByText('Зберегти все одно'));
     expect(await screen.findByText('Доповнення змінено')).toBeOnTheScreen();

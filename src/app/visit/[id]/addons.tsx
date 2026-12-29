@@ -87,6 +87,10 @@ const VisitAddons = () => {
       const what = other ? ` (${other.name})` : '';
       return ` і накладеться на запис цього пацієнта о ${formatTime(clash.visit.startsAt)}${what}.`;
     }
+    if (clash?.kind === 'break' || clash?.kind === 'closed') {
+      const what = clash.kind === 'break' ? 'перерву' : 'закритий час';
+      return ` і накладеться на ${what} (${clash.span.start}–${clash.span.end}).`;
+    }
     return ' і вийде за робочий час кабінету.';
   };
 
