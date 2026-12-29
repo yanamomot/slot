@@ -1,3 +1,5 @@
+import { useIsFocused } from 'expo-router';
+
 import type { NoFreeReason } from '@/data/slots';
 import { formatDayAccusative, type DayKey } from '@/format/date';
 import { useAnnounce } from '@/hooks/useAnnounce';
@@ -16,9 +18,9 @@ const reasonText = (reason: NoFreeReason, roomName: string): string => {
     case 'closed':
       return 'Цього дня кабінет не працює';
     case 'too_long':
-      return 'Послуга довша за робочий день кабінету. Змініть години в Налаштуваннях.';
+      return 'Цього дня послуга не вміщається в робочі години кабінету. Виберіть інший день або змініть години в Налаштуваннях.';
     case 'blocked':
-      return 'Вільні години цього дня закриті. Виберіть інший день.';
+      return 'Через закритий час послуга цього дня не вміщається. Виберіть інший день.';
     case 'patient_busy':
       return 'Кабінет вільний лише тоді, коли пацієнт буде на іншій послузі. Виберіть інший день.';
     case 'passed':
@@ -33,8 +35,10 @@ export const NoFreeTimeCard = ({ day, roomName, reason }: NoFreeTimeCardProps) =
   const { space } = useTheme();
   const title = `У ${formatDayAccusative(day)}, вільного часу немає`;
   const why = reasonText(reason, roomName);
-  // Tapping another day leaves TalkBack on the day: the card says itself, so she need not look for it.
-  useAnnounce(`${title}. ${why}`);
+  // Tapping another day leaves TalkBack on the day: the card says itself, so she need not look for it. Only
+  // from the screen in front: a step left under «done» or «Час вручну» recomputes after a save.
+  const focused = useIsFocused();
+  useAnnounce(focused ? `${title}. ${why}` : null);
   return (
     <Card style={{ padding: space.lg, gap: space.sm, alignItems: 'center' }}>
       <Text variant="emphasis" weight="bold" style={{ textAlign: 'center' }}>

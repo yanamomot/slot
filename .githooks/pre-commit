@@ -7,11 +7,14 @@ set -euo pipefail
 
 # Supabase secret and access keys, a service-role JWT, a Sentry token, a private key, a database URL with
 # its password. Only the files are named: the matched line would print the key itself.
-keys='^\+.*(sb[_]secret_|sb[p]_[0-9a-f]{20,}|service[_]role.*ey[J]|eyJhb[G]ci[A-Za-z0-9_-]{20,}|sntr[ys]s_[A-Za-z0-9]|BEGIN [A-Z ]*PRIVATE[ ]KEY|postgres(ql)?://[^:/@ ]+:[^@ ]+@)'
+keys='^\+.*(sb[_]secret_|sb[p]_[0-9a-f]{20,}|service[_]role.*ey[J]|eyJhb[G]ci[A-Za-z0-9_-]{20,}|sntr[y][su]_[A-Za-z0-9]|BEGIN [A-Z ]*PRIVATE[ ]KEY|postgres(ql)?://[^:/@ ]+:[^@ <[][^@ ]*@)'
 leaking=""
-while IFS= read -r file; do
-  if git diff --cached -U0 -- "$file" | grep -qE "$keys"; then leaking+="$file"$'\n'; fi
-done < <(git diff --cached --name-only --diff-filter=ACMR)
+# -z keeps a Cyrillic name as it is (git quotes it otherwise); the flags keep a colour or external diff setting
+# from hiding the lines. Each diff is read whole before grep, so grep stopping early cannot break the pipe.
+while IFS= read -r -d '' file; do
+  added=$(git --literal-pathspecs diff --cached --no-color --no-ext-diff --no-textconv -U0 -- "$file")
+  if grep -qE "$keys" <<<"$added"; then leaking+="$file"$'\n'; fi
+done < <(git diff --cached --name-only -z --diff-filter=d)
 if [[ -n $leaking ]]; then
   echo "pre-commit: something like a key is staged in these files; take it out of the commit:" >&2
   printf "%s" "$leaking" >&2

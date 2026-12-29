@@ -6,7 +6,9 @@ set -euo pipefail
 
 # Started from a subfolder too: the update and its source maps (dist/) are both made at the root.
 check=$(cd "$(dirname "$0")" && pwd)/release-check.sh
-cd "$(git rev-parse --show-toplevel)"
+# A separate assignment, so outside a checkout set -e stops here instead of running `cd ""`.
+root=$(git rev-parse --show-toplevel)
+cd "$root"
 
 # The database URL holds a password: the check gets it, the publishing tools do not.
 db_url=${RELEASE_DB_URL:-}

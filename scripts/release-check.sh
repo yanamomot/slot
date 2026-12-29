@@ -20,6 +20,13 @@ build_id=${2:-}
   fail "the environment is preview or production, not '$environment'"
 project=$([[ $environment == preview ]] && echo slot-test || echo slot-prod)
 
+# A separate assignment, so outside a checkout set -e stops here instead of running `cd ""`.
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+# Before the URL is asked: with uncommitted files she would type it only to be refused.
+changes=$(git status --porcelain --untracked-files=normal)
+[[ -z $changes ]] || fail "the working tree is not clean, commit first:"$'\n'"$changes"
+
 # Taken out of the environment at once, so the checks and tools started below never inherit the password.
 db_url=${RELEASE_DB_URL:-}
 unset RELEASE_DB_URL
@@ -31,9 +38,6 @@ if [[ -z $db_url ]]; then
 fi
 [[ -n $db_url ]] || fail "no database URL of $project"
 
-cd "$(git rev-parse --show-toplevel)"
-changes=$(git status --porcelain --untracked-files=normal)
-[[ -z $changes ]] || fail "the working tree is not clean, commit first:"$'\n'"$changes"
 
 npm run typecheck
 npm run lint

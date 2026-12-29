@@ -175,7 +175,8 @@ const TimeStep = () => {
           </Card>
         ) : (
           <>
-            {view.noFree && <NoFreeTimeCard day={day} roomName={room.name} reason={view.noFree} />}
+            {/* While saving, the visits being written fill the day: no card about a day she did not look at. */}
+            {view.noFree && !saving && <NoFreeTimeCard day={day} roomName={room.name} reason={view.noFree} />}
             {suggestion && (
               <SuggestionCard
                 {...suggestionText(suggestion, today, index)}
