@@ -8,7 +8,7 @@ tags: [booking]
 - assertVisible: 'Повторний запис'
 - assertVisible: 'Не прийшов сьогодні о.08:30'
 - assertVisible: 'Мельник Петро'
-- assertVisible: 'Уже 2 рази не прийшов.*'
+- assertVisible: 'Уже 2.рази не прийшов.*'
 - tapOn: 'Далі — вибрати послугу'
 - assertVisible: 'Далі — час.*1.послуга'
 - tapOn: 'Далі — час.*'

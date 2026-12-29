@@ -14,7 +14,7 @@ import { hoursSummary } from '@/features/settings/hoursText';
 import { hoursChanged, initialRoomDraft, ROOM_COLORS, roomChanged, withRoom } from '@/features/settings/room';
 import { useRoomDraft } from '@/features/settings/roomDraft';
 import { useClinicSave } from '@/features/settings/useClinicSave';
-import { countAppointments, pluralUk } from '@/format/plural';
+import { countAppointments, counted, pluralUk } from '@/format/plural';
 import { useAnnounce } from '@/hooks/useAnnounce';
 import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
@@ -290,15 +290,15 @@ const RoomForm = ({ id }: { id: string }) => {
           <SheetBox>
             {procedures > 0 && (
               <Text>
-                Для нових записів не можна буде вибрати {procedures}{' '}
-                {pluralUk(procedures, ['послугу', 'послуги', 'послуг'])} цього кабінету.
+                Для нових записів не можна буде вибрати {counted(procedures, ['послугу', 'послуги', 'послуг'])} цього
+                кабінету.
               </Text>
             )}
             <Text>Кнопка «{room.name}» над записами дня зникне.</Text>
             {coming > 0 && (
               <Text>
                 <Text weight="bold">
-                  {coming} {pluralUk(coming, ['майбутній запис', 'майбутні записи', 'майбутніх записів'])}
+                  {counted(coming, ['майбутній запис', 'майбутні записи', 'майбутніх записів'])}
                 </Text>
                 {pluralUk(coming, [' залишиться.', ' залишаться.', ' залишаться.'])}
               </Text>

@@ -11,7 +11,7 @@ export const pluralUk = (count: number, forms: readonly [one: string, few: strin
 };
 
 /** A number and its word, with a no-break space: a wrapped line never leaves the number alone. */
-const counted = (count: number, forms: Parameters<typeof pluralUk>[1], shown = String(count)) =>
+export const counted = (count: number, forms: Parameters<typeof pluralUk>[1], shown = String(count)) =>
   `${shown}${NBSP}${pluralUk(count, forms)}`;
 
 /** "9 записів", "1 запис" */

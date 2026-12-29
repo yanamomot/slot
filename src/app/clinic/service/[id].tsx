@@ -16,7 +16,7 @@ import { ServiceAddons } from '@/features/settings/ServiceAddons';
 import { useClinicSave } from '@/features/settings/useClinicSave';
 import { formatDuration, MINUTES_PER_HOUR } from '@/format/date';
 import { KOPECKS_PER_HRYVNIA } from '@/format/money';
-import { countAppointments, pluralUk } from '@/format/plural';
+import { countAppointments, counted, pluralUk } from '@/format/plural';
 import { onlyDigits } from '@/format/text';
 import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
@@ -277,9 +277,7 @@ const ServiceEdit = () => {
                   {' '}
                   {/* Longer visits may run into the next ones, a break or the closing: each needs a new time. */}
                   Якщо змінити і їм, для{' '}
-                  <Text weight="bold">
-                    {`${overlapping.length} ${pluralUk(overlapping.length, ['запису', 'записів', 'записів'])}`}
-                  </Text>{' '}
+                  <Text weight="bold">{`${counted(overlapping.length, ['запису', 'записів', 'записів'])}`}</Text>{' '}
                   доведеться вибрати новий час.
                 </>
               )}
@@ -312,9 +310,7 @@ const ServiceEdit = () => {
             <Text>Її більше не можна буде вибрати для нових записів.</Text>
             {people > 0 && (
               <Text>
-                <Text weight="bold">
-                  {people} {pluralUk(people, ['людина', 'людини', 'людей'])}
-                </Text>
+                <Text weight="bold">{counted(people, ['людина', 'людини', 'людей'])}</Text>
                 {pluralUk(people, [
                   ' вже записана на неї наперед. Її записи залишаться.',
                   ' вже записані на неї наперед. Їхні записи залишаться.',

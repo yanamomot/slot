@@ -32,7 +32,7 @@ import { TimeSheet } from '@/features/settings/TimeSheet';
 import { useClinicSave } from '@/features/settings/useClinicSave';
 import { ToastScrollView } from '@/features/undo/ToastScroll';
 import { dayKeyOf, formatDayAccusative } from '@/format/date';
-import { countAppointments, pluralUk } from '@/format/plural';
+import { countAppointments, counted, pluralUk } from '@/format/plural';
 import { capitalize } from '@/format/text';
 import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
@@ -234,8 +234,7 @@ const CloseTime = () => {
             </Text>
             <DateBoxes from={draft.from} to={draft.to} onPick={openCalendar} />
             <Text variant="caption" color="textMuted">
-              Закриється {daysBetween(draft.from, draft.to)}{' '}
-              {pluralUk(daysBetween(draft.from, draft.to), ['день', 'дні', 'днів'])}.
+              Закриється {counted(daysBetween(draft.from, draft.to), ['день', 'дні', 'днів'])}.
               {noVisits ? ' Записів у ці дні немає.' : ''}
               {under.length > 0
                 ? ` У ці дні ${countAppointments(under.length)}. Перед закриттям запропонуємо перенести ${under.length === 1 ? 'його' : 'їх'}.`

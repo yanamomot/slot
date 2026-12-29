@@ -12,7 +12,7 @@ import { useBookingDraft } from '@/features/booking/draft';
 import { peopleByPhone } from '@/features/booking/person';
 import { reportError } from '@/features/crashes/reportProblem';
 import { formatPhone } from '@/format/phone';
-import { countPeople, pluralUk } from '@/format/plural';
+import { countPeople, counted } from '@/format/plural';
 import { joinWithDots } from '@/format/text';
 import { useBottomSpace } from '@/hooks/useBottomSpace';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
@@ -101,7 +101,7 @@ const RecentCallsScreen = () => {
           }}
         >
           <Text variant="emphasis" weight="bold" style={{ textAlign: 'center' }}>
-            За останні {CALL_LOG_DAYS} {pluralUk(CALL_LOG_DAYS, ['день', 'дні', 'днів'])} дзвінків немає
+            За останні {counted(CALL_LOG_DAYS, ['день', 'дні', 'днів'])} дзвінків немає
           </Text>
           <Button label="Ввести номер вручну" variant="outline" size="large" onPress={() => router.back()} />
         </ToastScrollView>

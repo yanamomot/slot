@@ -10,7 +10,7 @@ import { parseQuery, searchPatients } from '@/features/search/search';
 import { SearchResultCard } from '@/features/search/SearchResultCard';
 import { ToastScrollView, ToastSpacer } from '@/features/undo/ToastScroll';
 import { dayKeyOf } from '@/format/date';
-import { countPatients, pluralUk } from '@/format/plural';
+import { countPatients, counted } from '@/format/plural';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
@@ -75,7 +75,7 @@ const SearchScreen = () => {
         </Text>
       ) : query.kind === 'short' ? (
         <Text variant="caption" color="textMuted" style={{ textAlign: 'center', padding: space.xl }}>
-          Введіть щонайменше {SEARCH_MIN_DIGITS} {pluralUk(SEARCH_MIN_DIGITS, ['цифру', 'цифри', 'цифр'])} номера
+          Введіть щонайменше {counted(SEARCH_MIN_DIGITS, ['цифру', 'цифри', 'цифр'])} номера
         </Text>
       ) : results.length > 0 ? (
         // A short query can match a large part of the base, so only the cards on screen are drawn.

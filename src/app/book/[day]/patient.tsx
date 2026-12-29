@@ -19,7 +19,7 @@ import { PersonRecordRow } from '@/features/booking/PersonRecordRow';
 import { reportError } from '@/features/crashes/reportProblem';
 import { ToastScrollView } from '@/features/undo/ToastScroll';
 import { checkPhone, phoneProblemText, typePhone } from '@/format/phone';
-import { pluralUk } from '@/format/plural';
+import { counted } from '@/format/plural';
 import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
@@ -88,7 +88,7 @@ const PatientStep = () => {
   const noShowWarning = noShows >= NO_SHOW_WARNING_FROM && (
     <Banner tone="warning">
       <Text variant="caption" weight="semibold" color="warningText">
-        {`Уже ${noShows} ${pluralUk(noShows, ['раз', 'рази', 'разів'])} не прийшов. Попросіть підтвердити запис напередодні.`}
+        {`Уже ${counted(noShows, ['раз', 'рази', 'разів'])} не прийшов. Попросіть підтвердити запис напередодні.`}
       </Text>
     </Banner>
   );
