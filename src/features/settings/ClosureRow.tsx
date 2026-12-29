@@ -1,8 +1,5 @@
-import { useState } from 'react';
-import type { TextLayoutEvent } from 'react-native';
-
 import { useTheme } from '@/theme/theme';
-import { hasBrokenWord } from '@/ui/brokenWord';
+import { useStacked } from '@/hooks/useStacked';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { Text } from '@/ui/Text';
@@ -17,12 +14,7 @@ export type ClosureRowProps = {
  * beside the button (a large phone font), the button moves under the line, as in `NameRow`. */
 export const ClosureRow = ({ line, onReopen }: ClosureRowProps) => {
   const { space } = useTheme();
-  // Remembered per line, so the row does not flip back and forth once it has stacked.
-  const [stackedLine, setStackedLine] = useState<string | null>(null);
-  const stacked = stackedLine === line;
-  const onTextLayout = (event: TextLayoutEvent) => {
-    if (!stacked && hasBrokenWord(event)) setStackedLine(line);
-  };
+  const { stacked, onTextLayout } = useStacked(line);
 
   return (
     <Card

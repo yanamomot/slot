@@ -15,6 +15,7 @@ import { staleText } from '@/features/booking/pick';
 import { ToastSpacer } from '@/features/undo/ToastScroll';
 import { dayKeyOf } from '@/format/date';
 import { countAppointments } from '@/format/plural';
+import { serviceLabel } from '@/format/addons';
 import { capitalize } from '@/format/text';
 import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
@@ -50,7 +51,7 @@ const Conflicts = () => {
   // The list as it was when the save began: the saved records have no conflicts left to show while the
   // screen leaves.
   const [saving, setSaving] = useState<typeof live>(null);
-  const once = useSingleFlight();
+  const once = useSingleFlight('leave');
   const saveOnce = useClinicSave('leave');
   const { space } = useTheme();
   // What each visit had before she chose to cancel it, for "Не скасовувати".
@@ -129,7 +130,7 @@ const Conflicts = () => {
         renderItem={({ item: { appointment, patient, service, room, action } }) => (
           <Card style={{ padding: space.lg, gap: space.sm }}>
             <NameRow name={patient.name} />
-            <RoomChip label={service.name} color={room.color} />
+            <RoomChip label={serviceLabel(service.name, appointment.addons)} color={room.color} />
             <TimeChange from={appointment.startsAt} action={action ?? { kind: 'undecided' }} planned />
             {action?.kind === 'undecided' && action.added && (
               <Text variant="caption" weight="bold" color="warningText">

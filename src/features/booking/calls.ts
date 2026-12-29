@@ -40,13 +40,14 @@ const whenOf = (at: string, now: string): When => {
   return { day: 'earlier', date: day, time };
 };
 
+/** "сьогодні", "вчора" or the short date of a moment. */
+const dayWord = (when: When) =>
+  when.day === 'today' ? 'сьогодні' : when.day === 'yesterday' ? 'вчора' : formatShortDate(when.date);
+
 /** "Пропущений · 09:52", "Вхідний · вчора 17:20" */
 export const formatCallLine = (entry: CallLogEntry, now: string): string => {
   const when = whenOf(entry.at, now);
-  const moment =
-    when.day === 'today'
-      ? when.time
-      : `${when.day === 'yesterday' ? 'вчора' : formatShortDate(when.date)} ${when.time}`;
+  const moment = when.day === 'today' ? when.time : `${dayWord(when)} ${when.time}`;
   return joinWithDots(KIND_LABEL[entry.kind], moment);
 };
 
@@ -61,21 +62,21 @@ export const lineBanner = (call: ActiveCall, now: string): NumberBanner => ({
 /** Banner of step 1 for "Записати знову" on a visit the person missed (7.2). */
 export const noShowBanner = (startsAt: string, now: string): NumberBanner => {
   const when = whenOf(startsAt, now);
-  const day = when.day === 'today' ? 'сьогодні' : when.day === 'yesterday' ? 'вчора' : formatShortDate(when.date);
+  const day = dayWord(when);
   return { title: 'Повторний запис', subtitle: `Не прийшов ${day} ${formatAt(when.time)}` };
 };
 
 /** Banner of step 1 for "Записати знову" on a cancelled visit. */
 export const cancelledBanner = (startsAt: string, now: string): NumberBanner => {
   const when = whenOf(startsAt, now);
-  const day = when.day === 'today' ? 'сьогодні' : when.day === 'yesterday' ? 'вчора' : formatShortDate(when.date);
+  const day = dayWord(when);
   return { title: 'Повторний запис', subtitle: `Скасований запис на ${day} ${formatAt(when.time)}` };
 };
 
 /** Banner of step 1 when the number was picked in "Останні дзвінки" (3.2, 3.3). */
 export const logBanner = (entry: CallLogEntry, now: string): NumberBanner => {
   const when = whenOf(entry.at, now);
-  const day = when.day === 'today' ? 'сьогодні' : when.day === 'yesterday' ? 'вчора' : formatShortDate(when.date);
+  const day = dayWord(when);
   // Impersonal, because the data has no gender ("Дзвонив" would be wrong for a woman).
   const verb = entry.kind === 'outgoing' ? 'Ви дзвонили' : 'Дзвонили';
   return { title: `${verb} ${day} ${formatAt(when.time)}`, subtitle: 'Номер узято з останніх дзвінків' };

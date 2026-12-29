@@ -219,7 +219,7 @@ const CloseTime = () => {
               invalid={draft.start >= draft.end}
               onPress={() => edit('start')}
             />
-            <Text color="textMuted">—</Text>
+            <Text color="textMuted">–</Text>
             <TimeBox
               time={draft.end}
               accessibilityLabel="До"

@@ -53,7 +53,7 @@ export const DayBreaks = ({ dayName, breaks, faults, onEdit, onRemove }: DayBrea
               invalid={faults[index] === true}
               onPress={() => onEdit(index, 'start')}
             />
-            <Text color="textMuted">—</Text>
+            <Text color="textMuted">–</Text>
             <TimeBox
               time={item.end}
               accessibilityLabel={`${dayName} перерва до`}

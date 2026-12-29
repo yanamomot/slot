@@ -22,8 +22,12 @@
 - The root layout sets the status bar style and the system background from
   the theme.
 - Every `Stack` (`_layout.tsx` of the root and of a flow) is `ScreenStack`
-  (`src/ui/ScreenStack.tsx`): no native header, the theme's background; each
-  screen draws its own `ScreenHeader`.
+  (`src/features/navigation/ScreenStack.tsx`): no native header, the theme's
+  background; each screen draws its own `ScreenHeader` and holds its data
+  while it leaves after a save.
+- Every save button goes through `useSingleFlight('leave' | 'stay')`: a save
+  that closes the screen is `'leave'`, so the screen does not flash the
+  records it has just written.
 
 ## App identity: name, icon, splash
 

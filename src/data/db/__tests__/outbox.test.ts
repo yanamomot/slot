@@ -221,4 +221,30 @@ describe('the wipe on a database file', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it('clears the screens once the records are deleted, even when the compaction then fails', async () => {
+    const db = nodeDb();
+    try {
+      await migrate(db);
+      await saveChanges(db, EMPTY_DATA, demoData);
+      await db.runAsync('DELETE FROM outbox', []);
+      const exec = db.execAsync.bind(db);
+      const failing: typeof db = Object.assign(Object.create(db), {
+        execAsync: (sql: string) => (sql === 'VACUUM' ? Promise.reject(new Error('disk full')) : exec(sql)),
+      });
+      let cleared = false;
+
+      await expect(
+        wipeAll(failing, () => {
+          cleared = true;
+        }),
+      ).rejects.toThrow('disk full');
+
+      // The deletion had committed when the screens were cleared: nothing shown is still in the database.
+      expect(cleared).toBe(true);
+      expect((await loadAll(db)).appointments).toEqual([]);
+    } finally {
+      db.close();
+    }
+  });
 });

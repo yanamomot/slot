@@ -1,6 +1,6 @@
 import type { LocalDb } from '../db/local';
 import { deleteExpired, goneFromCloud, provenNow } from '../db/retention';
-import { queued, queueRow, unqueued, type Table } from '../db/repository';
+import { queued, queueRow, type Table } from '../db/repository';
 import type { LocalRow } from './pull';
 
 // A full reload puts the cloud's records in place of the phone's, but never takes a row only the phone
@@ -36,16 +36,21 @@ export const dropConfirmed = async (db: LocalDb, table: Table, rows: readonly Lo
   return { kept: { table, ids, unsent }, dropped };
 };
 
-/** A room has one row of hours for a weekday: where the cloud has another one than the phone's unsent
- * row, the cloud's takes the slot, as the cloud would refuse the phone's anyway. */
+/** A room has one row of hours for a weekday: where the cloud has another one than the phone's row, the
+ * cloud's takes the slot on every pull, the phone's row and its queue entry go. The cloud refuses the
+ * phone's anyway (the push goes first, so a row still queued here is one it refused), and a pull that
+ * kept it would fail on the slot every time, stopping every later pull and the sign-out. */
 export const freeHourSlots = async (db: LocalDb, rows: readonly LocalRow[]) => {
   for (const row of rows) {
     if (row.deleted !== 0) continue;
-    await db.runAsync(
-      `DELETE FROM working_hours WHERE room_id = ? AND weekday = ? AND deleted = 0
-       AND ${unqueued('working_hours')}`,
-      [row.room_id ?? null, row.weekday ?? null],
+    const taken = await db.getAllAsync<{ id: string }>(
+      'SELECT id FROM working_hours WHERE room_id = ? AND weekday = ? AND deleted = 0 AND id <> ?',
+      [row.room_id ?? null, row.weekday ?? null, row.id ?? null],
     );
+    for (const { id } of taken) {
+      await db.runAsync('DELETE FROM working_hours WHERE id = ?', [id]);
+      await db.runAsync("DELETE FROM outbox WHERE table_name = 'working_hours' AND row_id = ?", [id]);
+    }
   }
 };
 

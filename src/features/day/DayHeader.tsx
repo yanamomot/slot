@@ -1,5 +1,5 @@
 import { Plus } from '@/ui/icons';
-import { useState, type RefObject } from 'react';
+import type { RefObject } from 'react';
 import { View, type ViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,7 +9,7 @@ import { formatDayTitle, type DayKey } from '@/format/date';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useTheme } from '@/theme/theme';
 import { Button } from '@/ui/Button';
-import { hasBrokenWord } from '@/ui/brokenWord';
+import { useStacked } from '@/hooks/useStacked';
 import { Text } from '@/ui/Text';
 
 import { WeekStrip } from './WeekStrip';
@@ -48,9 +48,8 @@ export const DayHeader = ({
   const insets = useSafeAreaInsets();
   const title = formatDayTitle(day);
   // A long day ("Понеділок") at a large font would break inside the word beside "Записати": the button
-  // then goes under the title. Remembered per title, so the row does not flip back once it has stacked.
-  const [stackedTitle, setStackedTitle] = useState<string | null>(null);
-  const stacked = stackedTitle === title;
+  // then goes under the title.
+  const { stacked, onTextLayout } = useStacked(title);
   return (
     <View
       style={{
@@ -78,12 +77,7 @@ export const DayHeader = ({
         ]}
       >
         <View style={stacked ? undefined : { flex: 1, minWidth: 0 }}>
-          <Text
-            variant="emphasis"
-            weight="bold"
-            accessibilityRole="header"
-            onTextLayout={(event) => !stacked && hasBrokenWord(event) && setStackedTitle(title)}
-          >
+          <Text variant="emphasis" weight="bold" accessibilityRole="header" onTextLayout={onTextLayout}>
             {title}
           </Text>
           <Text variant="caption" color="textMuted">

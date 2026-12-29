@@ -10,7 +10,7 @@ import { hasPulled, pullChanges, type CloudCounter, type CloudReader, type PullT
 import type { CloudFailure } from '../push';
 import { restoreFromCloud, type RestoreProgress } from '../restore';
 import { forgetServerClock, measureServerClock } from '../serverClock';
-import type { Cloud } from '../sync';
+import { syncOnce, type Cloud } from '../sync';
 
 type CloudRecord = Record<string, unknown> & { version: number };
 
@@ -342,6 +342,36 @@ describe('a full reload of a cloud that lacks rows of the phone', () => {
     ]);
   });
 
+  it('notices a cloud put back from a backup before the queue goes up and hides it', async () => {
+    // The phone read version 7; the copy the cloud was put back from ends at 4.
+    cloud.put('patients', patient(NEWER_PATIENT, 7));
+    await restoreCloudWithout(['patients', NEWER_PATIENT]);
+    // Three changes of the phone wait; going up, they take versions 5 to 7 and reach the last one read.
+    await db.runAsync(
+      "INSERT INTO outbox (table_name, row_id) VALUES ('rooms', ?), ('patients', ?), ('appointments', ?)",
+      [ROOM, PATIENT, VISIT],
+    );
+    // The cloud takes each row as it is and stamps it with its next version.
+    const again: Record<string, (version: number) => CloudRecord> = {
+      rooms: (version) => room(version),
+      patients: (version) => patient(PATIENT, version),
+      appointments: (version) => future(version),
+    };
+    let version = 4;
+    const send: Cloud['send'] = async (table, rows) => {
+      const stamps = rows.map((row) => ({ id: String(row.id), version: ++version, updatedAt: STAMPS.updated_at }));
+      const record = again[table];
+      if (!record) throw new Error(`No cloud form of ${table} in this test`);
+      cloud.put(table, ...stamps.map((stamp) => record(stamp.version)));
+      return { ok: true, stamps };
+    };
+
+    const outcome = await syncOnce(db, { send, read: cloud.read, count: cloud.count });
+
+    expect(outcome).toMatchObject({ kind: 'done', sent: 3, requeued: 1 });
+    expect(await outbox()).toEqual([{ table_name: 'patients', row_id: NEWER_PATIENT }]);
+  });
+
   it('notices by itself that the cloud fell behind, on an ordinary pull', async () => {
     cloud.put('patients', patient(NEWER_PATIENT, SYNC_PULL_OVERLAP + 100));
     await restoreCloudWithout(['patients', NEWER_PATIENT]);
@@ -418,6 +448,21 @@ describe('a full reload of a cloud that lacks rows of the phone', () => {
 
     expect(await pullChanges(db, cloud.read, { fromScratch: true })).toMatchObject({ requeued: 0 });
     expect((await loadAll(db)).workingHours.map(({ id }) => id)).toEqual([theirs]);
+  });
+
+  it('lets the cloud hours take the slot of a refused row of the phone on an ordinary pull', async () => {
+    const mine = demoId('wh-endo-2');
+    const theirs = demoId('wh-endo-1');
+    cloud.put('working_hours', hours(mine, 5));
+    await pullChanges(db, cloud.read);
+    // The phone's row waits in the queue (the cloud refused it); another writer put the same slot in the cloud.
+    cloud.purge('working_hours', mine);
+    await db.runAsync("INSERT INTO outbox (table_name, row_id) VALUES ('working_hours', ?)", [mine]);
+    cloud.put('working_hours', hours(theirs, 6));
+
+    expect(await pullChanges(db, cloud.read)).toMatchObject({ kind: 'done' });
+    expect((await loadAll(db)).workingHours.map(({ id }) => id)).toEqual([theirs]);
+    expect(await outbox()).toEqual([]);
   });
 });
 

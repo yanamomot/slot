@@ -1,9 +1,5 @@
 import type { GuardedClinicChange, ClinicRevert } from '@/data/clinicChange';
-import type { RunOnce } from '@/hooks/useSingleFlight';
-
-/** After a save the screen either closes ("leave": every later tap is ignored, even while it fades out)
- * or stays for another save ("stay": only a tap while saving is ignored, as "Відкрити" on a closure). */
-export type AfterSave = 'leave' | 'stay';
+import type { AfterSave, RunOnce } from '@/hooks/useSingleFlight';
 
 /** Saves a settings change, then runs `onSaved` with what "Відмінити" needs. When she gave the save up
  * («Закрити» on «Не вдалося зберегти на телефоні») nothing runs, and the next tap tries again. */

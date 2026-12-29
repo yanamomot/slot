@@ -2,6 +2,7 @@ import { NEAREST_FREE_SEARCH_DAYS } from '@/config';
 import {
   addDaysToKey,
   dayKeyOf,
+  DAYS_PER_WEEK,
   formatTime,
   HOURS_PER_DAY,
   isoWeekdayOf,
@@ -186,9 +187,11 @@ export const nearestFree = (
   patientBusyOn: (day: DayKey) => readonly ClockSpan[] = () => [],
   visitsOn: (day: DayKey) => readonly Appointment[] = () => data.appointments,
 ): Slot | null => {
-  // Longer than every working day of the room: walking the calendar would find nothing.
-  const fits = data.workingHours.some(
-    (hours) => hours.roomId === roomId && minutesOf(hours.end) - minutesOf(hours.start) >= durationMin,
+  // Longer than every working day of the room, its breaks counted: walking the calendar would find nothing.
+  // A week from the first day holds each weekday once, judged empty, as `too_long` judges one day.
+  const emptyWeek = { ...data, appointments: [], closures: [] };
+  const fits = Array.from({ length: DAYS_PER_WEEK }, (_, offset) => addDaysToKey(fromDay, offset)).some(
+    (day) => fittingTimes(emptyWeek, roomId, day, durationMin).length > 0,
   );
   if (!fits) return null;
   for (let offset = 0; offset < NEAREST_FREE_SEARCH_DAYS; offset += 1) {

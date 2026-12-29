@@ -1,5 +1,6 @@
 import { randomUUID } from 'expo-crypto';
 import type { LocalDb } from './db/local';
+import { useIsFocused } from 'expo-router';
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 
 import { dayKeyOf, type DayKey } from '@/format/date';
@@ -27,6 +28,7 @@ import { commitChange, saveUntilTaken, type Change, type GuardedChange, type Out
 import { countInCloud, readFromCloud, sendToCloud } from './cloud/client';
 import type { PullResult } from './cloud/pull';
 import { restoreFromCloud, type RestoreProgress } from './cloud/restore';
+import { ScreenHoldContext } from './screenHold';
 import { syncOnce, type SyncOptions, type SyncOutcome } from './cloud/sync';
 import {
   countQueued,
@@ -70,9 +72,9 @@ const afterSyncs = createSerial();
 // every change goes to the database first and reaches memory only once it is saved (docs: stack). The
 // changes themselves are in `changes.ts`, the "Відмінити" offer in `undo.tsx`.
 
-export type { Booking, BookingItem, BookingPatient, MoveTo, QueuedCount, RefusedChange };
+export type { Booking, QueuedCount, RefusedChange };
 
-type DataContextValue = {
+export type DataContextValue = {
   /** The current moment (`useClock`): the phone's clock, or the pinned demo moment in a dev build. */
   now: string;
   rooms: readonly Room[];
@@ -322,11 +324,12 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
       dismissUndo();
       return afterSyncs(() =>
         queueWrite(async () => {
-          await wipeAll(db);
-          current.current = EMPTY_DATA;
-          setData(EMPTY_DATA);
-          setRestored(false);
-          setJustAdded(new Set());
+          await wipeAll(db, () => {
+            current.current = EMPTY_DATA;
+            setData(EMPTY_DATA);
+            setRestored(false);
+            setJustAdded(new Set());
+          });
         }),
       );
     },
@@ -335,10 +338,37 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 };
 
-export const useData = (): DataContextValue => {
+const useLiveData = (): DataContextValue => {
   const value = useContext(DataContext);
   if (!value) {
     throw new Error('useData must be used inside <DataProvider>');
   }
   return value;
+};
+
+/** Around every screen (`ScreenStack`). A save that closes its screen writes the records before the next
+ * screen covers this one, and the screen would draw them for a moment: a just-booked visit as a repeat of
+ * itself, a just-moved one as a taken time. So from the tap until the screen is shown again it keeps the
+ * data it showed then (`useSingleFlight('leave')`). Screens outside any (the root layout) see live data. */
+export const ScreenDataProvider = ({ children }: { children: ReactNode }) => {
+  const live = useLiveData();
+  const [held, setHeld] = useState<DataContextValue | null>(null);
+  // Shown again (she came back to it): it draws live data again.
+  const focused = useIsFocused();
+  const [wasFocused, setWasFocused] = useState(focused);
+  if (focused !== wasFocused) {
+    setWasFocused(focused);
+    if (focused) setHeld(null);
+  }
+  return (
+    <ScreenHoldContext.Provider value={{ held, hold: () => setHeld(live), release: () => setHeld(null) }}>
+      {children}
+    </ScreenHoldContext.Provider>
+  );
+};
+
+/** The data a screen draws: the live data, or what it held while it leaves after a save. */
+export const useData = (): DataContextValue => {
+  const live = useLiveData();
+  return useContext(ScreenHoldContext)?.held ?? live;
 };

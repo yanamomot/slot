@@ -1,6 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { Phone } from '@/ui/icons';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { CALL_LOG_DAYS } from '@/config';
@@ -33,8 +33,8 @@ const RecentCallsScreen = () => {
   const { space } = useTheme();
   const bottomSpace = useBottomSpace();
   const [askFailed, setAskFailed] = useState(false);
-  // Counted once, not by going through all patients for every row that scrolls into view.
-  const peopleOn = useMemo(() => peopleByPhone(patients), [patients]);
+  // Counted once per render (React Compiler keeps it while the patients stay), not for every row that scrolls into view.
+  const peopleOn = peopleByPhone(patients);
 
   // The first reading of the phone takes a moment: neither "no access" nor an empty list before it.
   if (callLogAccess === null) {

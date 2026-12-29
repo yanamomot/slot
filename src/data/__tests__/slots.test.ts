@@ -236,6 +236,22 @@ describe('a time on the wheel step', () => {
 });
 
 describe('a procedure longer than every working day', () => {
+  it('counts the breaks: a procedure longer than each stretch between them looks at no day', () => {
+    const data: ScheduleData = {
+      workingHours: [{ id: 'h', roomId: 'r', weekday: 2, start: '09:00', end: '15:00' }],
+      dailyBreaks: [{ id: 'b', roomId: 'r', weekday: 2, start: '12:00', end: '12:30' }],
+      appointments: [],
+      closures: [],
+    };
+    const visitsOn = jest.fn(() => []);
+    expect(nearestFree(data, 'r', 181, '2026-12-15', '2026-12-15T08:00:00+02:00', () => [], visitsOn)).toBeNull();
+    expect(visitsOn).not.toHaveBeenCalled();
+    expect(nearestFree(data, 'r', 180, '2026-12-15', '2026-12-15T08:00:00+02:00')).toEqual({
+      day: '2026-12-15',
+      time: '09:00',
+    });
+  });
+
   it('has no nearest time, and no day is looked at', () => {
     const data: ScheduleData = {
       workingHours: [{ id: 'h', roomId: 'r', weekday: 2, start: '09:00', end: '10:00' }],

@@ -127,7 +127,7 @@ const ServiceEdit = () => {
         conflicts: overlapping,
         returnTo: '/clinic/services',
         subtitle: (count) =>
-          `${countAppointments(count)} ${pluralUk(count, ['накладається', 'накладаються', 'накладаються'])}`,
+          `${countAppointments(count)} ${pluralUk(count, ['потребує', 'потребують', 'потребують'])} нового часу`,
         saveLabel: () => 'Перенести й зберегти',
         saveEnding: 'зберегти',
         done: 'тривалість змінено',
@@ -275,8 +275,12 @@ const ServiceEdit = () => {
               {overlapping.length > 0 && (
                 <>
                   {' '}
-                  Якщо змінити і їм, <Text weight="bold">{countAppointments(overlapping.length)}</Text>
-                  {overlapping.length === 1 ? ' почне' : ' почнуть'} накладатися на наступні.
+                  {/* Longer visits may run into the next ones, a break or the closing: each needs a new time. */}
+                  Якщо змінити і їм, для{' '}
+                  <Text weight="bold">
+                    {`${overlapping.length} ${pluralUk(overlapping.length, ['запису', 'записів', 'записів'])}`}
+                  </Text>{' '}
+                  доведеться вибрати новий час.
                 </>
               )}
             </Text>

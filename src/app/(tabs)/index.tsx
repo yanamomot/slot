@@ -88,6 +88,14 @@ const DayScreen = () => {
   const setAttended = (row: DayRow, attended: boolean | null) => data.setAttended(row.appointment.id, attended);
   const filters = [{ id: null, name: 'Усі' }, ...data.rooms.filter((room) => !room.hidden)];
   const hasVisits = view.past.length + view.current.length + view.upcoming.length > 0;
+  const callRound =
+    reminders && reminders.rows.length > 0 ? (
+      <Button
+        label={joinWithDots('Обдзвонити на завтра', reminders.rows.length)}
+        variant="secondary"
+        onPress={() => router.push('/reminders')}
+      />
+    ) : null;
   const shownRooms = new Set(filters.map(({ id }) => id));
   const canBook = data.services.some((service) => !service.hidden && shownRooms.has(service.roomId));
   // Nothing to book and nothing booked: the first start (13.1). Visits left after every procedure was
@@ -161,13 +169,7 @@ const DayScreen = () => {
                 />
               ))}
 
-            {reminders && reminders.rows.length > 0 && (
-              <Button
-                label={joinWithDots('Обдзвонити на завтра', reminders.rows.length)}
-                variant="secondary"
-                onPress={() => router.push('/reminders')}
-              />
-            )}
+            {callRound}
 
             {view.current.map((group) => (
               <TimeGroupCard key={group.startsAt} group={group} now justAdded={data.justAdded} />
@@ -200,18 +202,23 @@ const DayScreen = () => {
             }
           />
         ) : (
-          <EmptyDay
-            day={day}
-            past={view.kind === 'past'}
-            closures={view.upcoming.flatMap((item) => (item.kind === 'closure' ? [item.item] : []))}
-            closedWhole={view.closedWhole}
-            onBook={canBook ? () => router.push({ pathname: '/book/[day]/patient', params: { day } }) : null}
-            filtered={
-              filterRoom && view.hidden > 0
-                ? { roomName: filterRoom.name, hidden: view.hidden, onShowAll: () => setRoomId(null) }
-                : null
-            }
-          />
+          <>
+            {/* Tomorrow's calls do not depend on today: an empty day or room filter keeps the way to them. */}
+            {callRound && <View style={{ paddingHorizontal: space.lg }}>{callRound}</View>}
+            <EmptyDay
+              day={day}
+              past={view.kind === 'past'}
+              closures={view.upcoming.flatMap((item) => (item.kind === 'closure' ? [item.item] : []))}
+              closedWhole={view.closedWhole}
+              dayOff={view.dayOff}
+              onBook={canBook ? () => router.push({ pathname: '/book/[day]/patient', params: { day } }) : null}
+              filtered={
+                filterRoom && view.hidden > 0
+                  ? { roomName: filterRoom.name, hidden: view.hidden, onShowAll: () => setRoomId(null) }
+                  : null
+              }
+            />
+          </>
         )}
       </ToastScrollView>
 

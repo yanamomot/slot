@@ -55,7 +55,8 @@ export const TextField = ({
   const [focused, setFocused] = useState(false);
   const fontSize = phone ? font.size.title : font.size.emphasis;
   const grey = prefilled && !focused;
-  useAnnounce(error ?? null);
+  // The note too: «✓ Уже є в записах» appears while the focus is still in the field.
+  useAnnounce(error ?? (note === undefined ? null : spokenText(note)));
 
   return (
     <View style={{ gap: space.sm }}>

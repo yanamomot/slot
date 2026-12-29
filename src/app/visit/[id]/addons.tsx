@@ -45,7 +45,7 @@ const VisitAddons = () => {
   const [picks, setPicks] = useState<readonly AddonPick[]>(appointment.addons);
   const [clash, setClash] = useState<AddonsClash | null>(null);
   // One save at a time: a second tap would take the saved visit as the one to undo to.
-  const once = useSingleFlight();
+  const once = useSingleFlight('leave');
 
   const rows = addonRowsOf(data.serviceAddons, service.id, appointment.addons);
   const total = withAddonPicks(appointment, picks);

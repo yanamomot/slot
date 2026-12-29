@@ -1,9 +1,8 @@
-import { useState } from 'react';
 import { View, type TextLayoutEvent } from 'react-native';
 
 import { useTheme } from '@/theme/theme';
 import { ROOM_HOURS_MAX_LINES_BESIDE } from '@/config';
-import { hasBrokenWord } from '@/ui/brokenWord';
+import { useStacked } from '@/hooks/useStacked';
 import { Button } from '@/ui/Button';
 import { Tappable } from '@/ui/Tappable';
 import { Text } from '@/ui/Text';
@@ -24,17 +23,10 @@ export type RoomHeaderProps = {
  * moves under the text, as in `ClosureRow`. */
 export const RoomHeader = ({ name, line, hidden, onOpen, onAddService }: RoomHeaderProps) => {
   const { size, space } = useTheme();
-  // Remembered per text, so the row does not flip back and forth once it has stacked.
-  const [stackedText, setStackedText] = useState<string | null>(null);
-  const text = `${name}\n${line}`;
-  const stacked = stackedText === text;
-  const onTextLayout = (event: TextLayoutEvent) => {
-    if (!stacked && hasBrokenWord(event)) setStackedText(text);
-  };
+  const { stacked, stack, onTextLayout } = useStacked(`${name}\n${line}`);
   const onLineLayout = (event: TextLayoutEvent) => {
-    if (!stacked && (hasBrokenWord(event) || event.nativeEvent.lines.length > ROOM_HOURS_MAX_LINES_BESIDE)) {
-      setStackedText(text);
-    }
+    if (event.nativeEvent.lines.length > ROOM_HOURS_MAX_LINES_BESIDE) stack();
+    onTextLayout(event);
   };
 
   return (

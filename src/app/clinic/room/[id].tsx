@@ -1,7 +1,7 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { Check, ChevronRight } from '@/ui/icons';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, View, type TextLayoutEvent } from 'react-native';
+import { KeyboardAvoidingView, View } from 'react-native';
 
 import { changesFrom, type ClinicChange } from '@/data/clinicChange';
 import { useData } from '@/data/store';
@@ -22,7 +22,7 @@ import { useTheme } from '@/theme/theme';
 import type { RoomColorKey } from '@/theme/tokens';
 import { BottomBar } from '@/ui/BottomBar';
 import { BottomSheet } from '@/ui/BottomSheet';
-import { hasBrokenWord } from '@/ui/brokenWord';
+import { useStacked } from '@/hooks/useStacked';
 import { Button } from '@/ui/Button';
 import { Card } from '@/ui/Card';
 import { DisabledReason } from '@/ui/DisabledReason';
@@ -75,13 +75,7 @@ const RoomForm = ({ id }: { id: string }) => {
     }),
     WEEKDAYS.flatMap((weekday) => (draft.breaks[weekday] ?? []).map((item) => ({ weekday, ...item }))),
   );
-  // Remembered per text, so the card does not flip back and forth once it has stacked.
-  const hoursText = `${summary.hours}\n${summary.rest}`;
-  const [stackedHours, setStackedHours] = useState<string | null>(null);
-  const hoursStacked = stackedHours === hoursText;
-  const onHoursLayout = (event: TextLayoutEvent) => {
-    if (!hoursStacked && hasBrokenWord(event)) setStackedHours(hoursText);
-  };
+  const { stacked: hoursStacked, onTextLayout: onHoursLayout } = useStacked(`${summary.hours}\n${summary.rest}`);
   const ready = draft.name.trim() !== '';
   const saved = initialRoomDraft(base, id);
   const unsaved = roomChanged(saved, draft);
@@ -164,7 +158,9 @@ const RoomForm = ({ id }: { id: string }) => {
           <Text variant="caption" weight="semibold" color="textMuted">
             Колір
           </Text>
-          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
+          {/* Each colour is a square of the full touch size with the circle in its middle, and the squares touch,
+              so the circles stay a gap apart. A hitSlop would not do: Android cuts it off at the row's edge. */}
+          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
             {ROOM_COLORS.map((color) => {
               const selected = color === draft.color;
               return (
@@ -173,18 +169,27 @@ const RoomForm = ({ id }: { id: string }) => {
                   accessibilityRole="radio"
                   accessibilityLabel={COLOR_NAMES[color]}
                   accessibilityState={{ checked: selected }}
-                  hitSlop={(size.control - size.swatch) / 2}
                   onPress={() => setDraft({ ...draft, color })}
                   style={{
-                    width: size.swatch,
-                    height: size.swatch,
+                    width: size.control,
+                    height: size.control,
                     borderRadius: radius.full,
-                    backgroundColor: roomColors[color].dot,
-                    outlineWidth: selected ? space.xxs : 0,
-                    outlineOffset: space.xxs,
-                    outlineColor: roomColors[color].dot,
+                    alignItems: 'center',
+                    justifyContent: 'center',
                   }}
-                />
+                >
+                  <View
+                    style={{
+                      width: size.swatch,
+                      height: size.swatch,
+                      borderRadius: radius.full,
+                      backgroundColor: roomColors[color].dot,
+                      outlineWidth: selected ? space.xxs : 0,
+                      outlineOffset: space.xxs,
+                      outlineColor: roomColors[color].dot,
+                    }}
+                  />
+                </Tappable>
               );
             })}
           </View>

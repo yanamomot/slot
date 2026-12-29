@@ -25,7 +25,7 @@ export const useClearPhone = (): ClearPhone => {
   const [failed, setFailed] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   // A tap while a try runs is ignored; after a failure the next tap tries again.
-  const once = useSingleFlight();
+  const once = useSingleFlight('stay');
   const clear = () =>
     void once(async () => {
       const cleared = await clearPhone({

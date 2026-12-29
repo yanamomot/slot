@@ -36,7 +36,7 @@ export const useTakeTime = () => {
   const data = useData();
   const { draft, pick, browse, saved } = useBookingDraft();
   // A second tap on "Записати" before "Записано!" opens must not book the visits again.
-  const once = useSingleFlight();
+  const once = useSingleFlight('leave');
   const [saving, setSaving] = useState(false);
 
   const takeTime = async (index: number, slot: TimePick, how: 'push' | 'replace') => {

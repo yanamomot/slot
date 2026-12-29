@@ -144,7 +144,7 @@ export const size = {
   doneMark: 96, // the round check of "Записано!" (2.6)
   strokeBold: 3, // a check mark inside a small filled circle (service card 2.3)
   roomDot: 14, // the room colour before a procedure in settings (9.1)
-  swatch: 40, // a colour to pick for a room (10.1); its touch area comes from hitSlop
+  swatch: 40, // a colour to pick for a room (10.1), drawn in the middle of a `control` square to touch
   appMark: 64, // the app's mark above the sign-in title (1.1)
   appMarkIcon: 34, // the calendar inside it
   hintArrow: 18, // the square turned 45° that points from a one-time hint at its button (14.1)

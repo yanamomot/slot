@@ -48,6 +48,8 @@ export type DayView = {
   hidden: number;
   /** Every shown room that works on this weekday is closed for the whole day (today and later). */
   closedWhole: boolean;
+  /** No shown room works on this weekday at all (today and later): a day off, not a free day. */
+  dayOff: boolean;
   /** Finished visits (today) or all of them (a past day). */
   past: DayRow[];
   /** Groups with a visit going on right now. */
@@ -146,7 +148,7 @@ const closuresOfDay = (
   data: DayData,
   day: DayKey,
   roomId: string | null,
-): { items: ClosureItem[]; closedWhole: boolean } => {
+): { items: ClosureItem[]; closedWhole: boolean; dayOff: boolean } => {
   const weekday = isoWeekdayOf(day);
   const shown = data.rooms.filter((room) => (roomId === null ? !room.hidden : room.id === roomId));
   const working = shown.filter((room) =>
@@ -162,7 +164,7 @@ const closuresOfDay = (
       span: closure.kind === 'days' ? null : { start: closure.start, end: closure.end },
     }));
   const closedWhole = working.length > 0 && working.every((room) => hoursOf(data, room.id, day) === undefined);
-  return { items, closedWhole };
+  return { items, closedWhole, dayOff: shown.length > 0 && working.length === 0 };
 };
 
 export const buildDayView = (data: DayData, day: DayKey, roomId: string | null): DayView => {
@@ -173,7 +175,8 @@ export const buildDayView = (data: DayData, day: DayKey, roomId: string | null):
   const hidden = allRows.length - rows.length;
   const now = new Date(data.now).getTime();
 
-  const { items, closedWhole } = kind === 'past' ? { items: [], closedWhole: false } : closuresOfDay(data, day, roomId);
+  const { items, closedWhole, dayOff } =
+    kind === 'past' ? { items: [], closedWhole: false, dayOff: false } : closuresOfDay(data, day, roomId);
   const closures: UpcomingItem[] = items.map((item) => ({ kind: 'closure', item }));
 
   // A past day lists every visit; a day without visits shows the empty state (7.5) without breaks, but with
@@ -184,6 +187,7 @@ export const buildDayView = (data: DayData, day: DayKey, roomId: string | null):
       total: allRows.length,
       hidden,
       closedWhole,
+      dayOff,
       past: rows,
       current: [],
       upcoming: closures,
@@ -224,7 +228,7 @@ export const buildDayView = (data: DayData, day: DayKey, roomId: string | null):
   const minutesToNext =
     kind === 'today' && firstLater ? Math.ceil((new Date(firstLater.startsAt).getTime() - now) / MS_PER_MINUTE) : null;
 
-  return { kind, total: allRows.length, hidden, closedWhole, past, current, upcoming, minutesToNext };
+  return { kind, total: allRows.length, hidden, closedWhole, dayOff, past, current, upcoming, minutesToNext };
 };
 
 /** The room filter once visits were booked or moved: back to all rooms if one of them would be hidden. */

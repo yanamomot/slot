@@ -49,7 +49,7 @@ const VisitCard = () => {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [changingMark, setChangingMark] = useState(false);
   // A second "Так, скасувати" would find a visit that can no longer be cancelled.
-  const once = useSingleFlight();
+  const once = useSingleFlight('leave');
   const actionsRef = useRef<ViewInstance>(null);
 
   const row = visitRow(data, id);

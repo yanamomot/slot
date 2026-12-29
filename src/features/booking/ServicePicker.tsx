@@ -46,10 +46,14 @@ export const ServicePicker = ({
     addonRowsOf(serviceAddons, serviceId, serviceId === currentId ? keptAddons : []);
   const ticked = (serviceId: string) => rowsOf(serviceId).filter(({ id }) => (addonIds[serviceId] ?? []).includes(id));
 
+  // A move keeps the visit's own procedure on offer, marked "зараз", even when it or its room has since
+  // been hidden in the settings: otherwise nothing shows as chosen and it cannot be chosen back.
+  const offered = (service: { id: string; hidden: boolean }) => !service.hidden || service.id === currentId;
+  const currentRoomId = services.find(({ id }) => id === currentId)?.roomId;
   const groups = rooms
-    .filter((room) => !room.hidden)
+    .filter((room) => !room.hidden || room.id === currentRoomId)
     .map((room) => {
-      const shown = services.filter((service) => service.roomId === room.id && !service.hidden);
+      const shown = services.filter((service) => service.roomId === room.id && offered(service));
       // Under the room's cards, the add-ons of each of its picked procedures (2.3).
       const withAddons = onToggleAddon
         ? shown.filter(({ id }) => selectedIds.includes(id) && rowsOf(id).length > 0)

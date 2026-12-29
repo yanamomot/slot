@@ -19,6 +19,8 @@ export type EmptyDayProps = {
   closures: readonly ClosureItem[];
   /** Every shown room is closed for the whole day, so no one is offered it. */
   closedWhole: boolean;
+  /** No shown room works on this weekday: it says so instead of offering a booking. */
+  dayOff: boolean;
   /** The day has visits, but all of them are in rooms the filter leaves out. */
   filtered: { roomName: string; hidden: number; onShowAll: () => void } | null;
   /** Opens step 1 on this day; null while there is nothing to book. */
@@ -26,7 +28,8 @@ export type EmptyDayProps = {
 };
 
 /** A day with no visits (2.1), in the chosen room or at all. */
-export const EmptyDay = ({ day, past, closures, closedWhole, filtered, onBook }: EmptyDayProps) => {
+export const EmptyDay = ({ day, past, closures, closedWhole, dayOff, filtered, onBook }: EmptyDayProps) => {
+  const open = !filtered && !past && !closedWhole && !dayOff;
   const { space } = useTheme();
   return (
     <View style={{ flexGrow: 1, paddingHorizontal: space.lg, gap: space.sm }}>
@@ -46,12 +49,17 @@ export const EmptyDay = ({ day, past, closures, closedWhole, filtered, onBook }:
             <Button label="Показати всі" variant="soft" onPress={filtered.onShowAll} />
           </>
         )}
-        {!filtered && !past && !closedWhole && (
+        {!filtered && !past && dayOff && (
+          <Text variant="caption" color="textMuted" style={{ textAlign: 'center' }}>
+            Це вихідний день
+          </Text>
+        )}
+        {open && (
           <Text variant="caption" color="textMuted" style={{ textAlign: 'center' }}>
             Можна записати когось на {formatDayAccusative(day)}
           </Text>
         )}
-        {!filtered && !past && !closedWhole && onBook && <Button label="Записати" icon={Plus} onPress={onBook} />}
+        {open && onBook && <Button label="Записати" icon={Plus} onPress={onBook} />}
       </View>
     </View>
   );

@@ -125,7 +125,7 @@ const RoomHoursForm = ({ id }: { id: string }) => {
                       invalid={invalid}
                       onPress={() => edit({ day, edge: 'start', breakIndex: null })}
                     />
-                    <Text color="textMuted">—</Text>
+                    <Text color="textMuted">–</Text>
                     <TimeBox
                       time={hours.end}
                       accessibilityLabel={`${WEEKDAY_SHORT[day]} до`}

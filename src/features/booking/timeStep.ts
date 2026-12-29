@@ -120,9 +120,13 @@ export const sameSlot = (a: Slot | null, b: Slot | null): boolean =>
 const ORDINALS_GENITIVE = ['першої', 'другої', 'третьої', 'четвертої', 'п’ятої', 'шостої', 'сьомої', 'восьмої'];
 
 /** The words of the suggestion card: what it offers and when. */
+/** The value of a "Найближче вільне" card, "Сьогодні об 11:00" or "Пт, 2 січня о 09:00". */
+export const nearestText = ({ day, time }: Slot, today: DayKey): string =>
+  `${day === today ? 'Сьогодні' : formatShortDate(day)} ${formatAt(time)}`;
+
 export const suggestionText = (
   suggestion: Suggestion,
-  today: string,
+  today: DayKey,
   index: number,
 ): { label: string; value: string } => {
   if (suggestion.kind === 'after') {
@@ -132,8 +136,7 @@ export const suggestionText = (
     }
     return { label: `Найближче після ${ordinal} послуги`, value: suggestion.slot.time };
   }
-  const { day, time } = suggestion.slot;
-  return { label: 'Найближче вільне', value: `${day === today ? 'Сьогодні' : formatShortDate(day)} ${formatAt(time)}` };
+  return { label: 'Найближче вільне', value: nearestText(suggestion.slot, today) };
 };
 
 /** The last button of step 3: "Записати", "Записати обидві", "Записати всі". */

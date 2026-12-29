@@ -1,9 +1,8 @@
-import { useState } from 'react';
-import { View, type TextLayoutEvent } from 'react-native';
+import { View } from 'react-native';
 
 import { formatShortDate, type DayKey } from '@/format/date';
 import { useTheme } from '@/theme/theme';
-import { hasBrokenWord } from '@/ui/brokenWord';
+import { useStacked } from '@/hooks/useStacked';
 import { Card } from '@/ui/Card';
 import { Tappable } from '@/ui/Tappable';
 import { Text } from '@/ui/Text';
@@ -21,13 +20,7 @@ export type DateBoxesProps = {
  * (a large phone font), one goes under the other. */
 export const DateBoxes = ({ from, to, onPick }: DateBoxesProps) => {
   const { colors, radius, space } = useTheme();
-  // Remembered per range, so the boxes do not flip back and forth once they have stacked.
-  const [stackedRange, setStackedRange] = useState<string | null>(null);
-  const range = `${from} ${to}`;
-  const stacked = stackedRange === range;
-  const onTextLayout = (event: TextLayoutEvent) => {
-    if (!stacked && hasBrokenWord(event)) setStackedRange(range);
-  };
+  const { stacked, onTextLayout } = useStacked(`${from} ${to}`);
 
   return (
     <View style={[{ gap: space.md }, stacked ? null : { flexDirection: 'row', alignItems: 'center' }]}>

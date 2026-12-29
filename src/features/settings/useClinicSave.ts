@@ -1,7 +1,7 @@
 import { useData } from '@/data/store';
-import { useSingleFlight } from '@/hooks/useSingleFlight';
+import { useSingleFlight, type AfterSave } from '@/hooks/useSingleFlight';
 
-import { clinicSaver, type AfterSave, type ClinicSave } from './clinicSave';
+import { clinicSaver, type ClinicSave } from './clinicSave';
 
 /**
  * The one way a screen saves a settings change (rows 9–11), so a second tap cannot save twice: twice
@@ -10,6 +10,6 @@ import { clinicSaver, type AfterSave, type ClinicSave } from './clinicSave';
  */
 export const useClinicSave = (after: AfterSave): ClinicSave => {
   const { changeClinic } = useData();
-  const once = useSingleFlight();
+  const once = useSingleFlight(after);
   return clinicSaver(changeClinic, once, after);
 };

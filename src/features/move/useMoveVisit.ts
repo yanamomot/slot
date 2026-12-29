@@ -18,7 +18,7 @@ export const useMoveVisit = (id: string) => {
   const { offerUndo } = useUndo();
   const { draft, from } = useMoveDraft();
   // A second tap on "Перенести" before the day opens must not move the visit twice (specification).
-  const once = useSingleFlight();
+  const once = useSingleFlight('leave');
   const { appointment, patient } = visitRow(data, id);
 
   return {

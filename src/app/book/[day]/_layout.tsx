@@ -3,7 +3,7 @@ import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
 import { BookingDraftProvider, type BookingStart } from '@/features/booking/draft';
 import { timeStepId } from '@/features/booking/pick';
 import { isDayKey } from '@/format/date';
-import { ScreenStack } from '@/ui/ScreenStack';
+import { ScreenStack } from '@/features/navigation/ScreenStack';
 
 // The steps of a new booking (row 2). The draft lives here, above the steps, so going back to a
 // step keeps what was entered; leaving the flow drops it.

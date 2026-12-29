@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { View, type TextLayoutEvent } from 'react-native';
+import { View } from 'react-native';
 
 import type { Service } from '@/data/types';
 import { formatDuration } from '@/format/date';
@@ -8,7 +7,7 @@ import { countAddons } from '@/format/plural';
 import { joinWithDots } from '@/format/text';
 import { useTheme } from '@/theme/theme';
 import type { RoomColorKey } from '@/theme/tokens';
-import { hasBrokenWord } from '@/ui/brokenWord';
+import { useStacked } from '@/hooks/useStacked';
 import { Text } from '@/ui/Text';
 import { Tappable } from '@/ui/Tappable';
 
@@ -29,13 +28,7 @@ export const ServiceRow = ({ service, color, addonCount, onPress }: ServiceRowPr
     formatPrice(service.priceKop),
     ...(addonCount > 0 ? [countAddons(addonCount)] : []),
   );
-  // Remembered per text, so the row does not flip back and forth once it has stacked.
-  const text = `${service.name}\n${detail}`;
-  const [stackedText, setStackedText] = useState<string | null>(null);
-  const stacked = stackedText === text;
-  const onTextLayout = (event: TextLayoutEvent) => {
-    if (!stacked && hasBrokenWord(event)) setStackedText(text);
-  };
+  const { stacked, onTextLayout } = useStacked(`${service.name}\n${detail}`);
   const edit = (
     <Text variant="caption" weight="semibold" color="primaryText">
       Змінити

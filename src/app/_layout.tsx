@@ -28,7 +28,7 @@ import { BottomBar } from '@/ui/BottomBar';
 import { BottomSheet } from '@/ui/BottomSheet';
 import { Button } from '@/ui/Button';
 import { IconCircle } from '@/ui/IconCircle';
-import { ScreenStack } from '@/ui/ScreenStack';
+import { ScreenStack } from '@/features/navigation/ScreenStack';
 import { Text } from '@/ui/Text';
 import { ToastAreaProvider, useToastArea } from '@/ui/toastArea';
 import { toastBottom } from '@/ui/toastPlacement';

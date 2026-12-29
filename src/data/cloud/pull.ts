@@ -151,7 +151,7 @@ const ROW_ID = z.object({ id: z.uuid() });
 
 type Pulled = { table: PullTable; rows: LocalRow[] };
 
-type Unread = { ok: false; result: PullResult };
+type Unread = { ok: false; result: Exclude<PullResult, { kind: 'done' }> };
 
 /** Reads one table's rows newer than `fromVersion`, page by page, until a page comes empty: the cloud may
  * cap a page below the limit asked for ("Max rows" of its API), so a short page is not the last one. */
@@ -286,12 +286,29 @@ const applyPulled = async (
     const incoming = rows.filter((row) => !keptIds?.has(String(row.id)));
     // A row left out is still a row read, so the progress reaches its total.
     for (let skipped = incoming.length; skipped < rows.length; skipped += 1) onRow();
-    if (fromScratch && table === 'working_hours') await freeHourSlots(db, incoming);
+    if (table === 'working_hours') await freeHourSlots(db, incoming);
     changed += await applyRows(db, { table, rows: incoming }, onRow);
   }
   if (!fromScratch) return { changed, requeued: 0 };
   const { expired, requeued } = await queueUnsent(db, kept, new Date(), serverNow());
   return { changed: changed + expired, requeued };
+};
+
+/** Whether the cloud no longer reaches the last version the phone read: it was put back from a backup.
+ * Asked before a push, because the queued rows would take versions from the backup on and hide it
+ * (docs: reliability, sync). A phone that never pulled has nothing to compare. */
+export const cloudFellBehind = async (
+  db: LocalDb,
+  read: CloudReader,
+): Promise<{ ok: true; behind: boolean } | Unread> => {
+  const last = await queueWrite(() => readLastVersion(db));
+  if (last === null) return { ok: true, behind: false };
+  const answer = await readNewer(read, Math.max(0, last - SYNC_PULL_OVERLAP), () => undefined);
+  if (!answer.ok) return answer;
+  const newest = answer.pulled
+    .flatMap(({ rows }) => rows)
+    .reduce((high, row) => Math.max(high, Number(row.version)), 0);
+  return { ok: true, behind: newest < last };
 };
 
 /**

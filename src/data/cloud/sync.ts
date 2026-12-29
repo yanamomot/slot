@@ -1,5 +1,5 @@
 import type { LocalDb } from '../db/local';
-import { pullChanges, type CloudCounter, type CloudReader, type PullResult } from './pull';
+import { cloudFellBehind, pullChanges, type CloudCounter, type CloudReader, type PullResult } from './pull';
 import { pushOutbox, type CloudWriter, type PushResult } from './push';
 
 export type Cloud = { send: CloudWriter; read: CloudReader; count: CloudCounter };
@@ -26,9 +26,13 @@ export const syncOnce = async (
   cloud: Cloud,
   { full = false, onApplied }: SyncOptions = {},
 ): Promise<SyncOutcome> => {
+  // Judged before the push: once the queue went up on a cloud put back from a backup, its newest version
+  // may reach the phone's last again, and the rows written after the backup would never be sent.
+  const behind = full ? { ok: true as const, behind: true } : await cloudFellBehind(db, cloud.read);
+  if (!behind.ok) return behind.result;
   const pushed = await pushOutbox(db, cloud.send);
   if (pushed.kind !== 'done') return pushed;
-  const pulled = await pullChanges(db, cloud.read, { fromScratch: full, onApplied });
+  const pulled = await pullChanges(db, cloud.read, { fromScratch: behind.behind, onApplied });
   if (pulled.kind !== 'done') return pulled;
   const { sent, rejected } = pushed;
   return { kind: 'done', sent, rejected, pulled: pulled.changed, requeued: pulled.requeued };

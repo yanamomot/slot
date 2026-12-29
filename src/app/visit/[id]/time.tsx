@@ -11,13 +11,13 @@ import { pickStateOf, staleText } from '@/features/booking/pick';
 import { hoursOf } from '@/data/slots';
 import { SuggestionCard } from '@/features/booking/SuggestionCard';
 import { withPicks } from '@/features/booking/addons';
-import { repeatsOf, repeatWarning, timeStepView } from '@/features/booking/timeStep';
+import { nearestText, repeatsOf, repeatWarning, timeStepView } from '@/features/booking/timeStep';
 import { visitRow } from '@/features/day/dayView';
 import { WeekStrip } from '@/features/day/WeekStrip';
 import { useMoveDraft } from '@/features/move/draft';
 import { useMoveVisit } from '@/features/move/useMoveVisit';
 import { ToastScrollView } from '@/features/undo/ToastScroll';
-import { dayKeyOf, formatAt, formatShortDate, formatTime } from '@/format/date';
+import { dayKeyOf, formatShortDate, formatTime } from '@/format/date';
 import { formatPrice } from '@/format/money';
 import { joinWithDots, NBSP, shortNameOf } from '@/format/text';
 import { useBottomSpace } from '@/hooks/useBottomSpace';
@@ -153,7 +153,7 @@ const MoveTime = () => {
             {view.kind === 'times' && view.suggestion && (
               <SuggestionCard
                 label="Найближче вільне"
-                value={`${formatShortDate(view.suggestion.slot.day)} ${formatAt(view.suggestion.slot.time)}`}
+                value={nearestText(view.suggestion.slot, today)}
                 selected={false}
                 onPress={() => {
                   if (!view.suggestion) return;

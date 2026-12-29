@@ -3,7 +3,7 @@ import { View, type TextLayoutEvent } from 'react-native';
 
 import { useTheme } from '@/theme/theme';
 
-import { hasBrokenWord } from './brokenWord';
+import { useStacked } from '@/hooks/useStacked';
 import { Text } from './Text';
 import { Tappable } from './Tappable';
 
@@ -25,18 +25,14 @@ export const NameRow = ({ name, action, onOpen, size = 'regular' }: NameRowProps
   const variant = size === 'large' ? 'title' : 'body';
   const weight = size === 'large' ? 'bold' : 'semibold';
   const { colors, minHitArea, space } = useTheme();
-  // Remembered per name, so the row does not flip back and forth once it has stacked.
-  const [stackedName, setStackedName] = useState<string | null>(null);
-  const stacked = stackedName === name;
+  const { stacked, onTextLayout: stackOnBreak } = useStacked(name);
 
   // Android draws its own underline tight to the letters and lets no one move it, so a link name
   // gets a line of ours under each of its lines, a little below the baseline (prototype 7.1).
   const [lines, setLines] = useState<readonly TextLine[]>([]);
 
   const onTextLayout = (event: TextLayoutEvent) => {
-    if (hasBrokenWord(event) && !stacked) {
-      setStackedName(name);
-    }
+    stackOnBreak(event);
     const next = event.nativeEvent.lines;
     const same =
       next.length === lines.length &&

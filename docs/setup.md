@@ -27,6 +27,10 @@ Put them in `.env.local` for local work, and in the EAS environments `preview` a
 
 Never put the Supabase `service_role` key or the database password in any of them.
 
+## Google sign-in
+
+In Google Cloud, create a web OAuth client (its ID is the variable above) and an Android OAuth client for the package `com.yanamomot.slot` with the SHA-1 of the key that signs the build. Each key needs its own Android client: the local debug key and the EAS build key differ. After the first `npm run android`, `cd android && ./gradlew signingReport` prints the debug SHA-1; `npx eas-cli credentials` shows the EAS one. A wrong or missing SHA-1 makes sign-in fail with `DEVELOPER_ERROR`.
+
 ## Supabase
 
 Use a separate project for development.
@@ -41,6 +45,3 @@ Use a separate project for development.
 
 4. Turn off new sign-ups. Only accounts listed in `app_users` read or change data.
 
-## Google sign-in
-
-In Google Cloud, create a web OAuth client (its ID is the variable above) and an Android OAuth client for the package `com.yanamomot.slot` with the SHA-1 of the key that signs the build. Each key needs its own Android client: the local debug key and the EAS build key differ. After the first `npm run android`, `cd android && ./gradlew signingReport` prints the debug SHA-1; `npx eas-cli credentials` shows the EAS one. A wrong or missing SHA-1 makes sign-in fail with `DEVELOPER_ERROR`.

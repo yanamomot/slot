@@ -17,7 +17,7 @@ import { ScreenHeader } from '@/ui/ScreenHeader';
 import { StepProgress } from '@/ui/StepProgress';
 import { Text } from '@/ui/Text';
 
-// Step 1 of a move, "Перенести · процедура" (5.2): the same procedure, or another one.
+// Step 1 of a move, "Перенести · послуга" (5.2): the same service, or another one.
 const MoveService = () => {
   const router = useGuardedRouter();
   const { id } = useLocalSearchParams<{ id: string }>();

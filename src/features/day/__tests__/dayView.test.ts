@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import * as demo from '@/data/demo';
 import type { Closure } from '@/data/types';
-import { formatTime } from '@/format/date';
+import { formatTime, type DayKey } from '@/format/date';
 
 import {
   buildDayView,
@@ -185,6 +185,15 @@ describe('closed time (row 11)', () => {
     expect(upcomingTimes(buildDayView({ ...data, closures: over }, '2026-12-15', null))).not.toContain('closed 08:00');
     const gone: Closure[] = [{ ...hour, day: '2026-12-14' }];
     expect(buildDayView({ ...data, closures: gone }, '2026-12-14', null).upcoming).toEqual([]);
+  });
+
+  it('knows a day off, when no shown room works on that weekday', () => {
+    const offDay = (day: DayKey, shown: string | null) => buildDayView(data, day, shown).dayOff;
+    const sunday = '2026-12-20';
+    expect(data.workingHours.some(({ weekday }) => weekday === 7)).toBe(false);
+    expect(offDay(sunday, null)).toBe(true);
+    expect(offDay('2026-12-15', null)).toBe(false);
+    expect(offDay('2026-12-14', null)).toBe(false);
   });
 
   it('knows a day closed whole in every shown room', () => {

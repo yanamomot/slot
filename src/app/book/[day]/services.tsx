@@ -15,7 +15,7 @@ import { ScreenHeader } from '@/ui/ScreenHeader';
 import { StepProgress } from '@/ui/StepProgress';
 import { Text } from '@/ui/Text';
 
-// Step 2 of a new booking, "Які процедури?" (2.3): one or several procedures, grouped by room.
+// Step 2 of a new booking, "Які послуги?" (2.3): one or several services, grouped by room.
 const ServicesStep = () => {
   const router = useGuardedRouter();
   const { draft, toggleService, toggleAddon } = useBookingDraft();
