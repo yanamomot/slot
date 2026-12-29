@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
+import { DATABASE_KEY_BYTES } from '@/config';
+
 import { openDatabase } from '../open';
 
 const mockCalls: string[] = [];
@@ -62,5 +64,24 @@ describe('openDatabase with no stored key', () => {
       'PRAGMA journal_mode = WAL',
       'migrate',
     ]);
+  });
+});
+
+describe('openDatabase with a stored key', () => {
+  beforeEach(() => {
+    mockCalls.length = 0;
+    mockStored = 'ab'.repeat(DATABASE_KEY_BYTES);
+    mockLeftover = false;
+  });
+
+  it('opens the file with the stored key and saves no new one', async () => {
+    await openDatabase();
+    expect(mockCalls).toEqual(['use key', 'PRAGMA journal_mode = WAL', 'migrate']);
+  });
+
+  it('fails on a file its own key cannot read, and keeps the file', async () => {
+    mockLeftover = true;
+    await expect(openDatabase()).rejects.toThrow('cannot be read with its key');
+    expect(mockCalls).not.toContain('delete file');
   });
 });
