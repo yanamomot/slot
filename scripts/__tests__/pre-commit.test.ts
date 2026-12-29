@@ -89,6 +89,12 @@ describe('pre-commit key check', () => {
     expect(result.stderr).toContain('ключі.txt');
   });
 
+  it('stops a key in a file whose name looks like a glob, as the app routes do', () => {
+    stage('[id].tsx', `${KEYS['Supabase secret key']}\n`);
+
+    expect(hook().status).toBe(1);
+  });
+
   it('stops a key when the diff is set to colour', () => {
     execFileSync('git', ['config', 'color.diff', 'always'], { cwd: repo });
     stage('config.ts', `${KEYS['private key']}\n`);
@@ -117,7 +123,8 @@ describe('pre-commit key check', () => {
   it('gives ESLint every staged script, a Cyrillic or spaced name too, when the last file is not a script', () => {
     stage('нова дата.ts', 'export const day = 1;\n');
     stage('plain.ts', 'export const answer = 42;\n');
-    stage('zz notes.md', 'notes\n');
+    // Git lists names in byte order: this one comes after the Cyrillic script, so the list ends on it.
+    stage('я нотатки.md', 'notes\n');
 
     expect(hook().status).toBe(0);
     expect(linted()).toEqual(['eslint', '--max-warnings', '0', 'plain.ts', 'нова дата.ts']);
