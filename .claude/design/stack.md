@@ -16,7 +16,7 @@
   `minHitArea`, `shadow`.
 - `src/theme/theme.tsx` — `ThemeProvider` (in `src/app/_layout.tsx`),
   `useTheme()` returns `{ scheme, colors, roomColors, overlays, font, space,
-  radius, size, minHitArea, shadow }`; `useThemePreference()` reads / sets
+radius, size, minHitArea, shadow }`; `useThemePreference()` reads / sets
   `light | dark | system` (default `light`, kept in
   `expo-sqlite/kv-store`).
 - The root layout sets the status bar style and the system background from
@@ -24,7 +24,7 @@
 - Every `Stack` (`_layout.tsx` of the root and of a flow) is `ScreenStack`
   (`src/features/navigation/ScreenStack.tsx`): no native header, the theme's
   background; each screen draws its own `ScreenHeader` and holds its data
-  while it leaves after a save.
+  while it leaves after a save. ESLint refuses a bare `<Stack>` in `src/app`.
 - Every save button goes through `useSingleFlight('leave' | 'stay')`: a save
   that closes the screen is `'leave'`, so the screen does not flash the
   records it has just written.

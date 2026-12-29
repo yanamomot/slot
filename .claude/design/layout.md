@@ -31,6 +31,8 @@ long. Nothing is cut, shrunk or broken inside a word.
   one-letter word ("у", "а") with the next one: `formatMinutes`,
   `formatDuration`, `DAY_MONTH` in `src/format/date.ts`. Parts of a line are joined with `joinWithDots`
   (`src/format/text.ts`), which keeps the dot with the word before it.
+- A count is `counted(n, forms)` or a `count*` helper (`src/format/plural.ts`), never
+  `{n} {pluralUk(n, …)}`: a test (`countsInScreens.test.ts`) finds a hand-made one.
 - A procedure chip sits on its own row (`design/ui/chip.md`); on "Записано!"
   it follows the time and wraps under it.
 - A name with an action is a `NameRow`: the action goes under the name when
@@ -39,7 +41,8 @@ long. Nothing is cut, shrunk or broken inside a word.
 - A short text with a button beside it (the week's dates, a room in 9.1) is a
   wrapping row: the text keeps `flexBasis: 'auto'`, so the button goes under it
   when both do not fit. A longer line (a closure in 11.1) stacks only when a
-  word would break, as `NameRow` does (`ClosureRow`). A long note under a
+  word would break, as `NameRow` does (`ClosureRow`), through
+  `useStacked` (`src/hooks/useStacked.ts`). A long note under a
   button gets a line of its own (the day header).
 - Check every screen at `font_scale 1.3` and the UI kit section "Long text".
   Known limit: one word wider than the whole card line at 1.3

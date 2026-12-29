@@ -10,6 +10,18 @@ npm test
 
 CI (`.github/workflows/ci.yml`) runs the three, the import-cycle check and the [database tests](#database-tests) on every push and pull request.
 
+## Which test where
+
+Every new or changed behaviour gets a test in the same commit, at the level that catches it best:
+
+- a rule or a calculation: a unit test next to it (`src/**/__tests__/`);
+- what a screen does on a tap: a screen test in `src/__tests__/screens/`. It renders the real screens with `renderRouter` and the app's providers over a demo database (`appUnderTest`, `demoDatabase` in `src/testing/`), with the cloud mocked;
+- a whole business flow across screens on the device: a Maestro flow (below). Not for layout or colours.
+
+A test counts only if it fails without the code it covers: write it first, or break the code on purpose and watch it fail.
+
+Counts and dates carry a no-break space (`NBSP`). A Maestro regex puts `.` where one stands (`'Сьогодні.*9.записів'`); a Jest test writes `${NBSP}`.
+
 ## End-to-end flows
 
 `npm run e2e` runs the Maestro flows in `.maestro/`. Before it:
