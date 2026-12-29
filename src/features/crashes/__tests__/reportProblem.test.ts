@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { captureException, captureMessage } from '@sentry/react-native';
+import { addBreadcrumb, captureException, captureMessage } from '@sentry/react-native';
 
-import { reportError, reportErrorOnce, reportProblem } from '../reportProblem';
+import { logEvent } from '../errorLog';
+import { noteExpected, reportError, reportErrorOnce, reportProblem } from '../reportProblem';
+
+jest.mock('../errorLog', () => ({ logEvent: jest.fn() }));
 
 describe('the handled failures', () => {
   beforeEach(() => {
@@ -20,6 +23,20 @@ describe('the handled failures', () => {
       ['Refused: rooms, 23514', 'error'],
       ['Refused: patients, 23505', 'error'],
     ]);
+  });
+
+  it('keeps every expected outcome in the log and beside a later report, never as an issue of its own', () => {
+    noteExpected('A change was dropped as outdated', 'book');
+    noteExpected('A change was dropped as outdated', 'book');
+    expect(jest.mocked(logEvent).mock.calls).toEqual([
+      ['A change was dropped as outdated: book'],
+      ['A change was dropped as outdated: book'],
+    ]);
+    expect(jest.mocked(addBreadcrumb).mock.calls).toEqual([
+      [{ category: 'expected', level: 'warning', message: 'A change was dropped as outdated: book' }],
+      [{ category: 'expected', level: 'warning', message: 'A change was dropped as outdated: book' }],
+    ]);
+    expect(captureMessage).not.toHaveBeenCalled();
   });
 
   it('sends a caught error with the step that failed', () => {

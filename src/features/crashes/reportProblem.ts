@@ -20,6 +20,17 @@ export const reportProblem = (what: string, detail: string) => {
   Sentry.captureMessage(message, 'error');
 };
 
+/**
+ * An outcome the app expects and shows by itself, such as a change dropped as outdated. Each one goes to
+ * the log and stays beside the next report as a breadcrumb, but makes no issue of its own. `detail` follows
+ * the rule of `reportProblem`.
+ */
+export const noteExpected = (what: string, detail: string) => {
+  const message = `${what}: ${detail}`;
+  logEvent(message);
+  Sentry.addBreadcrumb({ category: 'expected', level: 'warning', message });
+};
+
 /** The code or the name of an error (the app's own carry a code, `AppError`): its message can quote a
  * record, so it stays out of the log. */
 export const kindOf = (error: unknown): string => {

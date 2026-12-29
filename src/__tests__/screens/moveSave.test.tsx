@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { captureMessage } from '@sentry/react-native';
+import { addBreadcrumb, captureMessage } from '@sentry/react-native';
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { AccessibilityInfo } from 'react-native';
 
@@ -96,6 +96,9 @@ describe('saving a move', () => {
     expect((await visitIn(database)).startsAt).toBe(visit.startsAt);
     expect(await screen.findByText('Цей час уже минув. Виберіть інший.')).toBeOnTheScreen();
     expect(announce).toHaveBeenCalledWith('Цей час уже минув. Виберіть інший.');
-    expect(captureMessage).toHaveBeenCalledWith('A change was dropped as outdated: move', 'error');
+    expect(addBreadcrumb).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'A change was dropped as outdated: move' }),
+    );
+    expect(captureMessage).not.toHaveBeenCalledWith('A change was dropped as outdated: move', 'error');
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { captureMessage } from '@sentry/react-native';
+import { addBreadcrumb, captureMessage } from '@sentry/react-native';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { AccessibilityInfo } from 'react-native';
 
@@ -132,7 +132,10 @@ describe('saving a booking', () => {
     expect(announce).toHaveBeenCalledWith('Цей час уже минув. Виберіть інший.');
     expect(await bookedIn(database)).toEqual([]);
     // Only the kind of the change: nothing about the patient or the visit.
-    expect(captureMessage).toHaveBeenCalledWith('A change was dropped as outdated: book', 'error');
+    expect(addBreadcrumb).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'A change was dropped as outdated: book' }),
+    );
+    expect(captureMessage).not.toHaveBeenCalledWith('A change was dropped as outdated: book', 'error');
   });
 
   it('does not book a time that passed while the step was open', async () => {

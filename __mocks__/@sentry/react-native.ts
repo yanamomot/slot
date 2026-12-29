@@ -5,3 +5,4 @@ import { jest } from '@jest/globals';
 export const captureException = jest.fn();
 export const captureMessage = jest.fn();
 export const captureEvent = jest.fn();
+export const addBreadcrumb = jest.fn();

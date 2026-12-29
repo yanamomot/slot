@@ -3,7 +3,7 @@ import type { LocalDb } from './db/local';
 import { useIsFocused } from 'expo-router';
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 
-import { reportProblem } from '@/features/crashes/reportProblem';
+import { noteExpected } from '@/features/crashes/reportProblem';
 import { dayKeyOf, type DayKey } from '@/format/date';
 
 import {
@@ -226,8 +226,8 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
       const saved = await queueWrite(async () => {
         const before = current.current;
         const after = await commitChange(before, change, (from, to) => saveChanges(db, from, to), readNow());
-        // Nothing on screen may say so: without this "I tapped and nothing happened" leaves no trace.
-        if (after === 'outdated') reportProblem('A change was dropped as outdated', kind);
+        // Not every screen says so: without this "I tapped and nothing happened" leaves no trace.
+        if (after === 'outdated') noteExpected('A change was dropped as outdated', kind);
         if (after === null || after === 'outdated') return after;
         // Inside the queue: the next write starts from this one whatever the timing of the promises.
         current.current = after;
