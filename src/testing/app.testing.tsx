@@ -131,8 +131,12 @@ const PHONE = { frame: { x: 0, y: 0, width: 412, height: 915 }, insets: { top: 0
 
 /** The providers of the root layout a screen test needs: the safe area, theme, the demo clock, undo, the data of the
  * database, the toast area with the "Відмінити" toast and `answer` to a failed save. The cloud, the calls and the sign-in stay
- * out: a test mocks what its screens read of them. */
-export const appUnderTest = ({ db, initial }: DemoDatabase, answer: SaveFailedAnswer = 'dismiss') => {
+ * out: a test mocks what its screens read of them. `restored` false: a phone still waiting for the cloud's records. */
+export const appUnderTest = (
+  { db, initial }: DemoDatabase,
+  answer: SaveFailedAnswer = 'dismiss',
+  { restored = true }: { restored?: boolean } = {},
+) => {
   const saveFailed = saveFailedSheet();
   const clock = testClock();
   const AppWrapper = ({ children }: { children: ReactNode }) => (
@@ -141,7 +145,7 @@ export const appUnderTest = ({ db, initial }: DemoDatabase, answer: SaveFailedAn
         <ClockProvider>
           <DemoClock clock={clock}>
             <UndoProvider>
-              <DataProvider db={db} initial={initial} restored>
+              <DataProvider db={db} initial={initial} restored={restored}>
                 <ToastAreaProvider>
                   {children}
                   <UndoToastHost />
