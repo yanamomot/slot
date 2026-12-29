@@ -12,7 +12,7 @@ jest.mock('./modules/device-clock/src/DeviceClockModule', () => ({
 // saved, so a screen draws in the light theme.
 jest.mock('expo-sqlite/kv-store', () => ({
   __esModule: true,
-  default: { getItemSync: () => null, setItemSync: () => undefined },
+  default: { getItemSync: () => null, setItemSync: () => undefined, removeItemSync: () => undefined },
 }));
 
 // New ids, made natively on the phone: Node's own UUIDs in a test.
