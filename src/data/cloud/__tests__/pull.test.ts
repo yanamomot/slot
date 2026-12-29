@@ -212,6 +212,15 @@ describe('pullChanges', () => {
     expect(await lastVersion()).toBeUndefined();
   });
 
+  it('names only the table of a row without a usable id, never its values', async () => {
+    cloud.put('rooms', room(1, { id: 'Ендоскопія' }));
+
+    expect(await pullChanges(db, cloud.read)).toEqual({
+      kind: 'invalid',
+      message: 'rooms row not understood, id invalid_format',
+    });
+  });
+
   it('names the table and the code of a read the cloud refuses', async () => {
     const refusing: CloudReader = async () => ({
       ok: false,

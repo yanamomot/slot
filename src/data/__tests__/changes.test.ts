@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import {
   addonsChanged,
+  attendedSet,
   booked,
   cancelled,
   clinicChanged,
@@ -162,6 +163,19 @@ describe('changes of a visit', () => {
     expect(moved(coming.id, to, free)(gone, DEMO_NOW)).toBeNull();
     expect(cancelled(coming.id)(gone, DEMO_NOW)).toBeNull();
     expect(addonsChanged(coming.id, [])(gone, DEMO_NOW)).toBeNull();
+  });
+
+  it('is outdated for any change of a visit that is no longer in the data', () => {
+    const removed = { ...demoData, appointments: demoData.appointments.filter(({ id }) => id !== coming.id) };
+    const to = { serviceId: service.id, startsAt: coming.startsAt, addons: [] };
+    const changes = [
+      attendedSet(coming.id, true),
+      reminderSet(coming.id, 'confirmed'),
+      moved(coming.id, to, free),
+      cancelled(coming.id),
+      addonsChanged(coming.id, []),
+    ];
+    expect(changes.map((change) => change(removed, DEMO_NOW))).toEqual([null, null, null, null, null]);
   });
 
   it('moves only to a time still free at the write, judged without the visit itself', () => {

@@ -188,6 +188,60 @@ describe('pushOutbox', () => {
     expect(await queued()).toHaveLength(ROWS);
   });
 
+  it('stops at the first row sent alone that fails for another reason than the row', async () => {
+    let requests = 0;
+    const send: CloudWriter = async () => {
+      requests += 1;
+      const kind = requests === 1 ? 'rejected' : 'offline';
+      return { ok: false, failure: { kind, message: kind } };
+    };
+    expect(await pushOutbox(db, send)).toEqual({ kind: 'offline' });
+    // The batch of rooms, then its first room alone.
+    expect(requests).toBe(2);
+    expect(await queued()).toHaveLength(ROWS);
+    expect((await queued()).filter(({ rejected }) => rejected !== null)).toEqual([]);
+  });
+
+  it('says why it stopped when a row refused before cannot be sent again', async () => {
+    cloud.refuseWhen((row) => row.id === first.id);
+    await pushOutbox(db, cloud.send);
+    cloud.goDown('offline');
+    expect(await pushOutbox(db, cloud.send)).toEqual({ kind: 'offline' });
+    expect(await queued()).toHaveLength(1);
+  });
+
+  it('fails on a queued row the database does not have, and keeps the queue', async () => {
+    await db.runAsync('INSERT INTO outbox (table_name, row_id) VALUES (?, ?)', [
+      'rooms',
+      '00000000-0000-4000-8000-0000000000ff',
+    ]);
+    await expect(pushOutbox(db, cloud.send)).rejects.toMatchObject({ code: 'queued-row-missing' });
+    expect(cloud.calls).toEqual([]);
+    expect(await queued()).toHaveLength(ROWS + 1);
+  });
+
+  it('keeps the whole batch queued when the cloud stamps a row that was not sent', async () => {
+    const send: CloudWriter = async (_table, rows) => ({
+      ok: true,
+      stamps: [...rows.map((row) => String(row.id)), '00000000-0000-4000-8000-0000000000ff'].map((id, index) => ({
+        id,
+        version: index + 1,
+        updatedAt: '2026-12-25T10:00:00Z',
+      })),
+    });
+    await expect(pushOutbox(db, send)).rejects.toMatchObject({ code: 'cloud-answer-unexpected' });
+    expect(await queued()).toHaveLength(ROWS);
+    expect(await db.getFirstAsync('SELECT version FROM rooms WHERE id = ?', [demoId('room-endo')])).toEqual({
+      version: null,
+    });
+  });
+
+  it('fails on a queued visit whose add-ons are not a list, without sending it', async () => {
+    await db.runAsync("UPDATE appointments SET addons = X'5B5D' WHERE id = ?", [first.id]);
+    await expect(pushOutbox(db, cloud.send)).rejects.toMatchObject({ code: 'bad-local-row' });
+    expect(cloud.calls.filter(({ table }) => table === 'appointments')).toEqual([]);
+  });
+
   it('keeps a row queued when it changed while it was being sent', async () => {
     cloud.whileSending(() =>
       saveChanges(db, demoData, {

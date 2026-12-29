@@ -120,6 +120,38 @@ describe('the screen of a time set by hand', () => {
     expect(manualTimeView(full, { ...request, start: '10:00' }).future).toBe(false);
   });
 
+  it('counts the exact current minute as gone by, and the next mark as ahead', () => {
+    const now = '2026-12-15T12:00:00+02:00';
+    expect(manualTimeView(full, { ...request, now, start: '12:00' }).future).toBe(false);
+    expect(manualTimeView(full, { ...request, now, start: '12:05' }).future).toBe(true);
+  });
+
+  it('warns about a time that ends after midnight, without refusing it', () => {
+    expect(manualTimeView(full, { ...request, start: '23:45', durationMin: 45 })).toEqual({
+      end: '24:30',
+      future: true,
+      others: [],
+      sentences: ['23:45–24:30 виходить за робочий час кабінету (08:00–14:00).'],
+    });
+  });
+
+  it('names a visit running past midnight to a time set over it', () => {
+    const [visit] = appointments;
+    if (!visit) throw new Error('The demo day needs a visit');
+    const late = {
+      ...visit,
+      patientId: koval,
+      serviceId: demoId('svc-gastro'),
+      roomId: demoId('room-endo'),
+      startsAt: '2026-12-15T23:45:00+02:00',
+      durationMin: 45,
+      status: 'active' as const,
+    };
+    expect(manualTimeView({ ...full, appointments: [late] }, { ...request, start: '23:50' }).others).toEqual([
+      'Коваль (гастроскопія, 23:45–24:30)',
+    ]);
+  });
+
   it('starts the wheels on the next mark after the time picked, else the opening, else the first wheel', () => {
     expect(initialManualTime('09:37', '08:00')).toBe('09:40');
     expect(initialManualTime(undefined, '08:00')).toBe('08:00');
