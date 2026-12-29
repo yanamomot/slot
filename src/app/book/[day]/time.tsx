@@ -13,6 +13,7 @@ import { NoFreeTimeCard } from '@/features/booking/NoFreeTimeCard';
 import { pickStateOf, staleText, type TimePick } from '@/features/booking/pick';
 import { hoursOf } from '@/data/slots';
 import { FreeTimes } from '@/features/booking/FreeTimes';
+import { StaleTimeBanner } from '@/features/booking/StaleTimeBanner';
 import { SuggestionCard } from '@/features/booking/SuggestionCard';
 import {
   finishLabel,
@@ -143,15 +144,7 @@ const TimeStep = () => {
             </Text>
           </Banner>
         )}
-        {picked && pickState !== 'free' && (
-          <View accessibilityLiveRegion="polite">
-            <Banner tone="warning">
-              <Text weight="bold" color="warningText">
-                {staleText(pickState, picked.time)}
-              </Text>
-            </Banner>
-          </View>
-        )}
+        {picked && pickState !== 'free' && <StaleTimeBanner message={staleText(pickState, picked.time)} />}
         <WeekStrip
           day={day}
           today={today}

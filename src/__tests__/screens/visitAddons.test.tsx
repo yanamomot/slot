@@ -1,5 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { useEffect } from 'react';
 
 import VisitLayout from '@/app/visit/[id]/_layout';
 import VisitAddons from '@/app/visit/[id]/addons';
@@ -10,6 +11,7 @@ import { pickOf } from '@/data/addons';
 import type { StoredData } from '@/data/db/repository';
 import { demoData } from '@/data/demo';
 import { demoId } from '@/data/demoIds';
+import { useData, type DataContextValue } from '@/data/store';
 import { ScreenStack } from '@/features/navigation/ScreenStack';
 import { appUnderTest, demoDatabase, type DemoDatabase, type SaveFailedAnswer } from '@/testing/app.testing';
 
@@ -42,12 +44,32 @@ const withBiopsy = (status: 'active' | 'cancelled'): StoredData => {
   };
 };
 
+/** The live data as the root layout has it, to change the records under the open screen as a sync does. */
+let mockData: DataContextValue | null = null;
+const LiveData = () => {
+  const data = useData();
+  useEffect(() => {
+    mockData = data;
+  }, [data]);
+  return null;
+};
+const cancelElsewhere = (id: string) =>
+  act(async () => {
+    if (!mockData) throw new Error('The app has not drawn');
+    await mockData.cancel(id);
+  });
+
 /** The card of a visit, with the add-ons screen it opens. */
 const openCard = async (database: DemoDatabase, id: string, answer: SaveFailedAnswer = 'dismiss') => {
   const app = appUnderTest(database, answer);
   await renderRouter(
     {
-      _layout: () => <ScreenStack />,
+      _layout: () => (
+        <>
+          <ScreenStack />
+          <LiveData />
+        </>
+      ),
       // The day she goes back to: only where she lands matters here.
       index: () => null,
       'visit/[id]/_layout': VisitLayout,
@@ -236,6 +258,19 @@ describe('saving other add-ons', () => {
     await fireEvent.press(screen.getByText('Зберегти'));
     expect(await screen.findByText('Доповнення змінено')).toBeOnTheScreen();
     expect(await visitIn(database, fits)).toMatchObject({ durationMin: 45, priceKop: 220_000 });
+  });
+});
+
+describe('a visit cancelled while its add-ons are open', () => {
+  it('leaves to the card, which says so', async () => {
+    const database = await demoDatabase();
+    await tickBiopsy(database, fits);
+
+    await cancelElsewhere(fits);
+
+    expect(await screen.findByText('Запис скасовано')).toBeOnTheScreen();
+    expect(screen.queryByText('Зберегти')).toBeNull();
+    expect(await visitIn(database, fits)).toMatchObject(plain);
   });
 });
 

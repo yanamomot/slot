@@ -55,17 +55,19 @@ export const useTakeTime = () => {
       const picks = { ...draft.picks, [service.id]: slot };
       const patient = knownPatient(draft, data.patients);
       const others = withoutBooking(data.appointments, draft.correcting);
-      const stale = firstStalePick(others, procedures, picks, patient?.id ?? null, data.now);
-      const staleProcedure = procedures[stale];
-      const stalePick = staleProcedure && picks[staleProcedure.id];
-      if (stalePick) {
+      // Back to the step of the first time that cannot stay, which says why.
+      const showStale = (stale: number) => {
+        const staleProcedure = procedures[stale];
+        const stalePick = staleProcedure && picks[staleProcedure.id];
+        if (!stalePick) return false;
         browse(stalePick.day);
         // The step in front already shows the taken time; for any other one the screens above it close.
         if (stale !== index || how === 'replace') {
           router.dismissTo({ pathname: '/book/[day]/time', params: { day: draft.day, index: String(stale) } });
         }
-        return false;
-      }
+        return true;
+      };
+      if (showStale(firstStalePick(others, procedures, picks, patient?.id ?? null, data.now))) return false;
       const phone = checkPhone(draft.phoneText);
       if (!phone.ok) {
         throw new Error('Step 3 is reached only with a checked number');
@@ -81,15 +83,20 @@ export const useTakeTime = () => {
       setSaving(true);
       // A correction takes the booking it corrects off in the same write (2.6).
       // Judged again at the write: one tried again after a failed save may come when the time is gone.
+      let staleAtWrite = -1;
       const done = await data.book(
         patient ? { id: patient.id } : { name: draft.name.trim(), phoneE164: phone.e164 },
         items,
         draft.correcting,
-        (appointments, now) => firstStalePick(appointments, procedures, picks, patient?.id ?? null, now) === -1,
+        (appointments, now) => {
+          staleAtWrite = firstStalePick(appointments, procedures, picks, patient?.id ?? null, now);
+          return staleAtWrite === -1;
+        },
       );
       // Not saved, or the time is gone: the step stays and shows it, and "Записати" can be tapped again.
       if (!done) {
         setSaving(false);
+        showStale(staleAtWrite);
         return false;
       }
       saved(done);

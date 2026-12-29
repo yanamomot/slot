@@ -3,6 +3,7 @@ import type { LocalDb } from './db/local';
 import { useIsFocused } from 'expo-router';
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
 
+import { reportProblem } from '@/features/crashes/reportProblem';
 import { dayKeyOf, type DayKey } from '@/format/date';
 
 import {
@@ -156,6 +157,20 @@ export type DataContextValue = {
   wipeLocal: () => Promise<void>;
 };
 
+/** What a change does, named in the report of one dropped as outdated. */
+type ChangeKind =
+  | 'book'
+  | 'unbook'
+  | 'attended'
+  | 'reminder'
+  | 'move'
+  | 'addons'
+  | 'cancel'
+  | 'restore'
+  | 'clinic'
+  | 'patient'
+  | 'demo';
+
 const DataContext = createContext<DataContextValue | null>(null);
 
 /** The demo data moved to a day. Imported inside `if (__DEV__)`, which a release build removes before it
@@ -205,12 +220,14 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
   /** Saves one change, after the changes before it. Resolves to the data before and after it, or null
    * when it was not saved and she closed «Не вдалося зберегти на телефоні» (nothing else changes).
    * Never rejects. */
-  const commit = (change: GuardedChange): Promise<Saved | null> => {
+  const commit = (kind: ChangeKind, change: GuardedChange): Promise<Saved | null> => {
     dismissUndo();
     const attempt = async (): Promise<Saved | Outdated | null> => {
       const saved = await queueWrite(async () => {
         const before = current.current;
         const after = await commitChange(before, change, (from, to) => saveChanges(db, from, to), readNow());
+        // Nothing on screen may say so: without this "I tapped and nothing happened" leaves no trace.
+        if (after === 'outdated') reportProblem('A change was dropped as outdated', kind);
         if (after === null || after === 'outdated') return after;
         // Inside the queue: the next write starts from this one whatever the timing of the promises.
         current.current = after;
@@ -239,13 +256,17 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
   useRetention(db, reload);
 
   /** Runs a change of one visit that "Відмінити" can take back, and gives the visit as it was. */
-  const changeVisit = async (appointmentId: string, change: GuardedChange): Promise<Appointment | null> => {
-    const saved = await commit(change);
+  const changeVisit = async (
+    kind: ChangeKind,
+    appointmentId: string,
+    change: GuardedChange,
+  ): Promise<Appointment | null> => {
+    const saved = await commit(kind, change);
     return saved && visitIn(saved.before, appointmentId);
   };
 
   const changeClinic = async (change: GuardedClinicChange): Promise<ClinicRevert | null> => {
-    const saved = await commit(clinicChanged(change));
+    const saved = await commit('clinic', clinicChanged(change));
     return saved && revertOf(saved.before, saved.after);
   };
 
@@ -263,34 +284,36 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     },
     book: async (patient, items, replacing, stillFree) => {
       const booking = newBooking(patient, items.length, newId, replacing);
-      if (!(await commit(booked(patient, items, booking, replacing, stillFree)))) return null;
+      if (!(await commit('book', booked(patient, items, booking, replacing, stillFree)))) return null;
       setJustAdded(new Set(booking.appointmentIds));
       setJustPlaced(new Set(booking.appointmentIds));
       return booking;
     },
     unbook: async (booking) => {
-      const saved = await commit(unbooked(booking));
+      const saved = await commit('unbook', unbooked(booking));
       if (saved) setJustAdded(new Set());
       return saved !== null;
     },
     justAdded,
     justPlaced,
-    setAttended: async (appointmentId, attended) => (await commit(attendedSet(appointmentId, attended))) !== null,
-    setReminder: async (appointmentId, reminder) => (await commit(reminderSet(appointmentId, reminder))) !== null,
+    setAttended: async (appointmentId, attended) =>
+      (await commit('attended', attendedSet(appointmentId, attended))) !== null,
+    setReminder: async (appointmentId, reminder) =>
+      (await commit('reminder', reminderSet(appointmentId, reminder))) !== null,
     move: async (appointmentId, to, stillFree) => {
-      const previous = await changeVisit(appointmentId, moved(appointmentId, to, stillFree));
+      const previous = await changeVisit('move', appointmentId, moved(appointmentId, to, stillFree));
       if (previous) setJustPlaced(new Set([appointmentId]));
       return previous;
     },
-    changeAddons: (appointmentId, addons) => changeVisit(appointmentId, addonsChanged(appointmentId, addons)),
-    cancel: (appointmentId) => changeVisit(appointmentId, cancelled(appointmentId)),
-    restore: async (previous) => (await commit(visitRestored(previous))) !== null,
+    changeAddons: (appointmentId, addons) => changeVisit('addons', appointmentId, addonsChanged(appointmentId, addons)),
+    cancel: (appointmentId) => changeVisit('cancel', appointmentId, cancelled(appointmentId)),
+    restore: async (previous) => (await commit('restore', visitRestored(previous))) !== null,
     changeClinic,
     revertClinic: ({ base, next }) => {
       void changeClinic(changesFrom(base, next));
     },
     newId,
-    updatePatient: async (patient) => (await commit(patientUpdated(patient))) !== null,
+    updatePatient: async (patient) => (await commit('patient', patientUpdated(patient))) !== null,
     saveFailed,
     saveFailedAgain,
     retrySave: () => answerFailure(true),
@@ -298,7 +321,7 @@ export const DataProvider = ({ db, initial, restored: initiallyRestored, childre
     resetDemo: async (empty = false) => {
       if (!__DEV__) throw new Error('The demo data is put back only in a dev build');
       const day = empty ? EMPTY_DATA : await demoDayOn(dayKeyOf(now));
-      const saved = await commit(() => day);
+      const saved = await commit('demo', () => day);
       if (!saved) return false;
       // An emptied test cloud gets the whole day, not only the rows that differ.
       await queueWrite(() => queueEverything(db));

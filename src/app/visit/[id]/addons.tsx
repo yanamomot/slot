@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { Check } from '@/ui/icons';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -56,6 +56,8 @@ const VisitAddons = () => {
     else router.back();
   };
   useBackPress(leave);
+  // Cancelled while open (a sync): no save can be taken any more, and the card says why.
+  if (appointment.status !== 'active') return <Redirect href={{ pathname: '/visit/[id]', params: { id } }} />;
 
   const save = async (anyway: boolean) => {
     const outcome = addonsChangeOutcome(data.clinic, appointment, picks, data.now);

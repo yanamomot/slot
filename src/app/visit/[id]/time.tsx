@@ -8,6 +8,7 @@ import { canChange } from '@/data/visit';
 import { FreeTimes } from '@/features/booking/FreeTimes';
 import { NoFreeTimeCard } from '@/features/booking/NoFreeTimeCard';
 import { pickStateOf, staleText } from '@/features/booking/pick';
+import { StaleTimeBanner } from '@/features/booking/StaleTimeBanner';
 import { hoursOf } from '@/data/slots';
 import { SuggestionCard } from '@/features/booking/SuggestionCard';
 import { withPicks } from '@/features/booking/addons';
@@ -119,15 +120,7 @@ const MoveTime = () => {
             </Text>
           </Text>
         </Card>
-        {picked && pickState !== 'free' && (
-          <View accessibilityLiveRegion="polite">
-            <Banner tone="warning">
-              <Text weight="bold" color="warningText">
-                {staleText(pickState, picked.time)}
-              </Text>
-            </Banner>
-          </View>
-        )}
+        {picked && pickState !== 'free' && <StaleTimeBanner message={staleText(pickState, picked.time)} />}
         <WeekStrip
           day={day}
           today={today}

@@ -48,7 +48,8 @@ export type BookingDraft = TypedName & {
   browseDay: DayKey;
   /** What was saved, shown on "Записано!". */
   booking: Booking | null;
-  /** The saved booking being corrected ("Щось не так? Виправити"): it stays until the new one is saved. */
+  /** The saved booking being corrected ("Щось не так? Виправити"): it stays until the new one is saved. Kept
+   * after that save: the steps leaving under "Записано!" still hold its visits and must not count them. */
   correcting: Booking | null;
   /** "Записати ще когось": the same number for another person, so step 1 asks who it is. */
   anotherPerson: boolean;
@@ -213,7 +214,7 @@ export const BookingDraftProvider = ({ day, start, children }: BookingDraftProvi
         return { ...current, picks: { ...kept, [serviceId]: slot } };
       }),
     browse: (browseDay) => setDraft((current) => ({ ...current, browseDay })),
-    saved: (booking) => setDraft((current) => ({ ...current, booking, correcting: null })),
+    saved: (booking) => setDraft((current) => ({ ...current, booking })),
     correct: () => setDraft((current) => ({ ...current, booking: null, correcting: current.booking })),
     bookAnother: () =>
       setDraft((current) => ({

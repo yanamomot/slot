@@ -1,5 +1,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
+import { captureMessage } from '@sentry/react-native';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { AccessibilityInfo } from 'react-native';
 
 import BookingLayout from '@/app/book/[day]/_layout';
 import Done from '@/app/book/[day]/done';
@@ -28,7 +30,11 @@ const REPEAT = /чи це не повтор/;
 const TIME = /^\d\d:\d\d$/;
 
 /** The booking flow from step 2 for `patient`, at the gastroscopy's nearest free time, before "Записати". */
-const openTimeStep = async (database: DemoDatabase, answer: SaveFailedAnswer = 'dismiss') => {
+const openTimeStep = async (
+  database: DemoDatabase,
+  answer: SaveFailedAnswer = 'dismiss',
+  alsoBook: readonly string[] = [],
+) => {
   const app = appUnderTest(database, answer);
   await renderRouter(
     {
@@ -41,6 +47,7 @@ const openTimeStep = async (database: DemoDatabase, answer: SaveFailedAnswer = '
     { initialUrl: `/book/${today}/services?patientId=${patient.id}`, wrapper: app.wrapper },
   );
   await fireEvent.press(await screen.findByText('Гастроскопія'));
+  for (const name of alsoBook) await fireEvent.press(screen.getByText(name));
   await fireEvent.press(screen.getByText(/^Далі — час/));
   await fireEvent.press(await screen.findByText('Найближче вільне'));
   return app;
@@ -114,14 +121,39 @@ describe('saving a booking', () => {
     expect(await screen.findByText('Цей час уже минув. Виберіть інший.')).toBeOnTheScreen();
   });
 
+  it('goes back to an earlier service whose time passed while the failed save waited, and says so', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    const database = await demoDatabase();
+    const { clock, saveFailed } = await openTimeStep(database, 'retry', ['Колоноскопія']);
+    const first = pickedTime();
+    await fireEvent.press(screen.getByText(/^Далі —/));
+    await screen.findByText(/послуга 2 з 2/);
+    database.failNext();
+    saveFailed.meanwhile = () => clock.set(`${today}T${first}:00+02:00`);
+    announce.mockClear();
+
+    await fireEvent.press(screen.getByText(/^Записати/));
+
+    expect(await screen.findByText(/послуга 1 з 2/)).toBeOnTheScreen();
+    expect(screen.getByText('Цей час уже минув. Виберіть інший.')).toBeOnTheScreen();
+    expect(announce).toHaveBeenCalledWith('Цей час уже минув. Виберіть інший.');
+    expect(await bookedIn(database)).toEqual([]);
+    // Only the kind of the change: nothing about the patient or the visit.
+    expect(captureMessage).toHaveBeenCalledWith('A change was dropped as outdated: book', 'error');
+  });
+
   it('does not book a time that passed while the step was open', async () => {
     const database = await demoDatabase();
     const { clock } = await openTimeStep(database);
     const picked = pickedTime();
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    announce.mockClear();
 
     await act(() => clock.set(`${today}T${picked}:00+02:00`));
 
     expect(await screen.findByText('Цей час уже минув. Виберіть інший.')).toBeOnTheScreen();
+    expect(announce).toHaveBeenCalledWith('Цей час уже минув. Виберіть інший.');
     await fireEvent.press(screen.getByText('Записати'));
     expect(screen.queryByText('Записано!')).toBeNull();
     expect(await bookedIn(database)).toEqual([]);
@@ -143,6 +175,8 @@ describe('saving a booking', () => {
     await fireEvent.press(screen.getByText('Записати'));
 
     expect(await screen.findByText('Записано!')).toBeOnTheScreen();
+    // The time step under "Записано!" still shows what she saw: the booking she corrected is no repeat.
+    expect(screen.queryByText(REPEAT, { includeHiddenElements: true })).toBeNull();
     const visits = await bookedIn(database);
     expect(visits).toHaveLength(1);
     expect(visits[0]?.startsAt).not.toBe(first.startsAt);

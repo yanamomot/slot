@@ -1,5 +1,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
+import { captureMessage } from '@sentry/react-native';
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { AccessibilityInfo } from 'react-native';
 
 import VisitLayout from '@/app/visit/[id]/_layout';
 import MoveTime from '@/app/visit/[id]/time';
@@ -85,6 +87,8 @@ describe('saving a move', () => {
   });
 
   it('does not move to a time that passed while the failed save waited for her answer', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
     const database = await demoDatabase();
     const { clock, saveFailed, time } = await openMoveTime(database, 'retry');
     database.failNext();
@@ -96,5 +100,7 @@ describe('saving a move', () => {
     expect(screen.queryByText(/перенесено на$/)).toBeNull();
     expect((await visitIn(database)).startsAt).toBe(visit.startsAt);
     expect(await screen.findByText('Цей час уже минув. Виберіть інший.')).toBeOnTheScreen();
+    expect(announce).toHaveBeenCalledWith('Цей час уже минув. Виберіть інший.');
+    expect(captureMessage).toHaveBeenCalledWith('A change was dropped as outdated: move', 'error');
   });
 });
