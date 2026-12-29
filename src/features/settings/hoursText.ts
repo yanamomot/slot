@@ -1,5 +1,5 @@
 import { WEEKDAYS, type DailyBreak, type Weekday, type WorkingHours } from '@/data/types';
-import { joinWithDots } from '@/format/text';
+import { joinWithDots, NBSP } from '@/format/text';
 
 // The hours of a room in two short lines (9.1, 10.1, 10.3): "Пн–Пт 08:00–14:00 · Сб 09:00–12:00",
 // then the breaks and the days off, "Перерва Пн–Пт 12:00–12:30 · Сб, Нд вихідні".
@@ -51,7 +51,8 @@ type Span = { start: string; end: string };
 
 const spanText = ({ start, end }: Span) => `${start}–${end}`;
 
-/** The days in groups of the same text, in weekday order: "Пн–Пт 09:00–15:00". */
+/** The days in groups of the same text, in weekday order: "Пн–Пт 09:00–15:00". A no-break space keeps
+ * each group on the line of its hours: a wrapped "· Сб" / "09:00–12:00" leaves the hours without a day. */
 const grouped = (textOf: (day: Weekday) => string | null): string[] => {
   const groups: { text: string; days: Weekday[] }[] = [];
   for (const day of WEEKDAYS) {
@@ -61,7 +62,7 @@ const grouped = (textOf: (day: Weekday) => string | null): string[] => {
     if (group) group.days.push(day);
     else groups.push({ text, days: [day] });
   }
-  return groups.map(({ text, days }) => `${daysText(days)} ${text}`);
+  return groups.map(({ text, days }) => `${daysText(days)}${NBSP}${text}`);
 };
 
 /** The working days grouped by equal hours, then the breaks grouped by day the same way, and the days
@@ -82,7 +83,7 @@ export const hoursSummary = (
   });
   const several = WEEKDAYS.some((day) => breaksOf(day).length > 1);
   const off = WEEKDAYS.filter((day) => !byDay.has(day));
-  const offText = off.length === 0 ? null : `${daysText(off)} ${off.length === 1 ? 'вихідний' : 'вихідні'}`;
+  const offText = off.length === 0 ? null : `${daysText(off)}${NBSP}${off.length === 1 ? 'вихідний' : 'вихідні'}`;
   return {
     hours: joinWithDots(
       ...grouped((day) => {

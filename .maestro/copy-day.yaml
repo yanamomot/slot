@@ -18,10 +18,11 @@ tags: [settings]
     index: 0
     below: 'Субота'
 - tapOn: 'Готово'
-- assertVisible: 'Пн–Сб 09:00–16:00'
-- assertVisible: '.*Вт, Сб 12:30–13:30 і 13:30–14:00.*'
+# A no-break space joins the days to their hours; "." matches it.
+- assertVisible: 'Пн–Сб.09:00–16:00'
+- assertVisible: '.*Вт, Сб.12:30–13:30 і 13:30–14:00.*'
 - tapOn: 'Зберегти кабінет'
 # No visit falls into the new break or onto Saturday, so the question has nothing to move.
 - tapOn: 'Так, змінити'
 - assertVisible: 'Послуги й кабінети'
-- assertVisible: 'Пн–Сб 09:00–16:00'
+- assertVisible: 'Пн–Сб.09:00–16:00'
