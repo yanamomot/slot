@@ -18,10 +18,13 @@ export type BannerProps = {
   children: ReactNode;
   /** A button under the text, across the whole banner (13.6, 13.7). */
   action?: ReactNode;
+  /** TalkBack says a change of the text by itself; off where the caller announces it, so it is not
+   * said twice. */
+  live?: boolean;
 };
 
 /** A tinted block at the top of a step: the number from a call (2.2), a possible repeat (2.4). */
-export const Banner = ({ tone, icon, children, action }: BannerProps) => {
+export const Banner = ({ tone, icon, children, action, live = true }: BannerProps) => {
   const { colors, size, radius, space } = useTheme();
   const call = tone === 'call';
   const palette =
@@ -35,7 +38,7 @@ export const Banner = ({ tone, icon, children, action }: BannerProps) => {
 
   return (
     <View
-      accessibilityLiveRegion="polite"
+      accessibilityLiveRegion={live ? 'polite' : 'none'}
       style={{
         gap: space.md,
         paddingVertical: space.md,

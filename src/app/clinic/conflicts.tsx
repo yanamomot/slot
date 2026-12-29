@@ -1,5 +1,5 @@
 import { FlashList } from '@shopify/flash-list';
-import { Redirect } from 'expo-router';
+import { Redirect, useIsFocused } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -17,6 +17,7 @@ import { dayKeyOf } from '@/format/date';
 import { countAppointments } from '@/format/plural';
 import { serviceLabel } from '@/format/addons';
 import { capitalize } from '@/format/text';
+import { useAnnounce } from '@/hooks/useAnnounce';
 import { useBackPress } from '@/hooks/useBackPress';
 import { useGuardedRouter } from '@/hooks/useGuardedRouter';
 import { useSingleFlight } from '@/hooks/useSingleFlight';
@@ -66,6 +67,11 @@ const Conflicts = () => {
   };
   useBackPress(leave);
   const list = saving ?? live;
+  const undecided = list ? undecidedIds(list.resolutions).length : 0;
+  const reason = `Без нового часу: ${countAppointments(undecided)}. Виберіть інший час або скасуйте.`;
+  // After a refused save TalkBack says why, only while this screen is in front (not under "Інший час").
+  const focused = useIsFocused();
+  useAnnounce(refused && focused && undecided > 0 ? reason : null);
   if (!change || !list) {
     return <Redirect href="/settings" />;
   }
@@ -84,7 +90,6 @@ const Conflicts = () => {
     room: lookupIn(roomsById, appointment.roomId, 'room'),
     action: actions.get(appointment.id),
   }));
-  const undecided = undecidedIds(settled).length;
   const none = rows.length === 0;
   const saveLabel = none ? capitalize(change.saveEnding) : change.saveLabel(rows.length);
   const save = () =>
@@ -215,8 +220,9 @@ const Conflicts = () => {
       <BottomBar>
         {undecided > 0 && (
           <DisabledReason
-            reason={`Без нового часу: ${countAppointments(undecided)}. Виберіть інший час або скасуйте.`}
-            announce={refused}
+            reason={reason}
+            // Said by the announcement above instead: two channels would say it twice.
+            live={!refused}
           />
         )}
         <Button

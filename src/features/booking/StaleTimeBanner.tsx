@@ -11,7 +11,7 @@ export const StaleTimeBanner = ({ message }: { message: string }) => {
   const focused = useIsFocused();
   useAnnounce(focused ? message : null);
   return (
-    <Banner tone="warning">
+    <Banner tone="warning" live={false}>
       <Text weight="bold" color="warningText">
         {message}
       </Text>

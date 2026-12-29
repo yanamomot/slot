@@ -158,6 +158,9 @@ describe('"Інший час" for a visit of the list', () => {
     expect(await screen.findByText('Цей час уже минув. Виберіть інший.')).toBeOnTheScreen();
     // The button greys out under her finger: TalkBack says why.
     expect(announce).toHaveBeenCalledWith(expect.stringMatching(/^Без нового часу: 1.запис\./));
+    // Said once: the text's own live region would say it a second time.
+    expect(announce.mock.calls.filter(([text]) => text.startsWith('Без нового часу'))).toHaveLength(1);
+    expect(screen.getByText(/^Без нового часу/)).toHaveProp('accessibilityLiveRegion', 'none');
     expect(screen.getByRole('button', { name: 'Перенести обидва й закрити' })).toBeDisabled();
     expect(await closuresIn(database)).toEqual([]);
     expect(await visitIn(database, honchar)).toMatchObject(AS_BOOKED);
