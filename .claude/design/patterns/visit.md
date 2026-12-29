@@ -40,5 +40,11 @@ lives in `MoveDraftProvider` (`src/features/move/draft.tsx`); data changes in
 - After a move, a cancel or an add-on change the app goes back to the visit's old day and
   shows `UndoToast` (`ui/toast.md`). A card opened from booking step 1 goes back
   to that step, with the booking as it was (`useLeaveVisit`).
+- A move or add-ons screen of a visit that can no longer be changed (a sync
+  cancelled it, its day went by while open) renders `DismissTo`
+  (`src/features/navigation/DismissTo.tsx`): back to the card under it, never
+  a second card, with the reason said only from the screen in front
+  («Запис скасовано.», «Запис уже не можна перенести.»). A screen whose
+  subject leaves a list calls `useDismissWhen` (same folder) instead.
 - A patient edit says where it lands with an `info` `Banner` and saves with
   the `Check` icon (only the save button carries it).

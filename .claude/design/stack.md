@@ -57,6 +57,9 @@
 - Icons: Lucide, imported only through `src/ui/icons.tsx`
   (`design/ui/icon.md`), drawn by `react-native-svg` (native: a new native
   package needs a rebuild).
+- TalkBack hears a change through `useAnnounce` (`src/hooks/useAnnounce.ts`);
+  a screen that stays mounted under others uses `useAnnounceInFront`, so
+  only the screen in front speaks.
 - Screens read data through `useData()` (`src/data/store.tsx`, shapes in
   `src/data/types.ts`, the changes as plain functions in `src/data/changes.ts`). `src/data/demo.ts` is the demo day, for the dev
   routes, demo calls and tests.
