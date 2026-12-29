@@ -1,6 +1,8 @@
 import { describe, expect, it, jest } from '@jest/globals';
+import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { useEffect } from 'react';
+import { AccessibilityInfo } from 'react-native';
 
 import VisitLayout from '@/app/visit/[id]/_layout';
 import VisitAddons from '@/app/visit/[id]/addons';
@@ -73,8 +75,10 @@ const openCard = async (database: DemoDatabase, id: string, answer: SaveFailedAn
       'visit/[id]/service': MoveService,
       'visit/[id]/time': MoveTime,
     },
-    { initialUrl: `/visit/${id}`, wrapper: app.wrapper },
+    { initialUrl: '/', wrapper: app.wrapper },
   );
+  // Opened from the day, as she opens it: the day stays under the card.
+  await act(() => router.push(`/visit/${id}`));
   await screen.findByText('Запис');
   return app;
 };
@@ -255,11 +259,33 @@ describe('a visit cancelled while its add-ons are open', () => {
     const database = await demoDatabase();
     await tickBiopsy(database, fits);
 
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
     await cancelElsewhere(fits);
 
     expect(await screen.findByText('Запис скасовано')).toBeOnTheScreen();
+    // The card's banner mounts with it and stays silent: TalkBack is told why the screen changed.
+    expect(announce).toHaveBeenCalledWith('Запис скасовано. Доповнення не збережено.');
     expect(screen.queryByText('Зберегти')).toBeNull();
     expect(await visitIn(database, fits)).toMatchObject(plain);
+    // The card she came from, not a second one over it: "Назад" goes on to the day.
+    await fireEvent.press(screen.getByLabelText('Назад'));
+    expect(screen).toHavePathname('/');
+  });
+});
+
+describe('a visit cancelled while its new time is chosen', () => {
+  it('goes back to the card it came from', async () => {
+    await openCard(await demoDatabase(), fits);
+    await act(() => router.push(`/visit/${fits}/time`));
+    await screen.findByText('Перенести · дата й час');
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+
+    await cancelElsewhere(fits);
+
+    expect(await screen.findByText('Запис скасовано')).toBeOnTheScreen();
+    expect(announce).toHaveBeenCalledWith('Запис скасовано.');
+    await fireEvent.press(screen.getByLabelText('Назад'));
+    expect(screen).toHavePathname('/');
   });
 });
 

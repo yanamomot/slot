@@ -1,4 +1,4 @@
-import { Redirect, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { ArrowLeftRight } from '@/ui/icons';
 
 import { lookup } from '@/data/lookup';
@@ -11,6 +11,7 @@ import { isClockTime } from '@/data/slots';
 import { visitRow } from '@/features/day/dayView';
 import { useMoveDraft } from '@/features/move/draft';
 import { useMoveVisit } from '@/features/move/useMoveVisit';
+import { DismissTo } from '@/features/navigation/DismissTo';
 
 // "Інший час вручну" of a move: the rules of 4.2 on step 2 of row 5.
 const MoveManualTime = () => {
@@ -21,11 +22,15 @@ const MoveManualTime = () => {
   const { move, keeps, wanted } = useMoveVisit(id);
   const { appointment, patient } = visitRow(data, id);
   // Left open past midnight, the visit became a day gone by: there is nothing to move any more.
-  if (!canChange(appointment, data.now)) return <Redirect href={{ pathname: '/visit/[id]', params: { id } }} />;
+  // Cancelled meanwhile (a sync): TalkBack hears only the card's header, so it is told why.
+  if (!canChange(appointment, data.now))
+    return (
+      <DismissTo href={`/visit/${id}`} announce={appointment.status === 'active' ? undefined : 'Запис скасовано.'} />
+    );
   const service = lookup(data.services, draft.serviceId, 'service');
   const day = draft.browseDay;
   // A link with a time that is not one (a stale or mistyped one).
-  if (at !== undefined && !isClockTime(at)) return <Redirect href={{ pathname: '/visit/[id]/time', params: { id } }} />;
+  if (at !== undefined && !isClockTime(at)) return <DismissTo href={`/visit/${id}/time`} />;
 
   // The visit does not stand in its own way.
   const others = data.appointments.filter((item) => item.id !== appointment.id);

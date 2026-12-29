@@ -1,4 +1,4 @@
-import { Redirect, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { ArrowLeftRight } from '@/ui/icons';
 import { View } from 'react-native';
 
@@ -32,6 +32,7 @@ import { DisabledReason } from '@/ui/DisabledReason';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { StepProgress } from '@/ui/StepProgress';
 import { Text } from '@/ui/Text';
+import { DismissTo } from '@/features/navigation/DismissTo';
 
 // Step 2 of a move, "Перенести · дата й час" (5.3): a new day and time; the toast offers "Відмінити" (5.5).
 const MoveTime = () => {
@@ -45,7 +46,11 @@ const MoveTime = () => {
 
   const { appointment, patient } = visitRow(data, id);
   // Left open past midnight, the visit became a day gone by: there is nothing to move any more.
-  if (!canChange(appointment, data.now)) return <Redirect href={{ pathname: '/visit/[id]', params: { id } }} />;
+  // Cancelled meanwhile (a sync): TalkBack hears only the card's header, so it is told why.
+  if (!canChange(appointment, data.now))
+    return (
+      <DismissTo href={`/visit/${id}`} announce={appointment.status === 'active' ? undefined : 'Запис скасовано.'} />
+    );
   const service = data.services.find((item) => item.id === draft.serviceId);
   const room = service && data.rooms.find((item) => item.id === service.roomId);
   if (!service || !room) {

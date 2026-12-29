@@ -1,4 +1,4 @@
-import { Redirect, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Check } from '@/ui/icons';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -30,6 +30,7 @@ import { LeaveSheet } from '@/ui/LeaveSheet';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { SheetBox } from '@/ui/SheetBox';
 import { Text } from '@/ui/Text';
+import { DismissTo } from '@/features/navigation/DismissTo';
 
 // The add-ons of a booked visit (the add-ons design, "Changing add-ons on a visit"): any visit not
 // cancelled, a past one too. A future visit that no longer fits its time offers a move or saving anyway.
@@ -57,7 +58,8 @@ const VisitAddons = () => {
   };
   useBackPress(leave);
   // Cancelled while open (a sync): no save can be taken any more, and the card says why.
-  if (appointment.status !== 'active') return <Redirect href={{ pathname: '/visit/[id]', params: { id } }} />;
+  if (appointment.status !== 'active')
+    return <DismissTo href={`/visit/${id}`} announce="Запис скасовано. Доповнення не збережено." />;
 
   const save = async (anyway: boolean) => {
     const outcome = addonsChangeOutcome(data.clinic, appointment, picks, data.now);
