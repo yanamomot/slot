@@ -1,0 +1,129 @@
+import { describe, expect, it, jest } from '@jest/globals';
+import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+
+import BookingLayout from '@/app/book/[day]/_layout';
+import Done from '@/app/book/[day]/done';
+import Services from '@/app/book/[day]/services';
+import TimeStep from '@/app/book/[day]/time';
+import { DEMO_NOW, demoData } from '@/data/demo';
+import { ScreenStack } from '@/features/navigation/ScreenStack';
+import { dayKeyOf } from '@/format/date';
+import { appUnderTest, demoDatabase, type DemoDatabase } from '@/testing/app.testing';
+
+jest.mock('@/data/cloud/client', () => ({
+  countInCloud: () => Promise.reject(new Error('No cloud in a screen test')),
+  readFromCloud: () => Promise.reject(new Error('No cloud in a screen test')),
+  sendToCloud: () => Promise.reject(new Error('No cloud in a screen test')),
+}));
+jest.mock('@/features/calls/CallsProvider', () => ({ useCalls: () => ({ activeCall: null }) }));
+
+const today = dayKeyOf(DEMO_NOW);
+const patient = demoData.patients.find(
+  ({ id }) => !demoData.appointments.some((item) => item.patientId === id && dayKeyOf(item.startsAt) === today),
+);
+if (!patient) throw new Error('The demo day has no patient free today');
+
+/** Step 2 of a booking for `patient`, today. */
+const openServices = async (database: DemoDatabase) => {
+  const app = appUnderTest(database);
+  await renderRouter(
+    {
+      _layout: () => <ScreenStack />,
+      'book/[day]/_layout': BookingLayout,
+      'book/[day]/services': Services,
+      'book/[day]/time': TimeStep,
+      'book/[day]/done': Done,
+    },
+    { initialUrl: `/book/${today}/services?patientId=${patient.id}`, wrapper: app.wrapper },
+  );
+  await screen.findByText('Гастроскопія');
+  return app;
+};
+
+/** Taps "Найближче вільне" of the open time step and gives the time it says, of today. */
+const takeNearest = async (): Promise<string> => {
+  const nearest = await screen.findByText(/^Сьогодні о/);
+  const time = /(\d\d:\d\d)/.exec(String(nearest.props.children))?.[1];
+  if (!time) throw new Error('The nearest free time is not today');
+  await fireEvent.press(nearest);
+  return time;
+};
+
+const demoIds = new Set(demoData.appointments.map(({ id }) => id));
+const bookedIn = async (database: DemoDatabase) =>
+  (await database.read()).appointments.filter((item) => !demoIds.has(item.id) && item.status === 'active');
+
+/** Steps 2 and 3 for a gastroscopy and a kidney ultrasound: the gastroscopy at its nearest free time of
+ * today, the ultrasound at the time suggested after it. Gives both times. */
+const pickBoth = async () => {
+  await fireEvent.press(screen.getByText('Гастроскопія'));
+  await fireEvent.press(screen.getByText('УЗІ нирок'));
+  await fireEvent.press(screen.getByText(/^Далі — час/));
+  const first = await takeNearest();
+  await fireEvent.press(screen.getByText('Далі — УЗІ нирок'));
+  return { first, second: await suggestedAfterFirst() };
+};
+
+/** The time step 3 suggests, and picks, for the second service: right after the first. */
+const suggestedAfterFirst = async (): Promise<string> => {
+  await screen.findByText('Найближче після першої послуги');
+  const [, value] = screen.getAllByText(/^(Найближче після першої послуги|\d\d:\d\d)$/);
+  if (!value) throw new Error('No time suggested after the first service');
+  return String(value.props.children);
+};
+
+describe('a booking of two services', () => {
+  it('saves both visits at the times picked', async () => {
+    const database = await demoDatabase();
+    await openServices(database);
+    const { first, second } = await pickBoth();
+
+    await fireEvent.press(screen.getByText('Записати обидві'));
+
+    expect(await screen.findByText('Записано!')).toBeOnTheScreen();
+    const starts = (await bookedIn(database)).map(({ startsAt }) => startsAt).sort();
+    expect(starts).toEqual([`${today}T${first}:00+02:00`, `${today}T${second}:00+02:00`]);
+  });
+
+  it('goes back to the first time when it passed before "Записати обидві", and saves nothing', async () => {
+    const database = await demoDatabase();
+    const { clock } = await openServices(database);
+    const { first } = await pickBoth();
+    await act(() => clock.set(`${today}T${first}:00+02:00`));
+
+    await fireEvent.press(screen.getByText('Записати обидві'));
+
+    expect(await screen.findByText('Коли гастроскопія?')).toBeOnTheScreen();
+    expect(screen.getByText('Цей час уже минув. Виберіть інший.')).toBeOnTheScreen();
+    expect(await bookedIn(database)).toEqual([]);
+  });
+
+  it('suggests the second time again when the first one changes', async () => {
+    await openServices(await demoDatabase());
+    const { second } = await pickBoth();
+
+    await fireEvent.press(screen.getByLabelText('Назад'));
+    const later = (await screen.findAllByText(/^\d\d:\d\d$/)).find((item) => String(item.props.children) > second);
+    if (!later) throw new Error('No free time after the second one');
+    await fireEvent.press(later);
+    await fireEvent.press(screen.getByText('Далі — УЗІ нирок'));
+
+    const again = await suggestedAfterFirst();
+    expect(again).not.toBe(second);
+    expect(again > String(later.props.children)).toBe(true);
+  });
+});
+
+describe('the add-ons of a service', () => {
+  it('go with the service when it is unticked', async () => {
+    await openServices(await demoDatabase());
+    await fireEvent.press(screen.getByText('Гастроскопія'));
+    await fireEvent.press(await screen.findByLabelText(/^Гастроскопія: Біопсія/));
+    expect(screen.getByLabelText(/^Гастроскопія: Біопсія/)).toBeChecked();
+
+    await fireEvent.press(screen.getByText('Гастроскопія'));
+    await fireEvent.press(screen.getByText('Гастроскопія'));
+
+    expect(await screen.findByLabelText(/^Гастроскопія: Біопсія/)).not.toBeChecked();
+  });
+});

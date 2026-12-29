@@ -7,9 +7,10 @@ import { nodeDb } from '@/data/db/nodeDb.testing';
 import { EMPTY_DATA, loadAll, saveChanges, type StoredData } from '@/data/db/repository';
 import { DEMO_NOW, demoData } from '@/data/demo';
 import { DataProvider, useData } from '@/data/store';
-import { UndoProvider } from '@/data/undo';
+import { UndoProvider, useUndo } from '@/data/undo';
 import { ThemeProvider } from '@/theme/theme';
 import { ToastAreaProvider } from '@/ui/toastArea';
+import { UndoToast } from '@/ui/UndoToast';
 
 /** The demo day in a SQLite of Node, as the app holds it on the phone after "slot://dev/reset". `failNext`
  * makes the next writes fail, as a full phone would. */
@@ -129,4 +130,18 @@ export const appUnderTest = ({ db, initial }: DemoDatabase, answer: SaveFailedAn
     </ThemeProvider>
   );
   return { wrapper: AppWrapper, clock, saveFailed };
+};
+
+/** The day a screen goes back to after a change, with only the real "Відмінити" toast of the root layout. */
+export const DayWithUndo = () => {
+  const { undoOffer, dismissUndo } = useUndo();
+  return undoOffer ? (
+    <UndoToast
+      text={undoOffer.text}
+      detail={undoOffer.detail}
+      seconds={60}
+      onUndo={undoOffer.undo}
+      onEnd={dismissUndo}
+    />
+  ) : null;
 };

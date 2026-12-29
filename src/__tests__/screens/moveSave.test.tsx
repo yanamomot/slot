@@ -4,12 +4,16 @@ import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import VisitLayout from '@/app/visit/[id]/_layout';
 import MoveTime from '@/app/visit/[id]/time';
 import { DEMO_NOW, demoData } from '@/data/demo';
-import { useUndo } from '@/data/undo';
 import { canChange } from '@/data/visit';
 import { ScreenStack } from '@/features/navigation/ScreenStack';
 import { dayKeyOf } from '@/format/date';
-import { appUnderTest, demoDatabase, type DemoDatabase, type SaveFailedAnswer } from '@/testing/app.testing';
-import { UndoToast } from '@/ui/UndoToast';
+import {
+  appUnderTest,
+  DayWithUndo,
+  demoDatabase,
+  type DemoDatabase,
+  type SaveFailedAnswer,
+} from '@/testing/app.testing';
 
 jest.mock('@/data/cloud/client', () => ({
   countInCloud: () => Promise.reject(new Error('No cloud in a screen test')),
@@ -29,27 +33,13 @@ const marked = {
   ),
 };
 
-/** The day the app goes back to after a move, with the real "Відмінити" toast of the root layout. */
-const DayAfterMove = () => {
-  const { undoOffer, dismissUndo } = useUndo();
-  return undoOffer ? (
-    <UndoToast
-      text={undoOffer.text}
-      detail={undoOffer.detail}
-      seconds={60}
-      onUndo={undoOffer.undo}
-      onEnd={dismissUndo}
-    />
-  ) : null;
-};
-
 /** Step 2 of the move of `visit`, at the first free time of today, before "Перенести". */
 const openMoveTime = async (database: DemoDatabase, answer: SaveFailedAnswer = 'dismiss') => {
   const app = appUnderTest(database, answer);
   await renderRouter(
     {
       _layout: () => <ScreenStack />,
-      index: DayAfterMove,
+      index: DayWithUndo,
       'visit/[id]/_layout': VisitLayout,
       'visit/[id]/time': MoveTime,
     },
