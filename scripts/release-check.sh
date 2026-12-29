@@ -20,6 +20,10 @@ build_id=${2:-}
   fail "the environment is preview or production, not '$environment'"
 project=$([[ $environment == preview ]] && echo slot-test || echo slot-prod)
 
+# Taken out of the environment at once, so the checks and tools started below never inherit the password.
+db_url=${RELEASE_DB_URL:-}
+unset RELEASE_DB_URL
+
 # A separate assignment, so outside a checkout set -e stops here instead of running `cd ""`.
 root=$(git rev-parse --show-toplevel)
 cd "$root"
@@ -27,9 +31,6 @@ cd "$root"
 changes=$(git status --porcelain --untracked-files=normal)
 [[ -z $changes ]] || fail "the working tree is not clean, commit first:"$'\n'"$changes"
 
-# Taken out of the environment at once, so the checks and tools started below never inherit the password.
-db_url=${RELEASE_DB_URL:-}
-unset RELEASE_DB_URL
 # Asked before the long checks, so she is not called back to the terminal minutes later.
 if [[ -z $db_url ]]; then
   [[ -t 0 ]] || fail "type the session pooler URL of $project when asked (run this in your own terminal), or set RELEASE_DB_URL in the shell"
@@ -37,7 +38,6 @@ if [[ -z $db_url ]]; then
   echo
 fi
 [[ -n $db_url ]] || fail "no database URL of $project"
-
 
 npm run typecheck
 npm run lint

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 
@@ -14,6 +14,8 @@ const KEYS = {
   'Sentry user token': `sntry${'u_'}abc123`,
   'private key': `-----BEGIN RSA PRIVATE ${'KEY'}-----`,
   'database URL with a password': `postgres${'://'}postgres:fake-pass@db.example.com:5432/postgres`,
+  'postgresql URL with a password': `postgresql${'://'}postgres:fake-pass@db.example.com:5432/postgres`,
+  JWT: `eyJhb${'GciOiJIUzI1NiIsInR5cCI6IkpXVCJ9'}`,
 };
 
 let root: string;
@@ -24,11 +26,10 @@ beforeEach(() => {
   repo = join(root, 'repo');
   mkdirSync(repo);
   mkdirSync(join(root, 'bin'));
-  // The typecheck and ESLint stand-ins pass: only the key check is under test.
-  for (const name of ['npm', 'npx']) {
-    writeFileSync(join(root, 'bin', name), '#!/bin/sh\nexit 0\n');
-    chmodSync(join(root, 'bin', name), 0o755);
-  }
+  // The typecheck and ESLint stand-ins pass; npx writes the files it was given, one per line.
+  writeFileSync(join(root, 'bin', 'npm'), '#!/bin/sh\nexit 0\n');
+  writeFileSync(join(root, 'bin', 'npx'), '#!/bin/sh\nfor arg in "$@"; do echo "$arg"; done > "$LINTED"\n');
+  for (const name of ['npm', 'npx']) chmodSync(join(root, 'bin', name), 0o755);
   execFileSync('git', ['init', '--quiet'], { cwd: repo });
 });
 
@@ -41,12 +42,19 @@ const stage = (name: string, text: string) => {
   execFileSync('git', ['add', '--', name], { cwd: repo });
 };
 
-const hook = () =>
+const hook = (env: Record<string, string> = {}) =>
   spawnSync('bash', [HOOK], {
     cwd: repo,
     encoding: 'utf8',
-    env: { ...process.env, PATH: `${join(root, 'bin')}${delimiter}${process.env.PATH ?? ''}` },
+    env: {
+      ...process.env,
+      PATH: `${join(root, 'bin')}${delimiter}${process.env.PATH ?? ''}`,
+      LINTED: join(root, 'linted'),
+      ...env,
+    },
   });
+
+const linted = () => readFileSync(join(root, 'linted'), 'utf8').trim().split('\n');
 
 describe('pre-commit key check', () => {
   it('lets a file without keys through', () => {
@@ -63,6 +71,7 @@ describe('pre-commit key check', () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('config.ts');
     expect(result.stderr).not.toContain(key);
+    expect(result.stdout).not.toContain(key);
   });
 
   it('stops a key at the top of a large file', () => {
@@ -87,9 +96,30 @@ describe('pre-commit key check', () => {
     expect(hook().status).toBe(1);
   });
 
-  it('lets a database URL with a password placeholder through', () => {
-    stage('README.md', `postgres${'://'}postgres:[YOUR-PASSWORD]@db.example.com:5432/postgres\n`);
+  it('stops a key when an external diff is set', () => {
+    stage('config.ts', `${KEYS['Sentry org token']}\n`);
+
+    expect(hook({ GIT_EXTERNAL_DIFF: 'true' }).status).toBe(1);
+  });
+
+  it('stops a key in a file git takes for binary', () => {
+    stage('blob.bin', `\u0000\u0001${KEYS['Supabase secret key']}\n`);
+
+    expect(hook().status).toBe(1);
+  });
+
+  it.each(['[YOUR-PASSWORD]', '<password>'])('lets a database URL with the placeholder %s through', (placeholder) => {
+    stage('README.md', `postgres${'://'}postgres:${placeholder}@db.example.com:5432/postgres\n`);
 
     expect(hook().status).toBe(0);
+  });
+
+  it('gives ESLint every staged script, a Cyrillic or spaced name too, when the last file is not a script', () => {
+    stage('нова дата.ts', 'export const day = 1;\n');
+    stage('plain.ts', 'export const answer = 42;\n');
+    stage('zz notes.md', 'notes\n');
+
+    expect(hook().status).toBe(0);
+    expect(linted()).toEqual(['eslint', '--max-warnings', '0', 'plain.ts', 'нова дата.ts']);
   });
 });

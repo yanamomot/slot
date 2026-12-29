@@ -12,8 +12,9 @@ leaking=""
 # -z keeps a Cyrillic name as it is (git quotes it otherwise); the flags keep a colour or external diff setting
 # from hiding the lines. Each diff is read whole before grep, so grep stopping early cannot break the pipe.
 while IFS= read -r -d '' file; do
-  added=$(git --literal-pathspecs diff --cached --no-color --no-ext-diff --no-textconv -U0 -- "$file")
-  if grep -qE "$keys" <<<"$added"; then leaking+="$file"$'\n'; fi
+  # --text and the C locale: a file git takes for binary, or one with bytes that are not UTF-8, is read too.
+  added=$(git --literal-pathspecs diff --cached --text --no-color --no-ext-diff --no-textconv -U0 -- "$file")
+  if LC_ALL=C grep -qE "$keys" <<<"$added"; then leaking+="$file"$'\n'; fi
 done < <(git diff --cached --name-only -z --diff-filter=d)
 if [[ -n $leaking ]]; then
   echo "pre-commit: something like a key is staged in these files; take it out of the commit:" >&2
@@ -24,10 +25,11 @@ fi
 # A commit that only deletes files can still break the types of what stays.
 npm run -s typecheck
 
-staged=$(git diff --cached --name-only --diff-filter=ACMR)
-
-lintable=$(grep -E '\.(ts|tsx|js|mjs|cjs)$' <<<"$staged" || true)
-if [[ -n $lintable ]]; then
-  # shellcheck disable=SC2086 # one file per word: the repo's paths have no spaces
-  npx eslint --max-warnings 0 $lintable
+# Read with -z into an array, so a name with spaces or Cyrillic letters reaches ESLint as it is.
+lintable=()
+while IFS= read -r -d '' file; do
+  if [[ $file =~ \.(ts|tsx|js|mjs|cjs)$ ]]; then lintable+=("$file"); fi
+done < <(git diff --cached --name-only -z --diff-filter=ACMR)
+if [[ ${#lintable[@]} -gt 0 ]]; then
+  npx eslint --max-warnings 0 "${lintable[@]}"
 fi
