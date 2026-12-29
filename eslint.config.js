@@ -26,6 +26,15 @@ const scrollRules = [
   },
 ];
 
+// A stack of screens is a ScreenStack: it holds a leaving screen's data after a save (ScreenDataProvider) and
+// paints the app's background. A bare expo-router Stack drops both, so a saved screen flashes empty.
+const stackRules = [
+  {
+    selector: "JSXOpeningElement[name.name='Stack']",
+    message: 'Make a stack of screens with ScreenStack (features/navigation/ScreenStack), not a bare Stack.',
+  },
+];
+
 // Lucide's main entry lists every icon and Metro bundles all of them: icons come from src/ui/icons.tsx.
 const LUCIDE_ENTRY = {
   name: 'lucide-react-native',
@@ -61,11 +70,20 @@ module.exports = defineConfig([
     rules: { 'no-restricted-syntax': ['error', ...colorRules, ...clinicSaveRules] },
   },
   {
-    // The screens and their parts. The crash and restore screens are drawn outside the toast's providers,
-    // and ToastScrollView is the one place a ScrollView is wrapped.
-    files: ['src/app/**/*.{ts,tsx}', 'src/features/**/*.{ts,tsx}'],
+    // The screens and their layouts. The root layout draws the crash screen outside the toast's providers.
+    files: ['src/app/**/*.{ts,tsx}'],
+    ignores: ['src/app/_layout.tsx'],
+    rules: { 'no-restricted-syntax': ['error', ...colorRules, ...clinicSaveRules, ...scrollRules, ...stackRules] },
+  },
+  {
+    files: ['src/app/_layout.tsx'],
+    rules: { 'no-restricted-syntax': ['error', ...colorRules, ...clinicSaveRules, ...stackRules] },
+  },
+  {
+    // The parts of the screens. The restore screen is drawn outside the toast's providers, and ToastScrollView
+    // is the one place a ScrollView is wrapped.
+    files: ['src/features/**/*.{ts,tsx}'],
     ignores: [
-      'src/app/_layout.tsx',
       'src/features/sync/RestoreScreen.tsx',
       'src/features/undo/ToastScroll.tsx',
       'src/features/settings/useClinicSave.ts',

@@ -119,11 +119,11 @@ export const sameSlot = (a: Slot | null, b: Slot | null): boolean =>
 // "після першої послуги": the number, not the name, so the service name needs no case.
 const ORDINALS_GENITIVE = ['першої', 'другої', 'третьої', 'четвертої', 'п’ятої', 'шостої', 'сьомої', 'восьмої'];
 
-/** The words of the suggestion card: what it offers and when. */
 /** The value of a "Найближче вільне" card, "Сьогодні об 11:00" or "Пт, 2 січня о 09:00". */
 export const nearestText = ({ day, time }: Slot, today: DayKey): string =>
   `${day === today ? 'Сьогодні' : formatShortDate(day)} ${formatAt(time)}`;
 
+/** The words of the suggestion card: what it offers and when. */
 export const suggestionText = (
   suggestion: Suggestion,
   today: DayKey,

@@ -204,7 +204,7 @@ const DayScreen = () => {
         ) : (
           <>
             {/* Tomorrow's calls do not depend on today: an empty day or room filter keeps the way to them. */}
-            {callRound && <View style={{ paddingHorizontal: space.lg }}>{callRound}</View>}
+            {callRound && <View style={{ paddingHorizontal: space.lg, paddingBottom: space.sm }}>{callRound}</View>}
             <EmptyDay
               day={day}
               past={view.kind === 'past'}
