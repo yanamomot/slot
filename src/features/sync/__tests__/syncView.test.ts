@@ -84,8 +84,8 @@ describe('waitOutlookOf', () => {
 describe('headerLineOf', () => {
   it('says the words of the prototype', () => {
     expect(headerLineOf({ kind: 'saved' })).toBe('Усе збережено');
-    expect(headerLineOf({ kind: 'offline', pending: 3, stuck: false })).toBe('Чекає інтернету\u00A0· 3 зміни');
-    expect(headerLineOf({ kind: 'offline', pending: 1, stuck: false })).toBe('Чекає інтернету\u00A0· 1 зміна');
+    expect(headerLineOf({ kind: 'offline', pending: 3, stuck: false })).toBe('Чекає інтернету\u00A0· 3\u00A0зміни');
+    expect(headerLineOf({ kind: 'offline', pending: 1, stuck: false })).toBe('Чекає інтернету\u00A0· 1\u00A0зміна');
     expect(headerLineOf({ kind: 'cloudDown', stuck: false })).toBe('Хмара недоступна');
     expect(headerLineOf({ kind: 'relogin', stuck: false })).toBe('Не зберігається в хмару');
   });

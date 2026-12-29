@@ -10,4 +10,4 @@ tags: [visit]
 - tapOn: 'Скасувати запис'
 - tapOn: 'Так, скасувати'
 - assertVisible: 'Вівторок, 15.*'
-- assertVisible: 'Сьогодні.*8 записів'
+- assertVisible: 'Сьогодні.*8.записів'

@@ -10,7 +10,7 @@ tags: [booking]
 - assertVisible: 'Мельник Петро'
 - assertVisible: 'Уже 2 рази не прийшов.*'
 - tapOn: 'Далі — вибрати послугу'
-- assertVisible: 'Далі — час.*1 послуга'
+- assertVisible: 'Далі — час.*1.послуга'
 - tapOn: 'Далі — час.*'
 - tapOn: 'Найближче вільне'
 - tapOn: 'Записати'

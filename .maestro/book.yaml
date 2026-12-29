@@ -14,4 +14,4 @@ tags: [booking]
 - assertVisible: 'Записано!'
 - tapOn: 'Готово'
 - assertVisible: 'Вівторок, 15.*'
-- assertVisible: 'Сьогодні.*10 записів'
+- assertVisible: 'Сьогодні.*10.записів'

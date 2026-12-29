@@ -42,7 +42,7 @@ appId: com.yanamomot.slot
     timeout: 30000
 - back
 - assertVisible: 'Вівторок, 15.*'
-- assertVisible: 'Сьогодні.*9 записів'
+- assertVisible: 'Сьогодні.*9.записів'
 # The day list scrolls to "now" after it draws; a tap during that is lost.
 - waitForAnimationToEnd:
     timeout: 10000

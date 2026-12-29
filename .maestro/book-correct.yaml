@@ -20,4 +20,4 @@ tags: [booking]
 - assertVisible: 'Які послуги.*'
 - back
 - back
-- assertVisible: 'Сьогодні.*10 записів'
+- assertVisible: 'Сьогодні.*10.записів'

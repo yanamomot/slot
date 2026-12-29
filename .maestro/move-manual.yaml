@@ -20,7 +20,7 @@ tags: [visit]
 - assertVisible: 'Час вручну'
 - assertVisible: 'Перенести на 12:45'
 - tapOn: 'Перенести на 12:45'
-- assertVisible: 'Сьогодні.*9 записів'
+- assertVisible: 'Сьогодні.*9.записів'
 - scrollUntilVisible:
     element: 'Лисенко Ганна'
 - tapOn: 'Лисенко Ганна'

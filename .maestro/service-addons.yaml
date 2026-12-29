@@ -6,7 +6,7 @@ tags: [settings]
 - tapOn: 'Налаштування'
 - tapOn: 'Послуги й кабінети.*'
 # The demo's Гастроскопія offers Біопсія and Седація.
-- assertVisible: '.*2 доповнення.*'
+- assertVisible: '.*2.доповнення.*'
 - tapOn: 'Змінити: Гастроскопія,.*'
 - scrollUntilVisible:
     element: 'Додати доповнення'
@@ -25,7 +25,7 @@ tags: [settings]
 - inputText: '300'
 - hideKeyboard
 - tapOn: 'Зберегти послугу'
-- assertVisible: '.*3 доповнення.*'
+- assertVisible: '.*3.доповнення.*'
 - tapOn: 'Змінити: Гастроскопія,.*'
 - scrollUntilVisible:
     element: 'Хромоскопія'

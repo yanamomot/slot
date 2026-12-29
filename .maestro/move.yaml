@@ -16,7 +16,7 @@ tags: [visit]
 - tapOn: '12:45'
 - tapOn: 'Перенести'
 - assertVisible: 'Вівторок, 15.*'
-- assertVisible: 'Сьогодні.*9 записів'
+- assertVisible: 'Сьогодні.*9.записів'
 - scrollUntilVisible:
     element: 'Лисенко Ганна'
 - tapOn: 'Лисенко Ганна'

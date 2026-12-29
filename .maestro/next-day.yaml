@@ -6,7 +6,7 @@ tags: [day]
 # A day picked in the strip: the screen now holds the date, as after any booking or move.
 - tapOn: '16.грудня.*'
 - tapOn: '15.грудня.*'
-- assertVisible: 'Сьогодні.*9 записів'
+- assertVisible: 'Сьогодні.*9.записів'
 - openLink: slot://dev/clock?at=next-morning
 - extendedWaitUntil:
     visible: 'Clock pinned'
