@@ -2,7 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 
 import { DEMO_NOW, appointments, closures, dailyBreaks, workingHours } from '@/data/demo';
 
-import { ceilToStep, freeTimes, hoursOf, nearestFree, noFreeReason, overlapsWith, type ScheduleData } from '../slots';
+import { freeTimes, hoursOf, nearestFree, noFreeReason, overlapsWith, type ScheduleData } from '../slots';
 import { demoId } from '@/data/demoIds';
 import type { ClockTime } from '@/data/types';
 import { isoAt, type DayKey } from '@/format/date';
@@ -217,21 +217,6 @@ describe('closures (row 11)', () => {
   it('keeps visits out of closed time of every room', () => {
     expect(freeTimes(closedTime, demoId('room-endo'), '2026-12-17', 60, DEMO_NOW)).toEqual(['08:00', '13:00']);
     expect(freeTimes(closedTime, demoId('room-us'), '2026-12-17', 60, DEMO_NOW)).toEqual(['13:30', '14:30']);
-  });
-});
-
-describe('a time on the wheel step', () => {
-  it('keeps a time already on the step', () => {
-    expect(ceilToStep('09:35', 5)).toBe('09:35');
-  });
-
-  it('moves a time off the step to the next one, so it never lands on the visit before it', () => {
-    expect(ceilToStep('09:37', 5)).toBe('09:40');
-    expect(ceilToStep('09:58', 5)).toBe('10:00');
-  });
-
-  it('stays on the last step of the day instead of passing midnight', () => {
-    expect(ceilToStep('23:58', 5)).toBe('23:55');
   });
 });
 

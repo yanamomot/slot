@@ -1,9 +1,7 @@
-import { WHEEL_STEP_MIN } from '@/config';
 import { lookup } from '@/data/lookup';
 import {
   addMinutesToClock,
   breaksOf,
-  ceilToStep,
   closuresOf,
   hoursOf,
   overlaps,
@@ -82,11 +80,9 @@ export const manualClashes = (
   };
 };
 
-/** Where the wheels start: the time picked on the step before, else the room's opening. A free time can
- * sit off the wheel's step (an add-on of 7 minutes ends a visit at 09:37): the wheels take the next
- * mark, which is still free of the visit before. */
+/** The time the field starts with: the time picked on the step before, else the room's opening. */
 export const initialManualTime = (at: ClockTime | undefined, opening: ClockTime | undefined): ClockTime =>
-  ceilToStep(at ?? opening ?? '00:00', WHEEL_STEP_MIN);
+  at ?? opening ?? '00:00';
 
 export type ManualRequest = Omit<ManualTime, 'time'> & {
   start: ClockTime;

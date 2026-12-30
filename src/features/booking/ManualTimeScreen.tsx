@@ -13,10 +13,10 @@ import { useTheme } from '@/theme/theme';
 import { Banner } from '@/ui/Banner';
 import { BottomBar } from '@/ui/BottomBar';
 import { Button } from '@/ui/Button';
-import { ClockWheels } from '@/ui/ClockWheels';
 import { DisabledReason } from '@/ui/DisabledReason';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
+import { TimeInput, UNFINISHED_TIME } from '@/ui/TimeInput';
 
 import { initialManualTime, manualTimeView, type ManualData, type PatientSpan } from './manualTime';
 
@@ -74,9 +74,12 @@ export const ManualTimeScreen = ({
     picked,
     now,
   });
+  const [unfinished, setUnfinished] = useState(false);
   const refusal = refusalOf?.(start) ?? null;
   // Said when it appears: the reason mounts together with its text, which a live region does not say.
+  // An unfinished time is not said: it would be heard at every first digit.
   useAnnounce(refusal);
+  const reason = unfinished ? UNFINISHED_TIME : refusal;
 
   return (
     <View style={{ flex: 1 }}>
@@ -92,8 +95,14 @@ export const ManualTimeScreen = ({
         <Text variant="caption" color="textMuted">
           Для випадків, коли лікар погодився взяти пацієнта не у вільний час.
         </Text>
-        <ClockWheels value={start} onChange={setStart} />
-        {/* Stays mounted, so TalkBack says a warning as the wheels bring it up. */}
+        <TimeInput
+          time={start}
+          accessibilityLabel="Час"
+          size="large"
+          onChange={setStart}
+          onUnfinished={setUnfinished}
+        />
+        {/* Stays mounted, so TalkBack says a warning as a typed time brings it up. */}
         <View accessibilityLiveRegion="polite">
           {!future && (
             <Banner tone="warning">
@@ -131,12 +140,12 @@ export const ManualTimeScreen = ({
         </View>
       </ToastScrollView>
       <BottomBar gap="md">
-        {refusal !== null && <DisabledReason reason={refusal} />}
+        {reason !== null && <DisabledReason reason={reason} />}
         <Button
           label={saveLabel(start)}
           icon={saveIcon}
           size="large"
-          disabled={!future || refusal !== null}
+          disabled={!future || reason !== null}
           onPress={() => onSave(start)}
         />
         <Button label="Назад до вільного часу" variant="outline" onPress={() => router.back()} />

@@ -152,8 +152,8 @@ describe('the screen of a time set by hand', () => {
     ]);
   });
 
-  it('starts the wheels on the next mark after the time picked, else the opening, else the first wheel', () => {
-    expect(initialManualTime('09:37', '08:00')).toBe('09:40');
+  it('starts at the time picked, else the opening, else midnight', () => {
+    expect(initialManualTime('09:37', '08:00')).toBe('09:37');
     expect(initialManualTime(undefined, '08:00')).toBe('08:00');
     expect(initialManualTime(undefined, undefined)).toBe('00:00');
   });

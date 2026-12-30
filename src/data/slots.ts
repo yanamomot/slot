@@ -4,7 +4,6 @@ import {
   dayKeyOf,
   DAYS_PER_WEEK,
   formatTime,
-  HOURS_PER_DAY,
   isoWeekdayOf,
   MINUTES_PER_HOUR,
   momentOf,
@@ -47,13 +46,6 @@ const clockOf = (minutes: number): ClockTime =>
   `${String(Math.floor(minutes / MINUTES_PER_HOUR)).padStart(2, '0')}:${String(minutes % MINUTES_PER_HOUR).padStart(2, '0')}`;
 
 export const addMinutesToClock = (time: ClockTime, minutes: number): ClockTime => clockOf(minutesOf(time) + minutes);
-
-/** The time moved up to the next mark of a step of minutes (09:37 → 09:40 for 5), but never past the
- * day's last mark, for the time wheels that only hold such marks. */
-export const ceilToStep = (time: ClockTime, step: number): ClockTime => {
-  const lastMark = HOURS_PER_DAY * MINUTES_PER_HOUR - step;
-  return clockOf(Math.min(Math.ceil(minutesOf(time) / step) * step, lastMark));
-};
 
 /** The closures of a room (its own and those of all rooms) on a day. */
 export const closuresOf = (data: Pick<ScheduleData, 'closures'>, roomId: string, day: DayKey): Closure[] =>

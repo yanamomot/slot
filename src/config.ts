@@ -8,9 +8,6 @@ export const CLINIC_TIME_ZONE = 'Europe/Kyiv';
  * only stops the search when a room's every day is booked out, which a year never is in practice. */
 export const NEAREST_FREE_SEARCH_DAYS = 366;
 
-/** Step of the minute wheels: "Інший час вручну" (4.2) and the length of a procedure in settings. */
-export const WHEEL_STEP_MIN = 5;
-
 /** Steps of a booking: who, which procedures, when (2.2–2.4). */
 export const BOOKING_STEPS = 3;
 

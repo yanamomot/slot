@@ -3,7 +3,15 @@ import { describe, expect, it } from '@jest/globals';
 import { appointments, closures, dailyBreaks, rooms, services, workingHours } from '@/data/demo';
 import type { ClinicState, ServiceAddon } from '@/data/types';
 
-import { lengthForBooked, serviceBlocker, withAddons, withLengthForBooked, withService } from '../service';
+import {
+  durationDraftOf,
+  durationOf,
+  lengthForBooked,
+  serviceBlocker,
+  withAddons,
+  withLengthForBooked,
+  withService,
+} from '../service';
 import { demoId } from '@/data/demoIds';
 
 const clinic: ClinicState = { rooms, services, serviceAddons: [], workingHours, dailyBreaks, closures, appointments };
@@ -100,12 +108,18 @@ describe('add-ons of a procedure', () => {
 });
 
 describe('serviceBlocker', () => {
-  const form = { roomId: demoId('room-us'), name: 'УЗІ', durationMin: 30, price: '500', addons: [] };
+  const form = {
+    roomId: demoId('room-us'),
+    name: 'УЗІ',
+    duration: { hours: '0', minutes: '30' },
+    price: '500',
+    addons: [],
+  };
 
   it('names the first thing missing', () => {
     expect(serviceBlocker({ ...form, roomId: null, name: '' })).toBe('Виберіть кабінет');
     expect(serviceBlocker({ ...form, name: '  ' })).toBe('Напишіть назву послуги');
-    expect(serviceBlocker({ ...form, durationMin: 0 })).toBe('Виберіть тривалість');
+    expect(serviceBlocker({ ...form, duration: { hours: '', minutes: '0' } })).toBe('Напишіть тривалість');
     expect(serviceBlocker({ ...form, price: '' })).toBe('Напишіть ціну');
     const nameless = { id: 'a', name: '', minutes: '10', price: '' };
     expect(serviceBlocker({ ...form, addons: [nameless] })).toBe('Напишіть назву доповнення');
@@ -113,6 +127,26 @@ describe('serviceBlocker', () => {
 
   it('lets a complete procedure through', () => {
     expect(serviceBlocker(form)).toBeNull();
+  });
+
+  it('stops a length the fields cannot mean: 60 minutes or more, more hours than a procedure takes', () => {
+    expect(serviceBlocker({ ...form, duration: { hours: '1', minutes: '60' } })).toBe('Хвилин має бути до 59');
+    expect(serviceBlocker({ ...form, duration: { hours: '1', minutes: '59' } })).toBeNull();
+    expect(serviceBlocker({ ...form, duration: { hours: '5', minutes: '' } })).toBe('Годин має бути до 4');
+    expect(serviceBlocker({ ...form, duration: { hours: '4', minutes: '' } })).toBeNull();
+  });
+});
+
+describe('durationOf', () => {
+  it('counts the typed hours and minutes, an empty field as none', () => {
+    expect(durationOf({ hours: '1', minutes: '30' })).toBe(90);
+    expect(durationOf({ hours: '', minutes: '45' })).toBe(45);
+    expect(durationOf({ hours: '2', minutes: '' })).toBe(120);
+  });
+
+  it('opens a saved length in the two fields', () => {
+    expect(durationDraftOf(90)).toEqual({ hours: '1', minutes: '30' });
+    expect(durationDraftOf(45)).toEqual({ hours: '0', minutes: '45' });
   });
 });
 

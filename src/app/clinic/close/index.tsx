@@ -27,8 +27,6 @@ import {
   roomsText,
 } from '@/features/settings/closures';
 import { conflictsOf } from '@/features/settings/conflicts';
-import { TimeBox } from '@/features/settings/TimeBox';
-import { TimeSheet } from '@/features/settings/TimeSheet';
 import { useClinicSave } from '@/features/settings/useClinicSave';
 import { ToastScrollView } from '@/features/undo/ToastScroll';
 import { dayKeyOf, formatDayAccusative } from '@/format/date';
@@ -46,6 +44,7 @@ import { LeaveSheet } from '@/ui/LeaveSheet';
 import { RadioOption } from '@/ui/RadioOption';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { Text } from '@/ui/Text';
+import { TimeInput, UNFINISHED_TIME } from '@/ui/TimeInput';
 
 /** "Перенести обидва й закрити" (11.4). */
 const moveLabel = (count: number): string =>
@@ -68,17 +67,11 @@ const CloseTime = () => {
   // The closure "Відкрити" asks about; it stays while the sheet fades out.
   const [reopening, setReopening] = useState<Closure | null>(null);
   const [reopenAsked, setReopenAsked] = useState(false);
-  const [editing, setEditing] = useState<'start' | 'end' | null>(null);
-  // The sheet stays mounted after it closes, so it can fade out; editing keeps what it showed.
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const edit = (next: NonNullable<typeof editing>) => {
-    setEditing(next);
-    setSheetOpen(true);
-  };
 
   const today = dayKeyOf(data.now);
   const room = data.rooms.find(({ id }) => id === draft.room) ?? null;
-  const blocker = closeBlocker(draft);
+  const [unfinished, setUnfinished] = useState(false);
+  const blocker = unfinished ? UNFINISHED_TIME : closeBlocker(draft);
   const ready = blocker === null;
   // The id is made only when the closure is saved; checking the visits needs none.
   const withClosure = (id: string) => ({ ...data.clinic, closures: [...data.clinic.closures, closureOf(draft, id)] });
@@ -213,18 +206,20 @@ const CloseTime = () => {
         )}
         {draft.mode === 'time' ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-            <TimeBox
+            <TimeInput
               time={draft.start}
               accessibilityLabel="З"
               invalid={draft.start >= draft.end}
-              onPress={() => edit('start')}
+              onChange={(start) => update({ start })}
+              onUnfinished={setUnfinished}
             />
             <Text color="textMuted">–</Text>
-            <TimeBox
+            <TimeInput
               time={draft.end}
               accessibilityLabel="До"
               invalid={draft.start >= draft.end}
-              onPress={() => edit('end')}
+              onChange={(end) => update({ end })}
+              onUnfinished={setUnfinished}
             />
           </View>
         ) : (
@@ -296,15 +291,6 @@ const CloseTime = () => {
         }}
         onStay={() => setLeaving(false)}
       />
-      {editing && (
-        <TimeSheet
-          visible={sheetOpen}
-          title={editing === 'start' ? 'З' : 'До'}
-          value={draft[editing]}
-          onChange={(time) => update({ [editing]: time })}
-          onClose={() => setSheetOpen(false)}
-        />
-      )}
     </View>
   );
 };

@@ -25,7 +25,6 @@ import { BottomSheet } from '@/ui/BottomSheet';
 import { Button, type ButtonVariant } from '@/ui/Button';
 import { ButtonRow } from '@/ui/ButtonRow';
 import { Card } from '@/ui/Card';
-import { ClockWheels } from '@/ui/ClockWheels';
 import { FilterChip } from '@/ui/FilterChip';
 import { Hint } from '@/ui/Hint';
 import { IconButton } from '@/ui/IconButton';
@@ -43,7 +42,7 @@ import { Text } from '@/ui/Text';
 import { SearchField } from '@/ui/SearchField';
 import { TextField } from '@/ui/TextField';
 import { UndoToast } from '@/ui/UndoToast';
-import { Wheel } from '@/ui/Wheel';
+import { TimeInput } from '@/ui/TimeInput';
 import { demoId } from '@/data/demoIds';
 import { CopyDaySheet } from '@/features/settings/CopyDaySheet';
 import { DayBreaks } from '@/features/settings/DayBreaks';
@@ -117,7 +116,6 @@ const BUTTON_VARIANTS: readonly ButtonVariant[] = [
 const LONG_NAME = 'Костянтинопольська-Білоцерківська Олександра-Вікторія';
 const LONG_SERVICE = 'УЗІ черевної порожнини та заочеревинного простору · 45\u00A0хв';
 
-const WHEEL_HOURS = ['08', '09', '10', '11', '12', '13', '14', '15', '16'];
 const KIT_TIMES = ['08:30', '09:15', '10:00', '12:45'] as const;
 
 const KIT_BREAKS = [
@@ -167,7 +165,6 @@ const UiKitScreen = () => {
   const [name, setName] = useState('');
   const [searchText, setSearchText] = useState('Бонд');
   const [radio, setRadio] = useState('Коваль Ірина');
-  const [hour, setHour] = useState('12');
   const [clock, setClock] = useState('12:30');
   const [kitServiceId, setKitServiceId] = useState(demoId('svc-colono'));
   const [kitTime, setKitTime] = useState<string | null>('10:00');
@@ -529,7 +526,14 @@ const UiKitScreen = () => {
 
       <Section title="DayBreaks, CopyDaySheet">
         <Card style={{ padding: space.md, gap: space.md }}>
-          <DayBreaks dayName="Пн" breaks={KIT_BREAKS} faults={[false, true]} onEdit={noop} onRemove={noop} />
+          <DayBreaks
+            dayName="Пн"
+            breaks={KIT_BREAKS}
+            faults={[false, true]}
+            onChange={noop}
+            onRemove={noop}
+            onUnfinished={noop}
+          />
         </Card>
         <Button label="Відкрити CopyDaySheet" variant="outline" onPress={() => setCopyOpen(true)} />
         <CopyDaySheet visible={copyOpen} draft={KIT_ROOM} from={1} onCopy={noop} onClose={() => setCopyOpen(false)} />
@@ -548,14 +552,13 @@ const UiKitScreen = () => {
         <ServiceRow service={{ ...KIT_SERVICE, hidden: true }} color="purple" addonCount={5} onPress={noop} />
       </Section>
 
-      <Section title="Wheel">
-        <Card style={{ paddingHorizontal: space.xl }}>
-          <Wheel values={WHEEL_HOURS} value={hour} onChange={setHour} accessibilityLabel="Година" />
-        </Card>
-      </Section>
-
-      <Section title="ClockWheels (in a WheelCard)">
-        <ClockWheels value={clock} onChange={setClock} />
+      <Section title="TimeInput">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <TimeInput time={clock} accessibilityLabel="З" onChange={setClock} />
+          <Text color="textMuted">–</Text>
+          <TimeInput time="09:00" accessibilityLabel="До" invalid onChange={noop} />
+        </View>
+        <TimeInput time={clock} accessibilityLabel="Час" size="large" onChange={setClock} />
       </Section>
 
       <Section title="WeekStrip, MonthCalendar">

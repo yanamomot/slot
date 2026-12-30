@@ -3,7 +3,7 @@ import { Check, Plus } from '@/ui/icons';
 import { useState } from 'react';
 import { KeyboardAvoidingView, View } from 'react-native';
 
-import { NEW_SERVICE_DURATION_MIN, PRICE_MAX_DIGITS, SERVICE_MAX_HOURS, WHEEL_STEP_MIN } from '@/config';
+import { NEW_SERVICE_DURATION_MIN, PRICE_MAX_DIGITS, SERVICE_MAX_HOURS } from '@/config';
 import { changesFrom, type ClinicChange } from '@/data/clinicChange';
 import { useData } from '@/data/store';
 import { useUndo } from '@/data/undo';
@@ -11,7 +11,15 @@ import type { Service } from '@/data/types';
 import { useChange } from '@/features/settings/change';
 import { comingVisits, conflictsOf } from '@/features/settings/conflicts';
 import { addonDraftsOf, addonsOfDrafts, type AddonDraft } from '@/features/settings/addonDraft';
-import { asksAboutBooked, serviceBlocker, withAddons, lengthForBooked, withService } from '@/features/settings/service';
+import {
+  asksAboutBooked,
+  durationDraftOf,
+  durationOf,
+  serviceBlocker,
+  withAddons,
+  lengthForBooked,
+  withService,
+} from '@/features/settings/service';
 import { ServiceAddons } from '@/features/settings/ServiceAddons';
 import { useClinicSave } from '@/features/settings/useClinicSave';
 import { formatDuration, MINUTES_PER_HOUR } from '@/format/date';
@@ -31,12 +39,10 @@ import { ScreenHeader } from '@/ui/ScreenHeader';
 import { SheetBox } from '@/ui/SheetBox';
 import { Text } from '@/ui/Text';
 import { TextField } from '@/ui/TextField';
-import { Wheel } from '@/ui/Wheel';
-import { WheelCard } from '@/ui/WheelCard';
 import { ToastScrollView } from '@/features/undo/ToastScroll';
 
-const HOURS = Array.from({ length: SERVICE_MAX_HOURS + 1 }, (_, hour) => String(hour));
-const MINUTES = Array.from({ length: MINUTES_PER_HOUR / WHEEL_STEP_MIN }, (_, step) => String(step * WHEEL_STEP_MIN));
+const HOURS_MAX_DIGITS = String(SERVICE_MAX_HOURS).length;
+const MINUTES_MAX_DIGITS = String(MINUTES_PER_HOUR - 1).length;
 
 /** Hiding or showing saves only that flag, so what is typed in the form goes. */
 const TYPED_LOST = 'Зміни послуги, які ви ввели, не збережуться.';
@@ -59,7 +65,8 @@ const ServiceEdit = () => {
     existing?.roomId ?? base.rooms.find((item) => item.id === room)?.id ?? null,
   );
   const [name, setName] = useState(existing?.name ?? '');
-  const [minutes, setMinutes] = useState(existing?.durationMin ?? NEW_SERVICE_DURATION_MIN);
+  const [duration, setDuration] = useState(() => durationDraftOf(existing?.durationMin ?? NEW_SERVICE_DURATION_MIN));
+  const minutes = durationOf(duration);
   const [price, setPrice] = useState(existing ? String(existing.priceKop / KOPECKS_PER_HRYVNIA) : '');
   const [sheet, setSheet] = useState<'duration' | 'hide' | 'show' | 'leave' | null>(null);
   // A new procedure gets its id once: its add-ons point to it.
@@ -78,9 +85,7 @@ const ServiceEdit = () => {
   // A new procedure with only its room or length picked has nothing typed to lose.
   const unsaved = existing ? typed !== opened : name.trim() !== '' || price !== '' || addons.length > 0;
 
-  const hours = Math.floor(minutes / MINUTES_PER_HOUR);
-  const rest = minutes % MINUTES_PER_HOUR;
-  const blocker = serviceBlocker({ roomId, name, durationMin: minutes, price, addons });
+  const blocker = serviceBlocker({ roomId, name, duration, price, addons });
   const rooms = data.rooms.filter((item) => !item.hidden || item.id === roomId);
   const coming = existing ? comingVisits(data, data.now, ({ serviceId }) => serviceId === existing.id) : [];
 
@@ -199,22 +204,29 @@ const ServiceEdit = () => {
           <Text variant="caption" weight="semibold" color="textMuted">
             Тривалість
           </Text>
-          <WheelCard>
-            <Wheel
-              values={HOURS}
-              value={String(hours)}
-              onChange={(value) => setMinutes(Number(value) * MINUTES_PER_HOUR + rest)}
-              accessibilityLabel="Години"
-            />
-            <Text color="textMuted">год</Text>
-            <Wheel
-              values={MINUTES}
-              value={String(rest)}
-              onChange={(value) => setMinutes(hours * MINUTES_PER_HOUR + Number(value))}
-              accessibilityLabel="Хвилини"
-            />
-            <Text color="textMuted">хв</Text>
-          </WheelCard>
+          {/* Two equal halves, as the minutes and price of an add-on. */}
+          <View style={{ flexDirection: 'row', gap: space.md }}>
+            <View style={{ flex: 1 }}>
+              <TextField
+                label="Години"
+                accessibilityLabel="Тривалість: години"
+                value={duration.hours}
+                onChangeText={(text) => setDuration({ ...duration, hours: onlyDigits(text) })}
+                maxLength={HOURS_MAX_DIGITS}
+                numeric
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <TextField
+                label="Хвилини"
+                accessibilityLabel="Тривалість: хвилини"
+                value={duration.minutes}
+                onChangeText={(text) => setDuration({ ...duration, minutes: onlyDigits(text) })}
+                maxLength={MINUTES_MAX_DIGITS}
+                numeric
+              />
+            </View>
+          </View>
         </View>
         <TextField
           label={existing ? 'Ціна для нових записів, ₴' : 'Ціна, ₴'}

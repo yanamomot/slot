@@ -1,7 +1,9 @@
+import { SERVICE_MAX_HOURS } from '@/config';
 import { totalsOf } from '@/data/addons';
 import type { ClinicChange } from '@/data/clinicChange';
 import { lookup } from '@/data/lookup';
 import type { ClinicState, Service, ServiceAddon } from '@/data/types';
+import { MINUTES_PER_HOUR } from '@/format/date';
 
 import { addonNameMissing, type AddonDraft } from './addonDraft';
 import { comingVisits } from './conflicts';
@@ -13,17 +15,30 @@ import { comingVisits } from './conflicts';
 export type ServiceForm = {
   roomId: string | null;
   name: string;
-  durationMin: number;
+  duration: DurationDraft;
   /** Digits only. */
   price: string;
   addons: readonly AddonDraft[];
 };
 
+/** The length of a procedure as typed in its two fields, digits only; an empty field is none. */
+export type DurationDraft = { hours: string; minutes: string };
+
+export const durationOf = ({ hours, minutes }: DurationDraft): number =>
+  Number(hours) * MINUTES_PER_HOUR + Number(minutes);
+
+export const durationDraftOf = (durationMin: number): DurationDraft => ({
+  hours: String(Math.floor(durationMin / MINUTES_PER_HOUR)),
+  minutes: String(durationMin % MINUTES_PER_HOUR),
+});
+
 /** The first thing still missing in the order of the form; null when it can be saved. */
-export const serviceBlocker = ({ roomId, name, durationMin, price, addons }: ServiceForm): string | null => {
+export const serviceBlocker = ({ roomId, name, duration, price, addons }: ServiceForm): string | null => {
   if (roomId === null) return 'Виберіть кабінет';
   if (name.trim() === '') return 'Напишіть назву послуги';
-  if (durationMin <= 0) return 'Виберіть тривалість';
+  if (Number(duration.minutes) >= MINUTES_PER_HOUR) return `Хвилин має бути до ${MINUTES_PER_HOUR - 1}`;
+  if (Number(duration.hours) > SERVICE_MAX_HOURS) return `Годин має бути до ${SERVICE_MAX_HOURS}`;
+  if (durationOf(duration) <= 0) return 'Напишіть тривалість';
   if (price === '') return 'Напишіть ціну';
   return addons.some(addonNameMissing) ? 'Напишіть назву доповнення' : null;
 };

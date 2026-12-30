@@ -1,18 +1,15 @@
-import InputFilter from '@modules/input-filter/src/InputFilterModule';
-import { useRef, useState, type ComponentProps } from 'react';
-import { findNodeHandle, StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
+import { useState, type ComponentProps } from 'react';
+import { TextInput, View, type TextInputProps } from 'react-native';
 
 import { phoneMaskRest, phoneMaxLength } from '@/format/phone';
 import { spokenText } from '@/format/text';
 import { useAnnounce } from '@/hooks/useAnnounce';
 import { useTheme } from '@/theme/theme';
 
+import { allowKeys, DIGIT_KEYS, PHONE_KEYS } from './keyFilter';
+import { MaskRest } from './MaskRest';
 import { ring } from './ring';
 import { Text } from './Text';
-
-// The keys a phone field and a number field take.
-const PHONE_KEYS = '0123456789+';
-const DIGIT_KEYS = '0123456789';
 
 export type TextFieldProps = {
   label: string;
@@ -66,20 +63,8 @@ export const TextField = ({
   // The note too: «✓ Уже є в записах» appears while the focus is still in the field.
   useAnnounce(error ?? (note === undefined ? null : spokenText(note)));
 
-  const allowed = phone ? PHONE_KEYS : numeric ? DIGIT_KEYS : null;
   const maskRest = phone && !grey ? phoneMaskRest(value) : '';
-  // The keys the field takes are filtered natively, before a key is drawn: a controlled input would
-  // show a dash for a moment and only then drop it. The filter is set on focus, when the native field
-  // surely exists (right after a mount it may not yet) and always before the first key.
-  const input = useRef<TextInputInstance | null>(null);
-  const filterKeys = () => {
-    const tag = input.current === null ? null : findNodeHandle(input.current);
-    if (allowed === null || tag === null || tag === undefined) return;
-    InputFilter.allowOnly(tag, allowed).catch((error: unknown) => {
-      // The field still works and JavaScript still tidies what she types, so only Sentry hears of it.
-      console.error('Could not filter the keys of a field', error);
-    });
-  };
+  const allowed = phone ? PHONE_KEYS : numeric ? DIGIT_KEYS : null;
 
   return (
     <View style={{ gap: space.sm }}>
@@ -88,11 +73,7 @@ export const TextField = ({
       </Text>
       <View>
         <TextInput
-          ref={(node) => {
-            input.current = node;
-            if (typeof ref === 'function') ref(node);
-            else if (ref) ref.current = node;
-          }}
+          ref={ref}
           accessibilityLabel={accessibilityLabel ?? label}
           value={value}
           onChangeText={onChangeText}
@@ -104,9 +85,9 @@ export const TextField = ({
           autoCorrect={false}
           autoFocus={autoFocus}
           maxLength={maxLength ?? (phone ? phoneMaxLength(value) : undefined)}
-          onFocus={() => {
+          onFocus={(event) => {
             setFocused(true);
-            filterKeys();
+            if (allowed !== null) allowKeys(event, allowed);
           }}
           onBlur={(event) => {
             setFocused(false);
@@ -128,25 +109,7 @@ export const TextField = ({
             fontSize,
           }}
         />
-        {maskRest !== '' && (
-          // Over the field and not read out: the typed digits are left invisible, so the rest of the mask
-          // starts where they end.
-          <View
-            pointerEvents="none"
-            importantForAccessibility="no-hide-descendants"
-            style={[
-              StyleSheet.absoluteFill,
-              { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg + space.hairline },
-            ]}
-          >
-            <Text variant="title" weight="semibold" numberOfLines={1} style={{ opacity: 0 }}>
-              {value}
-            </Text>
-            <Text variant="title" weight="semibold" color="textMuted" numberOfLines={1}>
-              {maskRest}
-            </Text>
-          </View>
-        )}
+        <MaskRest value={value} rest={maskRest} inset={space.lg + space.hairline} variant="title" weight="semibold" />
       </View>
       {error !== undefined ? (
         <Text variant="caption" weight="semibold" color="dangerText">

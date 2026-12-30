@@ -1,4 +1,4 @@
-# Moves a visit from "Інший час вручну" (5.3 with the rules of 4.2): the wheels start on the time picked on
+# Moves a visit from "Інший час вручну" (5.3 with the rules of 4.2): the time field starts on the time picked on
 # step 2, and the move is saved from there.
 appId: com.yanamomot.slot
 tags: [visit]
@@ -19,6 +19,17 @@ tags: [visit]
 - tapOn: 'Інший час вручну…'
 - assertVisible: 'Час вручну'
 - assertVisible: 'Перенести на 12:45'
+# The time is typed: a focus selects it, so the digits start a new one; half typed, it cannot be saved.
+- tapOn: 'Час'
+- inputText: '12'
+# The save button and its reason sit under the keyboard while she types.
+- hideKeyboard
+- assertVisible: 'Допишіть час'
+- tapOn: '12:'
+- inputText: '45'
+- hideKeyboard
+- assertNotVisible: 'Допишіть час'
+- assertVisible: '12:45'
 - tapOn: 'Перенести на 12:45'
 - assertVisible: 'Сьогодні.*9.записів'
 - scrollUntilVisible:

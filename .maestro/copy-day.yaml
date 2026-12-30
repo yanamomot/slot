@@ -10,7 +10,7 @@ tags: [settings]
 - tapOn: 'Змінити кабінет: УЗІ,.*'
 - tapOn: 'Змінити'
 - tapOn: 'Вт: додати перерву'
-- assertVisible: 'Вт перерва з: 13:30'
+- assertVisible: 'Вт перерва з'
 - tapOn: 'Вт: копіювати на інші дні'
 - tapOn: 'Субота'
 - tapOn:

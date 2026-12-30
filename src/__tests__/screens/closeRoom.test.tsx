@@ -135,10 +135,6 @@ describe('the list of whom to call after a closure', () => {
   });
 });
 
-/** One step of a time wheel, as TalkBack moves it. */
-const step = async (wheel: 'Година' | 'Хвилини', actionName: 'increment' | 'decrement') =>
-  fireEvent(screen.getByLabelText(wheel), 'accessibilityAction', { nativeEvent: { actionName } });
-
 describe('closing a part of one day in one room', () => {
   it('lists and moves only the visit of that room inside those hours', async () => {
     const database = await demoDatabase();
@@ -147,12 +143,8 @@ describe('closing a part of one day in one room', () => {
     await fireEvent.press(screen.getByText('Частину дня'));
     await fireEvent.press(screen.getByLabelText(/^16\sгрудня, середа/));
     // From 12:00–13:00 to 11:00–12:00: the visit at 12:00 starts as the closed time ends.
-    await fireEvent.press(screen.getByLabelText('З: 12:00'));
-    await step('Година', 'decrement');
-    await fireEvent.press(screen.getByText('Готово'));
-    await fireEvent.press(screen.getByLabelText('До: 13:00'));
-    await step('Година', 'decrement');
-    await fireEvent.press(screen.getByText('Готово'));
+    await fireEvent.changeText(screen.getByLabelText('З'), '1100');
+    await fireEvent.changeText(screen.getByLabelText('До'), '1200');
 
     await fireEvent.press(screen.getByText('Закрити цей час'));
     await fireEvent.press(await screen.findByText('Далі — вибрати новий час'));
@@ -168,6 +160,18 @@ describe('closing a part of one day in one room', () => {
       (item) => demoData.appointments.find(({ id }) => id === item.id)?.startsAt !== item.startsAt,
     );
     expect(changed.map(({ id }) => id)).toEqual([demoId('apt-wed-4')]);
+  });
+
+  it('does not close while a time is only half typed, so the old time is not kept unseen', async () => {
+    await openClose(await demoDatabase());
+    await fireEvent.press(screen.getByText('Ендоскопія'));
+    await fireEvent.press(screen.getByText('Частину дня'));
+    await fireEvent.press(screen.getByLabelText(/^16\sгрудня, середа/));
+    await fireEvent.changeText(screen.getByLabelText('З'), '11');
+    expect(screen.getByText('Допишіть час')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Закрити цей час' })).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText('З'), '1100');
+    expect(screen.queryByText('Допишіть час')).toBeNull();
   });
 });
 

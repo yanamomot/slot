@@ -30,11 +30,8 @@ const borderOf = async (element: ReactElement, role: 'checkbox' | 'radio') => {
   return StyleSheet.flatten(screen.getByRole(role).props.style).borderWidth;
 };
 
-// The test renderer has no native views: each field gets one made-up tag for the filter to find.
-jest.mock('react-native', () => {
-  const native = jest.requireActual<typeof import('react-native')>('react-native');
-  return Object.defineProperty(Object.create(native), 'findNodeHandle', { value: () => 1 });
-});
+// The test renderer has no native views: a focus carries a made-up tag of the field.
+const FOCUS = { nativeEvent: { target: 7 } };
 
 afterEach(() => {
   jest.clearAllMocks();
@@ -82,8 +79,8 @@ describe('a phone field', () => {
         <TextField label="Номер телефону" value="" onChangeText={() => undefined} phone />
       </ThemeProvider>,
     );
-    await fireEvent(screen.getByLabelText('Номер телефону'), 'focus');
-    expect(InputFilter.allowOnly).toHaveBeenCalledWith(expect.any(Number), '0123456789+');
+    await fireEvent(screen.getByLabelText('Номер телефону'), 'focus', FOCUS);
+    expect(InputFilter.allowOnly).toHaveBeenCalledWith(7, '0123456789+');
   });
 
   it('a number field takes only digits from the keys', async () => {
@@ -92,8 +89,8 @@ describe('a phone field', () => {
         <TextField label="Ціна" value="" onChangeText={() => undefined} numeric maxLength={6} />
       </ThemeProvider>,
     );
-    await fireEvent(screen.getByLabelText('Ціна'), 'focus');
-    expect(InputFilter.allowOnly).toHaveBeenCalledWith(expect.any(Number), '0123456789');
+    await fireEvent(screen.getByLabelText('Ціна'), 'focus', FOCUS);
+    expect(InputFilter.allowOnly).toHaveBeenCalledWith(7, '0123456789');
   });
 
   it('stops at a whole number', async () => {

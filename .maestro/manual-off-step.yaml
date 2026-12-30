@@ -1,5 +1,5 @@
-# A free time off the 5-minute step (an add-on of 7 minutes) opens "Інший час вручну" on the next
-# mark instead of the crash screen (4.2).
+# A free time off the 5-minute step (an add-on of 7 minutes) opens "Інший час вручну" on that very time
+# instead of the crash screen (4.2).
 appId: com.yanamomot.slot
 tags: [booking]
 ---
@@ -26,6 +26,5 @@ tags: [booking]
 - tapOn: '13:22'
 - tapOn: 'Інший час вручну…'
 - assertVisible: 'Час вручну'
-# TalkBack's (and Maestro's) view of a wheel is one element: its name and the picked value.
-- assertVisible: 'Хвилини.*25'
+- assertVisible: '13:22'
 - takeScreenshot: manual

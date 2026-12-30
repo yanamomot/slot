@@ -17,8 +17,9 @@ tags: [visit]
 - scrollUntilVisible:
     element: 'Інший час вручну…'
 - tapOn: 'Інший час вручну…'
-# A value of a wheel is picked by a tap on it, as by a finger.
-- tapOn: '11'
+- tapOn: 'Час'
+- inputText: '1145'
+- hideKeyboard
 - assertVisible: '11:45–12:30 накладається на запис Гончар.*Перенести все одно\?'
 - tapOn: 'Перенести на 11:45'
 - assertVisible: 'Сьогодні.*9.записів'
