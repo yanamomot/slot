@@ -1,5 +1,5 @@
 import { isWeekend } from 'date-fns';
-import { Redirect } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { Calendar, Clock, Cloud, Lock, Phone, Search, Settings, User } from '@/ui/icons';
 import { useRef, useState, type ReactNode } from 'react';
 import { View, type ViewInstance } from 'react-native';
@@ -34,6 +34,8 @@ import { NavRow } from '@/ui/NavRow';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { RadioOption } from '@/ui/RadioOption';
 import { CheckOption } from '@/ui/CheckOption';
+import { DisabledReason } from '@/ui/DisabledReason';
+import { LeaveSheet } from '@/ui/LeaveSheet';
 import { RoomChip } from '@/ui/RoomChip';
 import { ScreenHeader } from '@/ui/ScreenHeader';
 import { SheetBox } from '@/ui/SheetBox';
@@ -50,6 +52,7 @@ import type { AddonDraft } from '@/features/settings/addonDraft';
 import type { RoomDraft } from '@/features/settings/room';
 import { ServiceAddons } from '@/features/settings/ServiceAddons';
 import { ServiceRow } from '@/features/settings/ServiceRow';
+import { AffectedVisits } from '@/features/settings/AffectedVisits';
 import { ToastScrollView } from '@/features/undo/ToastScroll';
 import { Tappable } from '@/ui/Tappable';
 
@@ -158,6 +161,7 @@ const UiKitScreen = () => {
   const { preference, setPreference } = useThemePreference();
   const insets = useSafeAreaInsets();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [leaveOpen, setLeaveOpen] = useState(false);
   const [copyOpen, setCopyOpen] = useState(false);
   const [kitAddons, setKitAddons] = useState<readonly AddonDraft[]>(KIT_ADDONS);
   const [kitChecks, setKitChecks] = useState({ hours: true, breaks: false });
@@ -169,7 +173,8 @@ const UiKitScreen = () => {
   const [kitServiceId, setKitServiceId] = useState(demoId('svc-colono'));
   const [kitTime, setKitTime] = useState<string | null>('10:00');
   const [toastKey, setToastKey] = useState(0);
-  const { now } = useData();
+  const { now, appointments } = useData();
+  const router = useRouter();
   const { activeCall, setDemoCallOn } = useCalls();
   const today = dayKeyOf(now);
   const [kitDay, setKitDay] = useState<DayKey>(today);
@@ -355,11 +360,15 @@ const UiKitScreen = () => {
         </ButtonRow>
       </Section>
 
-      <Section title="BottomBar">
+      <Section title="BottomBar, DisabledReason">
         <View style={{ backgroundColor: colors.bg }}>
           <BottomBar gap="md">
             <Button label="Готово" size="large" onPress={noop} />
             <Button label="Записати ще когось" variant="secondary" size="large" onPress={noop} />
+          </BottomBar>
+          <BottomBar>
+            <DisabledReason reason="Допишіть час" live={false} />
+            <Button label="Готово" size="large" disabled onPress={noop} />
           </BottomBar>
         </View>
       </Section>
@@ -573,7 +582,7 @@ const UiKitScreen = () => {
         <MonthCalendar selected={kitDay} today={today} isClosed={closedOnWeekend} pastDisabled onPick={setKitDay} />
       </Section>
 
-      <Section title="ScreenHeader, BottomSheet, SheetBox">
+      <Section title="ScreenHeader, BottomSheet, SheetBox, LeaveSheet">
         <ScreenHeader title="Обдзвонити на завтра" subtitle="Ср, 16 грудня · 7 записів" onBack={noop} />
         <Button label="Open BottomSheet" variant="secondary" onPress={() => setSheetOpen(true)} />
         <BottomSheet visible={sheetOpen} onClose={() => setSheetOpen(false)} title="Скасувати запис?">
@@ -595,6 +604,21 @@ const UiKitScreen = () => {
           </Text>
           <Text>12:00 Кравець Ніна</Text>
         </SheetBox>
+        <Button label="Open LeaveSheet" variant="secondary" onPress={() => setLeaveOpen(true)} />
+        <LeaveSheet
+          visible={leaveOpen}
+          subtitle="Зміни послуги не збережені."
+          onLeave={() => setLeaveOpen(false)}
+          onStay={() => setLeaveOpen(false)}
+        />
+      </Section>
+
+      <Section title="AffectedVisits">
+        {/* The screens pass the visits in time order; the same offset in every startsAt keeps the text order right. */}
+        <AffectedVisits
+          visits={[...appointments].sort((a, b) => a.startsAt.localeCompare(b.startsAt)).slice(0, 4)}
+          withWeekday
+        />
       </Section>
 
       <Section title="NavRow, IconCircle">
@@ -677,6 +701,10 @@ const UiKitScreen = () => {
             <Button label="Так, підтвердив" variant="outline" onPress={noop} />
           </ButtonRow>
         </Card>
+      </Section>
+
+      <Section title="Control page">
+        <Button label="Open the control page" variant="secondary" onPress={() => router.push('/dev/control')} />
       </Section>
     </ToastScrollView>
   );

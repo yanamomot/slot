@@ -1,42 +1,47 @@
 # Audit record
 
-Run: 2026-12-23, branch main (uncommitted), first run on a new app.
-Scope: no shared UI existed; the run set up tokens, theme, lint and tests.
-Method: tokens moved from the approved file without value changes; contrast
-computed for every text and icon pair; token screen checked in the emulator.
+Run: 2026-12-30, branch main, a re-run after typed times replaced the
+wheels. The first run (2026-12-23) set up tokens, theme, lint and tests.
+Scope: the whole profile against the code and the decisions since then
+(typed `TimeInput` and duration fields, `ring()` for a selected border,
+add-ons under their row, the native key filter, `MaskRest`, a splash
+without a disc).
+Method: the profile check of the skill; every block of `src/ui/` matched to an element
+file; the UI kit, the hours and service screens and the control page
+screenshotted on the emulator in light, dark and at `font_scale 1.3`.
 
-## Decisions confirmed by the user
+## Decisions kept from the first run
 
-- Touch area at least 52 everywhere via `hitSlop`; `touchSmall` removed.
-- Off-scale prototype values snapped to the scale (fonts 19/21 → 20,
-  23 → 24; rows 54 → 52; day cells 58 → 60).
-- `primaryText` and `primaryRing` in both palettes.
-- Inter embedded; Jest and the contrast test added now.
-- Skill steps adapted for React Native: UI kit as a dev-only app route,
-  emulator screenshots instead of Playwright fidelity, control page and the
-  profile hook postponed until shared blocks exist.
+- Touch area at least 52 via `hitSlop`; off-scale prototype values snapped
+  to the scale; primary stays `#0F766E`; font stays Inter (embedded).
+- Name, icon and splash are private branding outside git (`design/stack.md`).
 
-- Primary stays `#0F766E`. A lighter turquoise was compared on the button,
-  link, selected day and focus ring and turned down: white text on it falls
-  to about 2:1.
-- Font stays Inter, compared with Roboto: Inter is embedded so it looks
-  the same on any phone (the system font differs by maker), and its 600
-  weight renders where the system font fell back to regular.
-- Name, icon and splash are private branding outside git
-  (`design/stack.md`).
+## Changed in this run
 
-## Changed during the move
+- Index: the field row names `TimeInput`; `Wheel`, `ClockWheels` and
+  `TimeBox` are gone from the code and the profile.
+- `stack.md`: one splash image per theme, the bare mark with no disc.
+- `ui/card.md`: `highlighted` is a `primaryRing` ring from `ring()`, not a
+  thicker border.
+- `patterns/booking-step.md`: the scroll (`ToastScrollView`, paddings,
+  `StepProgress` first), `DisabledReason` over the main button, and the
+  blocks of the time step shared by booking and the move.
+- UI kit: `DisabledReason`, `LeaveSheet`, `AffectedVisits` (in time order)
+  and a link to the control page.
+- Control page `/dev/control` built (postponed in the first run until
+  shared blocks existed). Its gaps went into `booking-step.md`.
+- Stop hook `design-sync-check.py` set up (`showcase.md`, Keep current).
 
-- Room colours restructured into `roomPalettes.light|dark` (same values).
-- `shadow` written as a CSS box-shadow string (same values).
+## Not indexed, on purpose
+
+Helpers in `src/ui/` (`MaskRest`, `keyFilter`, `ring`, `brokenWord`,
+`hintPlacement`, `toast*`) and blocks of one flow (`BreakRow`,
+`UpdateNotice`, `TimeChange`); the time step's blocks are named in its
+pattern.
 
 ## Not verified (and why)
 
-- Nothing open: the clinic's phone is named in `showcase.md`, and the theme
-  choice has been saved since the Account screen came.
-
-## Checked in the running app
-
-Light and dark themes, status bar style per theme, Ukrainian glyphs in
-Inter 400 / 600 / 700, font scale 1.3, launcher icon inside the circular
-mask, splash in light and dark.
+- `font_scale 2.0` with the largest display size: not rerun, the layout of
+  the shared blocks did not change in this run.
+- The clinic's phone (Redmi, HyperOS): the typed time field with its own
+  keyboard is checked by Яна on the phone.

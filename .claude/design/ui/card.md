@@ -16,7 +16,7 @@ section "Card, RoomChip".
 
 | Block | Path | API that matters | Role |
 | ----- | ---- | ---------------- | ---- |
-| Card | `src/ui/Card.tsx` | `highlighted` (thick `primaryRing` border and `radius.lg`, the visit happening now); `style` for padding and gap only | a visit, a group of visits, a list |
+| Card | `src/ui/Card.tsx` | `highlighted` (`radius.lg` and a `primaryRing` ring from `ring()`: the 1px border stays and the outline is drawn outside it, so nothing inside moves; the visit happening now); `style` for padding and gap only | a visit, a group of visits, a list |
 
 ## Usage rules
 

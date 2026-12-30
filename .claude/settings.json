@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/design-sync-check.py\" --hook --blocks src/ui --unit file --exclude src/app/dev"
+          }
+        ]
+      }
+    ]
+  }
+}

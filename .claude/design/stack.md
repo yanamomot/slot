@@ -39,14 +39,15 @@
 - The clinic's name and logo never go into git. `app.config.ts` reads
   `APP_NAME` and `BRANDING_DIR` from the git-ignored `.env.local` (EAS
   environment variables for store builds). `BRANDING_DIR` holds
-  `icon.png`, `adaptive-foreground.png`, `adaptive-monochrome.png` and
-  `splash.png` (1024 px). Without them the build falls back to the neutral
+  `icon.png`, `adaptive-foreground.png`, `adaptive-monochrome.png`,
+  `splash-light.png` and `splash-dark.png` (1024 px). Without them the build falls back to the neutral
   files in `assets/images/` and the name `slot`.
 - The adaptive icon background and both splash backgrounds come from the
   palettes (`surface`, `bg`), so `app.config.ts` imports `tokens.ts` with
   its file extension (`allowImportingTsExtensions` in `tsconfig.json`).
-- The mark sits on a white disc on the splash and fills 46 % of the
-  adaptive foreground, inside the launcher's circular mask.
+- The splash shows the bare mark, no disc and no name, on the theme's `bg`:
+  one image per theme. The mark fills 46 % of the adaptive foreground,
+  inside the launcher's circular mask.
 
 ## Shared blocks
 
