@@ -4,7 +4,7 @@
 
 The app refuses to start on a database migrated by newer code (`src/data/db/migrate.ts`): the crash screen shows, and «Спробувати ще раз» cannot help. Updates can add migrations (`MIGRATIONS` in `src/data/db/schema.ts`), but the bundle **embedded** in an APK stays as old as that APK.
 
-Production build 4 was made before the fourth local migration. **Until production APK 5 is on the phone, never roll back to the embedded bundle.** That means:
+**Never roll back to the embedded bundle while the phone's APK was built before the newest entry of `MIGRATIONS`.** Compare the commit of its build (`npx eas-cli build:view <build id>`) with `git log -1 -- src/data/db/schema.ts`. That means:
 
 - no `eas update:roll-back-to-embedded`;
 - no `eas update:rollback` unless you know an earlier update exists for this runtime version and it has every migration: with no earlier update it rolls back to the embedded bundle;

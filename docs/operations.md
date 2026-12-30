@@ -13,7 +13,7 @@ Before and after a restore:
 - Do not sign out and do not clear the app's data: the phone may hold records newer than the copy.
 - The copy does not carry everything. Compare the new project with `supabase/migrations/`: the access policy of the `releases` bucket, the scheduled cleanup jobs and the migration history.
 
-A new or wiped phone first runs the bundle inside the APK. Until production APK 5, keep it online, wait a minute, then close and open the app so it takes the latest update (see [Rollback](release/rollback.md)).
+A new or wiped phone first runs the bundle inside the APK. Install the newest production APK from the `releases` bucket, keep it online, wait a minute, then close and open the app so it takes the latest update (see [Rollback](release/rollback.md)).
 
 ## One writer
 
