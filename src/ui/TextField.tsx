@@ -21,7 +21,8 @@ export type TextFieldProps = {
   /** A phone number: larger digits, the phone keypad, only digits and a plus from the keys, and the
    * rest of the number to type shown in the field ("067 12_ __ __"). */
   phone?: boolean;
-  /** Whole numbers (a price): the digit keypad, and only digits from the keys. Give it a maxLength. */
+  /** Whole numbers (a price): the digit keypad, only digits from the keys, all of it selected on focus.
+   * Give it a maxLength. */
   numeric?: boolean;
   /** words for a person's name (the default), sentences for a procedure or a room. */
   capitalize?: 'words' | 'sentences';
@@ -84,6 +85,8 @@ export const TextField = ({
           autoCapitalize={phone || numeric ? 'none' : capitalize}
           autoCorrect={false}
           autoFocus={autoFocus}
+          // A number is replaced, not added to: a field held full up to its maxLength would take no digit.
+          selectTextOnFocus={numeric}
           maxLength={maxLength ?? (phone ? phoneMaxLength(value) : undefined)}
           onFocus={(event) => {
             setFocused(true);

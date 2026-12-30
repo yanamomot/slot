@@ -78,4 +78,15 @@ describe('a time typed by hand', () => {
     await fireEvent(screen.getByLabelText('Пн з'), 'focus', { nativeEvent: { target: 7 } });
     expect(InputFilter.allowOnly).toHaveBeenCalledWith(7, '0123456789');
   });
+
+  it('shows a time changed from outside instead of what was half typed', async () => {
+    const view = await render(field(() => undefined));
+    await fireEvent.changeText(screen.getByLabelText('Пн з'), '1');
+    await view.rerender(
+      <ThemeProvider>
+        <TimeInput time="12:30" accessibilityLabel="Пн з" onChange={() => undefined} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByLabelText('Пн з').props.value).toBe('12:30');
+  });
 });

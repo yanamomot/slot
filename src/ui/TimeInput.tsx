@@ -48,13 +48,22 @@ export const TimeInput = ({
   const { colors, font, size: sizes, radius, space } = useTheme();
   const [typed, setTyped] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
-  const show = (next: string | null) => {
-    setTyped(next);
-    onUnfinished?.(next !== null && readClock(next) === null);
-  };
-  // A field taken away while unfinished (a break removed) must not keep the screen's save stopped.
-  const finish = useEffectEvent(() => onUnfinished?.(false));
-  useEffect(() => () => finish(), []);
+  // A time changed from outside (a break removed, so this row now holds another one) is shown instead
+  // of what was typed: the field never shows one time while it holds another.
+  const [held, setHeld] = useState(time);
+  if (held !== time) {
+    setHeld(time);
+    setTyped(null);
+  }
+  const unfinished = typed !== null && readClock(typed) === null;
+  // Only this field's own unfinished time is reported, and taken back when it ends or the field goes
+  // away: another field leaving must not let a save through.
+  const report = useEffectEvent((value: boolean) => onUnfinished?.(value));
+  useEffect(() => {
+    if (!unfinished) return undefined;
+    report(true);
+    return () => report(false);
+  }, [unfinished]);
   const shown = typed ?? time;
   const impossible = typed !== null && typed.length === CLOCK_LENGTH && readClock(typed) === null;
   useAnnounce(impossible ? IMPOSSIBLE : null);
@@ -69,7 +78,7 @@ export const TimeInput = ({
         value={shown}
         onChangeText={(text) => {
           const next = typeClock(text, shown);
-          show(next);
+          setTyped(next);
           const whole = readClock(next);
           if (whole !== null) onChange(whole);
         }}
@@ -82,7 +91,7 @@ export const TimeInput = ({
         }}
         onBlur={() => {
           setFocused(false);
-          show(null);
+          setTyped(null);
         }}
         style={{
           minHeight: large ? sizes.controlLarge : sizes.control,

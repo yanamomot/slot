@@ -24,7 +24,7 @@ sections "TextField", "SearchField", "RadioOption", "CheckOption", "TimeInput", 
 
 | Block | Path | API that matters | Role |
 | ----- | ---- | ---------------- | ---- |
-| TextField | `src/ui/TextField.tsx` | `label`, `accessibilityLabel` (when the label repeats another field's), `phone` (big digits, keypad, only digits and «+» from the keys, stops at a whole number, shows the rest of «0__ ___ __ __» while typing; no placeholder), `numeric` (digits keypad, only digits from the keys; give it a `maxLength`), `capitalize` (`words` · `sentences`), `prefilled` (grey until focus), `note` (teal), `error` (red, replaces the note) | every typed value |
+| TextField | `src/ui/TextField.tsx` | `label`, `accessibilityLabel` (when the label repeats another field's), `phone` (big digits, keypad, only digits and «+» from the keys, stops at a whole number, shows the rest of «0__ ___ __ __» while typing; no placeholder), `numeric` (digits keypad, only digits from the keys, all of it selected on focus so a new number replaces the old; give it a `maxLength`), `capitalize` (`words` · `sentences`), `prefilled` (grey until focus), `note` (teal), `error` (red, replaces the note) | every typed value |
 | SearchField | `src/ui/SearchField.tsx` | `value`, `onChangeText`, `placeholder`, `accessibilityLabel`, `autoFocus`; "×" clears and keeps the keyboard | the search box (8.1) |
 | RadioOption | `src/ui/RadioOption.tsx` | `label`, `hint`, `selected`, `onPress` | one answer; the options go in a `radiogroup` |
 | CheckOption | `src/ui/CheckOption.tsx` | `label`, `hint`, `checked`, `onPress`, `disabled` (muted, no tap), `accessibilityLabel` (full name for a short label) | several answers at once: what and where to copy a day (10.2); in a `Grid` for short labels |
